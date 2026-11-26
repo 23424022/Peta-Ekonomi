@@ -1,0 +1,237 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { ExternalLink, MapPin, Search, Trash2 } from "lucide-react";
+import { BusinessStatusBadge, NuAffiliationBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog, EmptyState, ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
+import { formatIndonesianDate } from "@/lib/utils";
+import type { BusinessStatus, District, NuAffiliation } from "@/types/database";
+
+interface AdminBusinessRow {
+  id: string;
+  name: string;
+  owner_name: string;
+  whatsapp_number: string;
+  nu_affiliation: NuAffiliation;
+  status: BusinessStatus;
+  submitted_at: string;
+  category: { id: string; name: string };
+  district: { id: string; name: string };
+  village: { id: string; name: string; type: string };
+}
+
+export default function AdminAllBusinessesPage() {
+  const { showToast } = useToast();
+  const [items, setItems] = React.useState<AdminBusinessRow[]>([]);
+  const [districts, setDistricts] = React.useState<District[]>([]);
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [districtFilter, setDistrictFilter] = React.useState("");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] =
+    React.useState<AdminBusinessRow | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+
+  const loadData = React.useCallback(async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const params = new URLSearchParams({ limit: "60" });
+      if (statusFilter) params.set("status", statusFilter);
+      if (districtFilter) params.set("district_id", districtFilter);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+      const [bizRes, regRes] = await Promise.all([
+        fetch(`/api/admin/businesses?${params.toString()}`),
+        districts.length === 0
+          ? fetch("/api/master/regions")
+          : Promise.resolve(null),
+      ]);
+
+      const bizJson = await bizRes.json();
+      if (!bizRes.ok || !bizJson.success) {
+        setErrorMessage(
+          bizJson?.error?.message ?? "Gagal memuat daftar seluruh usaha."
+        );
+        return;
+      }
+
+      setItems(bizJson.data ?? []);
+
+      if (regRes && regRes.ok) {
+        const regJson = await regRes.json();
+        if (regJson.success) {
+          setDistricts(regJson.data?.districts ?? []);
+        }
+      }
+    } catch {
+      setErrorMessage("Tidak dapat terhubung ke server.");
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, districtFilter, searchQuery, districts.length]);
+
+  React.useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/businesses/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal menghapus usaha",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        return;
+      }
+      showToast({
+        title: "Data usaha dihapus",
+        description: `"${deleteTarget.name}" telah dihapus permanen.`,
+        variant: "success",
+      });
+      setDeleteTarget(null);
+      await loadData();
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="space-y-4">
+        <Card className="p-3.5 sm:p-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+            <div className="sm:col-span-2">
+              <Input
+                placeholder="Cari nama usaha, pemilik, atau jalan..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                rightIcon={<Search className="h-4 w-4 text-slate-400" />}
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="glass-input h-11 rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:text-sm"
+            >
+              <option value="">Semua Status</option>
+              <option value="APPROVED">Disetujui</option>
+              <option value="PENDING">Menunggu Verifikasi</option>
+              <option value="REVISION">Perlu Revisi</option>
+              <option value="REJECTED">Ditolak</option>
+              <option value="INACTIVE">Nonaktif</option>
+            </select>
+
+            <select
+              value={districtFilter}
+              onChange={(e) => setDistrictFilter(e.target.value)}
+              className="glass-input h-11 rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:text-sm"
+            >
+              <option value="">Semua Kecamatan</option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  Kec. {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </Card>
+
+        {loading ? (
+          <div className="space-y-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-2xl" />
+            ))}
+          </div>
+        ) : errorMessage ? (
+          <ErrorState description={errorMessage} onRetry={loadData} />
+        ) : items.length === 0 ? (
+          <EmptyState
+            title="Data usaha tidak ditemukan"
+            description="Coba ubah kata kunci pencarian atau reset filter wilayah dan status."
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {items.map((biz) => (
+              <Card key={biz.id} className="p-3.5 sm:p-4">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <BusinessStatusBadge status={biz.status} />
+                      <NuAffiliationBadge affiliation={biz.nu_affiliation} />
+                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                        {biz.category?.name}
+                      </span>
+                    </div>
+                    <h3 className="truncate text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+                      {biz.name}
+                    </h3>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-ink-muted)]">
+                      <span>Pemilik: {biz.owner_name}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                        Kec. {biz.district?.name}
+                      </span>
+                      <span>Terdaftar: {formatIndonesianDate(biz.submitted_at)}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {biz.status === "APPROVED" && (
+                      <Link href={`/usaha/${biz.id}`} target="_blank">
+                        <Button variant="outline" size="sm">
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Detail
+                        </Button>
+                      </Link>
+                    )}
+                    <Link href={`/admin/usaha/${biz.id}/edit`}>
+                      <Button variant="secondary" size="sm">
+                        Kelola
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setDeleteTarget(biz)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Data Usaha Permanen?"
+        description={`Usaha "${deleteTarget?.name}" beserta foto dan dokumen terkait akan dihapus permanen oleh Admin.`}
+        confirmLabel="Ya, Hapus Permanen"
+        isLoading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </>
+  );
+}

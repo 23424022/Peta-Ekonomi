@@ -1,0 +1,59 @@
+{
+  "name": "Peta Perekonomian NU Sidoarjo",
+  "short_name": "Peta Ekonomi NU",
+  "description": "Platform direktori dan pemetaan interaktif usaha warga Nahdlatul Ulama Kabupaten Sidoarjo.",
+  "lang": "id-ID",
+  "start_url": "/peta",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1F6E55",
+  "background_color": "#F7FAF8",
+  "categories": ["business", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jelajahi Peta Usaha",
+      "short_name": "Peta Usaha",
+      "description": "Cari usaha warga NU di sekitar Kabupaten Sidoarjo",
+      "url": "/peta",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Dashboard Pemilik Usaha",
+      "short_name": "Dashboard",
+      "description": "Kelola pendaftaran dan status usaha Anda",
+      "url": "/dashboard",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

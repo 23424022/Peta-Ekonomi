@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#EDF6F2"/>
+  <circle cx="665" cy="95" r="145" fill="#1F6E55" fill-opacity="0.16"/>
+  <circle cx="135" cy="425" r="175" fill="#4A8B71" fill-opacity="0.14"/>
+  <rect x="200" y="118" width="400" height="264" rx="34" fill="#FFFFFF" fill-opacity="0.92" stroke="#1F6E55" stroke-opacity="0.24" stroke-width="3"/>
+  <circle cx="400" cy="224" r="56" fill="#1F6E55"/>
+  <path d="M400 194l26 11v18c0 15-11 28-26 33-15-5-26-18-26-33v-18l26-11z" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M390 225l7 7 14-14" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="400" y="324" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#1E293B">KSPPS BMT NU &amp; Syariah</text>
+  <text x="400" y="352" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#1F6E55">Layanan Keuangan Mikro Syariah Warga</text>
+</svg>

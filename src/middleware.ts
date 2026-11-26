@@ -1,0 +1,157 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+
+function isSafeRedirectPath(path: string | null): path is string {
+  return Boolean(path && path.startsWith("/") && !path.startsWith("//"));
+}
+
+export async function middleware(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.next();
+  }
+
+  const pathname = request.nextUrl.pathname;
+  const isOwnerArea = pathname.startsWith("/dashboard");
+  const isAdminLoginPage = pathname === "/admin/login";
+  const isAdminArea = pathname.startsWith("/admin") && !isAdminLoginPage;
+  const isOnboardingArea = pathname.startsWith("/onboarding");
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+
+  if (!hasAuthCookie) {
+    if (isOwnerArea || isOnboardingArea) {
+      const loginUrl = new URL("/login", request.url);
+      const nextPath = `${pathname}${request.nextUrl.search}`;
+      if (isSafeRedirectPath(nextPath)) {
+        loginUrl.searchParams.set("next", nextPath);
+      }
+      return NextResponse.redirect(loginUrl);
+    }
+
+    if (isAdminArea) {
+      const adminLoginUrl = new URL("/admin/login", request.url);
+      const nextPath = `${pathname}${request.nextUrl.search}`;
+      if (isSafeRedirectPath(nextPath)) {
+        adminLoginUrl.searchParams.set("next", nextPath);
+      }
+      return NextResponse.redirect(adminLoginUrl);
+    }
+
+    return NextResponse.next();
+  }
+
+  let response = NextResponse.next({ request });
+  const { url, anonKey } = getSupabasePublicEnv();
+
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(
+        cookiesToSet: { name: string; value: string; options: CookieOptions }[]
+      ) {
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+      },
+    },
+  });
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if ((isOwnerArea || isOnboardingArea) && !user) {
+    const loginUrl = new URL("/login", request.url);
+    const nextPath = `${pathname}${request.nextUrl.search}`;
+    if (isSafeRedirectPath(nextPath)) {
+      loginUrl.searchParams.set("next", nextPath);
+    }
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (isAdminArea && !user) {
+    const adminLoginUrl = new URL("/admin/login", request.url);
+    const nextPath = `${pathname}${request.nextUrl.search}`;
+    if (isSafeRedirectPath(nextPath)) {
+      adminLoginUrl.searchParams.set("next", nextPath);
+    }
+    return NextResponse.redirect(adminLoginUrl);
+  }
+
+  if (
+    user &&
+    (isOwnerArea || isAdminArea || isAdminLoginPage || isAuthPage || isOnboardingArea)
+  ) {
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    const profileReader =
+      serviceKey && serviceKey.length > 10
+        ? createClient(url, serviceKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          })
+        : supabase;
+
+    const { data: profile } = await profileReader
+      .from("users")
+      .select("role, whatsapp_number, is_active")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile && profile.is_active === false) {
+      await supabase.auth.signOut();
+      const targetLogin = isAdminArea || isAdminLoginPage ? "/admin/login" : "/login";
+      return NextResponse.redirect(
+        new URL(`${targetLogin}?error=akun_nonaktif`, request.url)
+      );
+    }
+
+    const isAdminUser = profile?.role === "ADMIN";
+
+    // Pemisahan ketat: Admin PCNU hanya berada di /admin/**, Pemilik Usaha hanya di /dashboard/**
+    if (isAdminUser) {
+      if (isOwnerArea || isOnboardingArea || isAuthPage || isAdminLoginPage) {
+        return NextResponse.redirect(new URL("/admin", request.url));
+      }
+    } else {
+      if (isAdminArea || isAdminLoginPage) {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
+      }
+
+      if (
+        pathname.startsWith("/dashboard/usaha/baru") &&
+        (!profile?.whatsapp_number || profile.whatsapp_number.trim() === "")
+      ) {
+        const onboardingUrl = new URL("/onboarding/whatsapp", request.url);
+        onboardingUrl.searchParams.set("next", "/dashboard/usaha/baru");
+        return NextResponse.redirect(onboardingUrl);
+      }
+
+      if (isAuthPage) {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
+      }
+    }
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/dashboard/:path*",
+    "/admin",
+    "/admin/:path*",
+    "/onboarding/:path*",
+    "/login",
+    "/register",
+  ],
+};

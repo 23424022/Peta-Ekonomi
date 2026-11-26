@@ -1,0 +1,359 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   DESIGN SYSTEM: CLEAN LIQUID GLASS & MUTED EMERALD / SAGE GREEN
+   Arsitektur Token 3 Lapis: Primitif -> Semantik -> Komponen
+   ============================================================================ */
+
+:root {
+  /* 1. Token Primitif */
+  --palette-emerald-700: #1f6e55;
+  --palette-emerald-800: #175441;
+  --palette-emerald-900: #113e30;
+  --palette-sage-500: #4a8b71;
+  --palette-sage-100: #edf6f2;
+  --palette-canvas: #edf5f1;
+  --palette-white: #ffffff;
+  --palette-slate-800: #1e293b;
+  --palette-slate-600: #475569;
+  --palette-slate-400: #94a3b8;
+  --palette-slate-200: #e2e8f0;
+
+  /* 2. Token Semantik */
+  --color-primary: var(--palette-emerald-700);
+  --color-primary-hover: var(--palette-emerald-800);
+  --color-secondary: var(--palette-sage-500);
+  --color-soft-tint: var(--palette-sage-100);
+  --color-background: var(--palette-canvas);
+  --color-surface: var(--palette-white);
+  --color-ink: var(--palette-slate-800);
+  --color-ink-muted: var(--palette-slate-600);
+
+  /* Warna Status Verifikasi Lembut */
+  --status-pending-bg: rgba(254, 243, 199, 0.8);
+  --status-pending-fg: #92400e;
+  --status-pending-border: rgba(253, 230, 138, 0.9);
+
+  --status-approved-bg: rgba(220, 252, 231, 0.8);
+  --status-approved-fg: #166534;
+  --status-approved-border: rgba(187, 247, 208, 0.9);
+
+  --status-revision-bg: rgba(255, 237, 213, 0.82);
+  --status-revision-fg: #9a3412;
+  --status-revision-border: rgba(254, 215, 170, 0.9);
+
+  --status-rejected-bg: rgba(255, 228, 230, 0.82);
+  --status-rejected-fg: #9f1239;
+  --status-rejected-border: rgba(254, 205, 211, 0.9);
+
+  --status-inactive-bg: rgba(241, 245, 249, 0.82);
+  --status-inactive-fg: #475569;
+  --status-inactive-border: rgba(226, 232, 240, 0.9);
+
+  /* 3. Token Optik Clean Liquid Glass (Refraksi + Fresnel Rim + Specular Shine) */
+  --glass-gradient-surface:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 24%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.32) 50%, rgba(237, 246, 242, 0.48) 100%);
+  --glass-gradient-panel:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.28) 58%, rgba(237, 246, 242, 0.44) 100%);
+  --glass-border: rgba(255, 255, 255, 0.84);
+  --glass-specular:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1px 0 1px rgba(255, 255, 255, 0.56),
+    inset 0 -1.5px 3px rgba(31, 110, 85, 0.09);
+  --glass-shadow:
+    0 16px 38px -14px rgba(17, 62, 48, 0.16),
+    0 6px 16px -6px rgba(15, 23, 42, 0.05),
+    var(--glass-specular);
+  --glass-shadow-sm:
+    0 10px 26px -10px rgba(17, 62, 48, 0.13),
+    0 3px 10px -4px rgba(15, 23, 42, 0.04),
+    var(--glass-specular);
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-secondary: var(--color-secondary);
+  --color-soft-tint: var(--color-soft-tint);
+  --color-canvas: var(--color-background);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+
+  --font-sans: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Skala tipografi lebih ringkas & proporsional khusus layar mobile (< 640px) */
+@media (max-width: 639px) {
+  :root {
+    --text-xs: 0.71875rem;
+    --text-xs--line-height: 1.45;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.4;
+    --text-base: 0.90625rem;
+    --text-base--line-height: 1.38;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.32;
+    --text-xl: 1.125rem;
+    --text-xl--line-height: 1.25;
+    --text-2xl: 1.25rem;
+    --text-2xl--line-height: 1.22;
+    --text-3xl: 1.4375rem;
+    --text-3xl--line-height: 1.18;
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-background);
+    color: var(--color-ink);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-ink);
+    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.88) inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+}
+
+/* Utilitas Tailwind v4 Clean Liquid Glass */
+@utility glass-surface {
+  background: var(--glass-gradient-surface);
+  backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
+  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+@utility glass-panel {
+  background: var(--glass-gradient-panel);
+  backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
+  -webkit-backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+@utility glass-navbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 35%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.34) 100%);
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 34px -12px rgba(17, 62, 48, 0.2),
+    0 4px 12px -4px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(31, 110, 85, 0.08);
+}
+
+@utility glass-sidebar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 22%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.3) 55%, rgba(237, 246, 242, 0.44) 100%);
+  backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
+  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 18px 42px -14px rgba(17, 62, 48, 0.18),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1px 0 1px rgba(255, 255, 255, 0.55);
+}
+
+@utility glass-bottom-dock {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(237, 246, 242, 0.38) 100%);
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 14px 34px -8px rgba(17, 62, 48, 0.24),
+    0 3px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 3px rgba(31, 110, 85, 0.1);
+}
+
+@utility glass-sheet {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(247, 250, 248, 0.6) 100%);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border-top: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 -12px 34px -10px rgba(17, 62, 48, 0.2),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+}
+
+@utility glass-pill-active {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(237, 246, 242, 0.68) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 6px 16px -6px rgba(31, 110, 85, 0.24),
+    0 2px 6px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+@utility glass-btn-primary {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, rgba(38, 136, 104, 0.92) 0%, rgba(23, 88, 67, 0.96) 100%);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(167, 243, 208, 0.42);
+  box-shadow:
+    0 10px 24px -8px rgba(23, 84, 65, 0.45),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+    inset 0 -1px 2px rgba(17, 62, 48, 0.35);
+}
+
+@utility glass-btn-clear {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.32) 100%);
+  backdrop-filter: blur(18px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 8px 20px -8px rgba(17, 62, 48, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+}
+
+@utility glass-input {
+  background: rgba(255, 255, 255, 0.54);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 2px 8px -4px rgba(17, 62, 48, 0.1);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Kustomisasi Leaflet & MarkerCluster agar selaras dengan tema Clean Liquid Glass */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e8f1ec;
+}
+
+.leaflet-popup-content-wrapper {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px) saturate(190%);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 32px -10px rgba(17, 62, 48, 0.25);
+  padding: 2px;
+}
+
+.leaflet-popup-tip {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: none;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  backdrop-filter: blur(20px) saturate(190%);
+  box-shadow: 0 10px 24px -8px rgba(17, 62, 48, 0.22) !important;
+}
+
+.leaflet-control-zoom a {
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  color: var(--color-ink) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--color-soft-tint) !important;
+  color: var(--color-primary) !important;
+}
+
+.sidoarjo-cluster-wrapper {
+  background: transparent;
+}
+
+.sidoarjo-cluster-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(38, 136, 104, 0.94), rgba(23, 88, 67, 0.96));
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 10px 22px -4px rgba(17, 62, 48, 0.38),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 1023px) {
+  .sidoarjo-public-map .leaflet-top.leaflet-right {
+    top: calc(92px + env(safe-area-inset-top, 0px));
+    right: 2px;
+  }
+
+  .sidoarjo-public-map .leaflet-bottom.leaflet-right {
+    left: 8px;
+    right: auto;
+    bottom: 74px;
+  }
+
+  .sidoarjo-public-map .leaflet-bottom.leaflet-right .leaflet-control-attribution {
+    margin: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.88);
+    padding: 1px 6px;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

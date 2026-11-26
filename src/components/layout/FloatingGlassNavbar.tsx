@@ -1,0 +1,154 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Compass,
+  Home,
+  LayoutDashboard,
+  LogIn,
+  PlusCircle,
+  ShieldCheck,
+  Workflow,
+} from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import { cn } from "@/lib/utils";
+import type { UserRole } from "@/types/database";
+
+const publicLinks = [
+  { href: "/", label: "Beranda", icon: Home, exact: true },
+  { href: "/peta", label: "Peta Usaha", icon: Compass, exact: false },
+  { href: "/#alur", label: "Alur", icon: Workflow, exact: false },
+];
+
+export interface NavbarUserSummary {
+  fullName: string;
+  role: UserRole;
+}
+
+export function FloatingGlassNavbar({
+  hideOnMobile = false,
+  user = null,
+}: {
+  hideOnMobile?: boolean;
+  user?: NavbarUserSummary | null;
+}) {
+  const pathname = usePathname();
+  const dashboardHref = user?.role === "ADMIN" ? "/admin" : "/dashboard";
+
+  return (
+    <>
+      {/* Top Bar Mobile Liquid Glass Kapsul Ramping */}
+      {!hideOnMobile && (
+        <header className="sticky top-0 z-40 px-3 pt-2 pt-safe md:hidden">
+          <div className="glass-navbar flex h-11 items-center justify-between gap-2 rounded-full px-3">
+            <BrandLogo href="/" />
+            {user ? (
+              <Link
+                href={dashboardHref}
+                className="glass-pill-active inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-[var(--color-primary)]"
+              >
+                {user.role === "ADMIN" ? (
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{user.role === "ADMIN" ? "Admin" : "Dashboard"}</span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="glass-btn-clear inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-[var(--color-ink)] transition-all hover:bg-white/80"
+              >
+                <LogIn
+                  className="h-3.5 w-3.5 text-[var(--color-primary)]"
+                  aria-hidden="true"
+                />
+                Masuk
+              </Link>
+            )}
+          </div>
+        </header>
+      )}
+
+      {/* Floating Liquid Glass Capsule Navbar untuk Desktop & Tablet */}
+      <header className="sticky top-0 z-40 hidden px-6 pt-3.5 pt-safe md:block">
+        <nav
+          aria-label="Navigasi Utama Publik"
+          className="glass-navbar mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-full px-4 py-2"
+        >
+          <BrandLogo href="/" />
+
+          <div className="flex items-center gap-1 rounded-full border border-white/60 bg-white/25 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+            {publicLinks.map((item) => {
+              const Icon = item.icon;
+              const active = item.exact
+                ? pathname === item.href
+                : item.href === "/peta"
+                ? pathname.startsWith("/peta") || pathname.startsWith("/usaha")
+                : false;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "inline-flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-150",
+                    active
+                      ? "glass-pill-active text-[var(--color-primary)]"
+                      : "text-[var(--color-ink-muted)] hover:bg-white/45 hover:text-[var(--color-ink)]"
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {user?.role === "ADMIN" ? (
+              <Link
+                href="/admin"
+                className="glass-btn-primary inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition-all hover:brightness-105"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Portal Admin PCNU
+              </Link>
+            ) : (
+              <>
+                {user ? (
+                  <Link
+                    href={dashboardHref}
+                    className="glass-btn-clear inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-[var(--color-primary)] transition-all hover:bg-white/80"
+                  >
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                    Dashboard Saya
+                  </Link>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="glass-btn-clear inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-[var(--color-ink)] transition-all hover:bg-white/80"
+                  >
+                    <LogIn
+                      className="h-4 w-4 text-[var(--color-primary)]"
+                      aria-hidden="true"
+                    />
+                    Masuk
+                  </Link>
+                )}
+                <Link
+                  href="/dashboard/usaha/baru"
+                  className="glass-btn-primary inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition-all hover:brightness-105"
+                >
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                  Daftarkan Usaha
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+      </header>
+    </>
+  );
+}

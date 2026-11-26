@@ -1,0 +1,333 @@
+import { z } from "zod";
+import {
+  formatZodErrors,
+  jsonError,
+  jsonSuccess,
+  requireAuth,
+} from "@/lib/auth/guards";
+import { notifyAdminsNewSubmission } from "@/lib/notifications/dispatch";
+import {
+  PRIVATE_DOCS_BUCKET,
+  PUBLIC_PHOTOS_BUCKET,
+} from "@/lib/storage/business-storage";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { updateBusinessSchema } from "@/lib/validations/business";
+
+export const runtime = "nodejs";
+
+const uuidSchema = z.string().uuid();
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!isSupabaseConfigured()) {
+    return jsonError("INTERNAL_ERROR", "Supabase belum dikonfigurasi.", 503);
+  }
+
+  const { id } = await context.params;
+  if (!uuidSchema.safeParse(id).success) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  // Query detail publik/terotorisasi; tidak pernah menyentuh business_private_docs
+  const { data, error } = await supabase
+    .from("businesses")
+    .select(
+      `
+      id,
+      owner_id,
+      name,
+      owner_name,
+      address_street,
+      regency,
+      latitude,
+      longitude,
+      whatsapp_number,
+      description,
+      nu_affiliation,
+      operational_hours,
+      price_range,
+      social_media_links,
+      google_maps_url,
+      served_events,
+      status,
+      verified_at,
+      category:categories!inner(id, name, slug, icon_name, marker_color, sort_order, is_active),
+      district:districts!inner(id, code, name, center_lat, center_lng),
+      village:villages!inner(id, district_id, name, type),
+      photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
+      `
+    )
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  const sortedPhotos = Array.isArray(data.photos)
+    ? [...data.photos].sort((a, b) => a.sort_order - b.sort_order)
+    : [];
+
+  return jsonSuccess({
+    ...data,
+    latitude: Number(data.latitude),
+    longitude: Number(data.longitude),
+    photos: sortedPhotos,
+  });
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  if (!uuidSchema.safeParse(id).success) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("VALIDATION_ERROR", "Body permintaan harus berupa JSON.", 400);
+  }
+
+  const parsed = updateBusinessSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError(
+      "VALIDATION_ERROR",
+      parsed.error.issues[0]?.message ?? "Data pembaruan usaha tidak valid.",
+      400,
+      formatZodErrors(parsed.error)
+    );
+  }
+
+  const { supabase, user, profile } = auth.context;
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("businesses")
+    .select("id, owner_id, name, status")
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !existing) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  if (existing.owner_id !== user.id && profile.role !== "ADMIN") {
+    return jsonError(
+      "FORBIDDEN",
+      "Anda tidak memiliki izin mengubah data usaha milik pengguna lain.",
+      403
+    );
+  }
+
+  const input = parsed.data;
+  const updateFields: Record<string, unknown> = {};
+
+  const scalarKeys = [
+    "name",
+    "owner_name",
+    "category_id",
+    "district_id",
+    "village_id",
+    "address_street",
+    "latitude",
+    "longitude",
+    "whatsapp_number",
+    "description",
+    "nu_affiliation",
+    "operational_hours",
+    "price_range",
+    "social_media_links",
+    "google_maps_url",
+    "served_events",
+  ] as const;
+
+  for (const key of scalarKeys) {
+    if (input[key] !== undefined) {
+      updateFields[key] = input[key] === "" ? null : input[key];
+    }
+  }
+
+  if (profile.role !== "ADMIN") {
+    if (input.deactivate) {
+      updateFields.status = "INACTIVE";
+    } else if (
+      input.resubmit &&
+      (existing.status === "REVISION" || existing.status === "INACTIVE")
+    ) {
+      updateFields.status = "PENDING";
+    }
+  }
+
+  let updatedRow = existing;
+  if (Object.keys(updateFields).length > 0) {
+    const { data, error: updateError } = await supabase
+      .from("businesses")
+      .update(updateFields)
+      .eq("id", id)
+      .select("id, owner_id, name, status")
+      .single();
+
+    if (updateError || !data) {
+      return jsonError(
+        "VALIDATION_ERROR",
+        updateError?.message ?? "Gagal memperbarui data usaha.",
+        400
+      );
+    }
+    updatedRow = data;
+  }
+
+  // Perbarui galeri foto jika dikirim (sisipkan dulu baru hapus yang lama agar minimal 1 foto terjaga)
+  if (input.photos && input.photos.length > 0) {
+    const { data: currentPhotos } = await supabase
+      .from("business_photos")
+      .select("id, storage_path")
+      .eq("business_id", id);
+
+    const oldIds = (currentPhotos ?? []).map((p) => p.id);
+
+    const { error: insertPhotoErr } = await supabase
+      .from("business_photos")
+      .insert(
+        input.photos.map((p) => ({
+          business_id: id,
+          storage_path: p.storage_path,
+          public_url: p.public_url,
+          sort_order: p.sort_order,
+          file_size_bytes: p.file_size_bytes,
+          mime_type: p.mime_type,
+        }))
+      );
+
+    if (insertPhotoErr) {
+      return jsonError(
+        "VALIDATION_ERROR",
+        insertPhotoErr.message ?? "Gagal memperbarui foto usaha.",
+        400
+      );
+    }
+
+    if (oldIds.length > 0) {
+      await supabase.from("business_photos").delete().in("id", oldIds);
+    }
+  }
+
+  // Perbarui NIB privat jika disertakan
+  if (input.private_doc) {
+    await supabase.from("business_private_docs").upsert({
+      business_id: id,
+      nib_number: input.private_doc.nib_number ?? null,
+      nib_document_path: input.private_doc.nib_document_path ?? null,
+      uploaded_by: user.id,
+    });
+  }
+
+  const { data: finalRow } = await supabase
+    .from("businesses")
+    .select("id, name, status, latest_review_note, updated_at")
+    .eq("id", id)
+    .single();
+
+  if (
+    existing.status === "APPROVED" &&
+    finalRow?.status === "PENDING" &&
+    profile.role !== "ADMIN"
+  ) {
+    await notifyAdminsNewSubmission({
+      businessId: id,
+      businessName: finalRow.name,
+      ownerName: profile.full_name,
+      isReverification: true,
+    });
+  }
+
+  return jsonSuccess(finalRow ?? updatedRow);
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  if (!uuidSchema.safeParse(id).success) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  const { supabase, user, profile } = auth.context;
+  const { data: existing } = await supabase
+    .from("businesses")
+    .select("id, owner_id, name")
+    .eq("id", id)
+    .single();
+
+  if (!existing) {
+    return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
+  }
+
+  if (existing.owner_id !== user.id && profile.role !== "ADMIN") {
+    return jsonError(
+      "FORBIDDEN",
+      "Anda tidak memiliki izin menghapus usaha milik pengguna lain.",
+      403
+    );
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: photos } = await adminClient
+    .from("business_photos")
+    .select("storage_path")
+    .eq("business_id", id);
+
+  const { data: privateDoc } = await adminClient
+    .from("business_private_docs")
+    .select("nib_document_path")
+    .eq("business_id", id)
+    .maybeSingle();
+
+  const { error: deleteErr } = await supabase
+    .from("businesses")
+    .delete()
+    .eq("id", id);
+
+  if (deleteErr) {
+    return jsonError("INTERNAL_ERROR", "Gagal menghapus data usaha.", 500);
+  }
+
+  // Bersihkan objek storage terkait
+  const photoPaths = (photos ?? []).map((p) => p.storage_path).filter(Boolean);
+  if (photoPaths.length > 0) {
+    await adminClient.storage.from(PUBLIC_PHOTOS_BUCKET).remove(photoPaths);
+  }
+  if (privateDoc?.nib_document_path) {
+    await adminClient.storage
+      .from(PRIVATE_DOCS_BUCKET)
+      .remove([privateDoc.nib_document_path]);
+  }
+
+  if (profile.role === "ADMIN") {
+    await adminClient.from("activity_logs").insert({
+      actor_id: user.id,
+      action: "DELETE_BUSINESS",
+      entity_type: "businesses",
+      entity_id: id,
+      metadata: { business_name: existing.name },
+    });
+  }
+
+  return jsonSuccess({ deleted: true, id });
+}
