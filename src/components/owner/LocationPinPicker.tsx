@@ -91,7 +91,9 @@ function MapInteraction({
       Number.isFinite(latitude) &&
       Number.isFinite(longitude)
     ) {
-      map.panTo([latitude, longitude], { animate: true });
+      map.setView([latitude, longitude], Math.max(map.getZoom(), 15), {
+        animate: true,
+      });
       return;
     }
 

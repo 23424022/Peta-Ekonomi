@@ -112,9 +112,6 @@ export function BusinessForm({
   const [addressStreet, setAddressStreet] = React.useState(
     initialData?.address_street ?? ""
   );
-  const [googleMapsUrl, setGoogleMapsUrl] = React.useState(
-    initialData?.google_maps_url ?? ""
-  );
   const [latitude, setLatitude] = React.useState<number | null>(
     initialData ? Number(initialData.latitude) : -7.4478
   );
@@ -158,7 +155,7 @@ export function BusinessForm({
     initialData?.has_nib_doc ? "Dokumen NIB tersimpan aman (Privat)" : null
   );
 
-  const [resolvingMaps, setResolvingMaps] = React.useState(false);
+  const [locatingUser, setLocatingUser] = React.useState(false);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const [uploadingNib, setUploadingNib] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -238,53 +235,77 @@ export function BusinessForm({
     }
   }
 
-  async function handleResolveMapsUrl() {
-    if (!googleMapsUrl.trim()) {
+  function handleUseCurrentLocation() {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
       showToast({
-        title: "Masukkan tautan Google Maps terlebih dahulu",
+        title: "GPS tidak tersedia",
+        description:
+          "Perangkat atau browser Anda belum mendukung deteksi lokasi otomatis. Silakan klik atau geser pin langsung di peta.",
         variant: "info",
       });
       return;
     }
 
-    setResolvingMaps(true);
+    setLocatingUser(true);
     setFormError(null);
-    try {
-      const res = await fetch("/api/maps/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: googleMapsUrl.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+
+        const insideSidoarjo =
+          lat >= SIDOARJO_LAT_MIN &&
+          lat <= SIDOARJO_LAT_MAX &&
+          lng >= SIDOARJO_LNG_MIN &&
+          lng <= SIDOARJO_LNG_MAX;
+
+        if (!insideSidoarjo) {
+          setLocatingUser(false);
+          showToast({
+            title: "Lokasi terdeteksi di luar Kabupaten Sidoarjo",
+            description:
+              "Posisi GPS Anda berada di luar batas Sidoarjo. Silakan klik atau geser pin langsung pada peta di bawah.",
+            variant: "error",
+          });
+          return;
+        }
+
+        setLatitude(lat);
+        setLongitude(lng);
+        setLocatingUser(false);
         showToast({
-          title: "Gagal membaca koordinat Google Maps",
-          description:
-            json?.error?.message ??
-            "Gunakan pin peta interaktif di bawah untuk menentukan titik lokasi.",
+          title: "Lokasi saat ini berhasil digunakan",
+          description: `Titik disetel ke ${lat}, ${lng}. Anda tetap bisa menggeser pin jika perlu penyesuaian.`,
+          variant: "success",
+        });
+      },
+      (err) => {
+        setLocatingUser(false);
+        let desc =
+          "Silakan klik langsung di peta atau geser pin untuk menentukan titik usaha.";
+        if (err.code === err.PERMISSION_DENIED) {
+          desc =
+            "Izin akses lokasi ditolak oleh browser. Aktifkan izin lokasi atau pilih titik langsung pada peta di bawah.";
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          desc =
+            "Sinyal GPS tidak tersedia saat ini. Pilih atau geser pin langsung pada peta di bawah.";
+        } else if (err.code === err.TIMEOUT) {
+          desc =
+            "Waktu deteksi lokasi habis. Coba lagi atau pilih titik langsung pada peta.";
+        }
+        showToast({
+          title: "Tidak dapat mengambil lokasi saat ini",
+          description: desc,
           variant: "error",
         });
-        return;
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
       }
-
-      setLatitude(Number(json.data.latitude));
-      setLongitude(Number(json.data.longitude));
-      if (json.data.resolved_url) {
-        setGoogleMapsUrl(json.data.resolved_url);
-      }
-      showToast({
-        title: "Koordinat berhasil ditemukan",
-        description: `Titik berada di wilayah Sidoarjo (${json.data.latitude}, ${json.data.longitude}).`,
-        variant: "success",
-      });
-    } catch {
-      showToast({
-        title: "Gagal menghubungi layanan resolver peta",
-        variant: "error",
-      });
-    } finally {
-      setResolvingMaps(false);
-    }
+    );
   }
 
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -480,7 +501,7 @@ export function BusinessForm({
       operational_hours: operationalHours.trim() || null,
       price_range: priceRange.trim() || null,
       social_media_links: socialLinks,
-      google_maps_url: googleMapsUrl.trim() || null,
+      google_maps_url: initialData?.google_maps_url ?? null,
       served_events: servedEvents,
       photos: photos.map((p, idx) => ({
         ...p,
@@ -784,41 +805,29 @@ export function BusinessForm({
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Tautan Google Maps (Opsional — Pembantu Titik Lokasi)
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                placeholder="https://maps.app.goo.gl/... atau https://www.google.com/maps/..."
-                value={googleMapsUrl}
-                onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                className="flex-1"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={handleResolveMapsUrl}
-                isLoading={resolvingMaps}
-                className="shrink-0"
-              >
-                <LocateFixed className="h-4 w-4" />
-                Ambil Koordinat
-              </Button>
-            </div>
-          </div>
-
-          <div className="sm:col-span-2 space-y-2">
+          <div className="sm:col-span-2 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-ink)]">
                 <MapPin className="h-4 w-4 text-[var(--color-primary)]" />
-                Pin Lokasi Peta Interaktif (Klik peta atau geser pin)
+                Titik Lokasi Usaha di Peta (Klik peta, geser pin, atau gunakan GPS)
               </span>
-              <span className="rounded-lg bg-[var(--color-soft-tint)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
-                {latitude !== null && longitude !== null
-                  ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
-                  : "Belum ditentukan"}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleUseCurrentLocation}
+                  isLoading={locatingUser}
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  Gunakan Lokasi Saya Saat Ini
+                </Button>
+                <span className="rounded-lg bg-[var(--color-soft-tint)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
+                  {latitude !== null && longitude !== null
+                    ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+                    : "Belum ditentukan"}
+                </span>
+              </div>
             </div>
 
             <LocationPinPickerClient
