@@ -6,6 +6,7 @@ import {
   requireAdmin,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { categorySchema } from "@/lib/validations/business";
 
 const uuidSchema = z.string().uuid();
@@ -40,7 +41,9 @@ export async function PATCH(
     );
   }
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const { data: existing } = await admin
     .from("categories")
     .select("id, name, slug")
@@ -103,7 +106,9 @@ export async function DELETE(
     return jsonError("NOT_FOUND", "Kategori tidak ditemukan.", 404);
   }
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const { count } = await admin
     .from("businesses")
     .select("id", { count: "exact", head: true })

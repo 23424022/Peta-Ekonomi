@@ -13,6 +13,23 @@ export async function middleware(request: NextRequest) {
   }
 
   const pathname = request.nextUrl.pathname;
+
+  if (pathname === "/") {
+    const hasOAuthCode = request.nextUrl.searchParams.has("code");
+    const hasOAuthError =
+      request.nextUrl.searchParams.has("error") &&
+      (request.nextUrl.searchParams.has("error_description") ||
+        request.nextUrl.searchParams.has("error_code"));
+    if (hasOAuthCode || hasOAuthError) {
+      const callbackUrl = new URL("/auth/callback", request.url);
+      request.nextUrl.searchParams.forEach((value, key) => {
+        callbackUrl.searchParams.set(key, value);
+      });
+      return NextResponse.redirect(callbackUrl);
+    }
+    return NextResponse.next();
+  }
+
   const isOwnerArea = pathname.startsWith("/dashboard");
   const isAdminLoginPage = pathname === "/admin/login";
   const isAdminArea = pathname.startsWith("/admin") && !isAdminLoginPage;
@@ -147,6 +164,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/admin",
     "/admin/:path*",

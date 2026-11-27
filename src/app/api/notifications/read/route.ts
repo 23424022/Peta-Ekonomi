@@ -4,6 +4,7 @@ import { jsonError, jsonSuccess, requireAuth } from "@/lib/auth/guards";
 const markReadSchema = z.object({
   id: z.string().uuid("ID notifikasi tidak valid.").optional(),
   all: z.boolean().optional(),
+  mark_all: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -35,7 +36,8 @@ export async function PATCH(request: Request) {
     .eq("user_id", user.id)
     .eq("is_read", false);
 
-  if (parsed.data.id && !parsed.data.all) {
+  const markAll = Boolean(parsed.data.all || parsed.data.mark_all);
+  if (parsed.data.id && !markAll) {
     query = query.eq("id", parsed.data.id);
   }
 

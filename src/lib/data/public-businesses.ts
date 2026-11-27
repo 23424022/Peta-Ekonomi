@@ -9,6 +9,11 @@ import {
   PROTOTYPE_DISTRICTS,
   PROTOTYPE_MAP_ITEMS,
 } from "@/lib/data/prototype-businesses";
+import {
+  SIDOARJO_DESA_COUNT,
+  SIDOARJO_KELURAHAN_COUNT,
+  SIDOARJO_TOTAL_VILLAGES,
+} from "@/lib/data/sidoarjo-villages";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,6 +28,8 @@ import type {
 export interface HomepageStats {
   totalBusinesses: number;
   totalDistricts: number;
+  totalDesa: number;
+  totalKelurahan: number;
   totalVillages: number;
   totalCategories: number;
   isPrototypeMode: boolean;
@@ -63,7 +70,9 @@ function getPrototypeHomepageData(): PublicHomepageData {
     stats: {
       totalBusinesses: PROTOTYPE_MAP_ITEMS.length,
       totalDistricts: 18,
-      totalVillages: 346,
+      totalDesa: SIDOARJO_DESA_COUNT,
+      totalKelurahan: SIDOARJO_KELURAHAN_COUNT,
+      totalVillages: SIDOARJO_TOTAL_VILLAGES,
       totalCategories: PROTOTYPE_CATEGORIES.length,
       isPrototypeMode: true,
     },
@@ -143,6 +152,8 @@ const getCachedHomepageData = unstable_cache(
         bizCountRes,
         distCountRes,
         vilCountRes,
+        desaCountRes,
+        kelCountRes,
         categoriesRes,
         approvedCategoryIdsRes,
         recommendedRes,
@@ -153,6 +164,14 @@ const getCachedHomepageData = unstable_cache(
           .eq("status", "APPROVED"),
         supabase.from("districts").select("id", { count: "exact", head: true }),
         supabase.from("villages").select("id", { count: "exact", head: true }),
+        supabase
+          .from("villages")
+          .select("id", { count: "exact", head: true })
+          .eq("type", "DESA"),
+        supabase
+          .from("villages")
+          .select("id", { count: "exact", head: true })
+          .eq("type", "KELURAHAN"),
         supabase
           .from("categories")
           .select("id, name, slug, icon_name, marker_color, sort_order, is_active")
@@ -241,7 +260,9 @@ const getCachedHomepageData = unstable_cache(
           stats: {
             totalBusinesses: PROTOTYPE_MAP_ITEMS.length,
             totalDistricts: distCountRes.count || 18,
-            totalVillages: vilCountRes.count || 346,
+            totalDesa: desaCountRes.count || SIDOARJO_DESA_COUNT,
+            totalKelurahan: kelCountRes.count || SIDOARJO_KELURAHAN_COUNT,
+            totalVillages: vilCountRes.count || SIDOARJO_TOTAL_VILLAGES,
             totalCategories: fallbackCategories.length || PROTOTYPE_CATEGORIES.length,
             isPrototypeMode: true,
           },
@@ -254,8 +275,10 @@ const getCachedHomepageData = unstable_cache(
       return {
         stats: {
           totalBusinesses: bizCountRes.count ?? 0,
-          totalDistricts: distCountRes.count ?? 18,
-          totalVillages: vilCountRes.count ?? 346,
+          totalDistricts: distCountRes.count || 18,
+          totalDesa: desaCountRes.count || SIDOARJO_DESA_COUNT,
+          totalKelurahan: kelCountRes.count || SIDOARJO_KELURAHAN_COUNT,
+          totalVillages: vilCountRes.count || SIDOARJO_TOTAL_VILLAGES,
           totalCategories: categories.length || 10,
           isPrototypeMode: false,
         },

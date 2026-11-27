@@ -7,6 +7,7 @@ import {
   type UploadKind,
 } from "@/lib/storage/business-storage";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 
@@ -42,9 +43,11 @@ export async function POST(request: Request) {
   const bucket = kind === "nib" ? PRIVATE_DOCS_BUCKET : PUBLIC_PHOTOS_BUCKET;
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const adminClient = createSupabaseAdminClient();
+  const storageClient = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
 
-  const { error: uploadError } = await adminClient.storage
+  const { error: uploadError } = await storageClient.storage
     .from(bucket)
     .upload(storagePath, buffer, {
       contentType: file.type,
@@ -72,7 +75,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: publicUrlData } = adminClient.storage
+  const { data: publicUrlData } = storageClient.storage
     .from(PUBLIC_PHOTOS_BUCKET)
     .getPublicUrl(storagePath);
 

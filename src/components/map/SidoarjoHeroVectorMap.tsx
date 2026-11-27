@@ -65,18 +65,18 @@ export function SidoarjoHeroVectorMap({
 
   return (
     <div
-      className="space-y-2 sm:space-y-2.5"
+      className="w-full min-w-0 max-w-full space-y-2 sm:space-y-2.5"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
     >
-      <div className="relative overflow-hidden rounded-xl border border-[var(--color-secondary)]/25 bg-gradient-to-br from-[#F2FAF6] via-[#E8F5EF] to-[#D6EDE8] shadow-inner">
+      <div className="relative w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--color-secondary)]/25 bg-gradient-to-br from-[#F2FAF6] via-[#E8F5EF] to-[#D6EDE8] shadow-inner">
         <svg
           viewBox="0 0 460 276"
           role="img"
           aria-label="Peta Wilayah Kabupaten Sidoarjo dan Titik Usaha NU"
-          className="block aspect-[460/276] w-full select-none"
+          className="block aspect-[460/276] w-full max-w-full select-none"
         >
           <defs>
             <linearGradient id="sidoarjoLand" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -253,8 +253,8 @@ export function SidoarjoHeroVectorMap({
         </svg>
 
         {/* Overlay bar Liquid Glass untuk info pin aktif & tombol Buka Peta */}
-        <div className="border-t border-white/80 bg-white/80 px-2.5 py-2 backdrop-blur-md sm:px-3 sm:py-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="border-t border-white/80 bg-white/85 px-2.5 py-2 backdrop-blur-md sm:px-3 sm:py-2.5">
+          <div className="flex min-w-0 items-center justify-between gap-2">
             {activeBusiness ? (
               <Link
                 href={`/usaha/${activeBusiness.id}`}

@@ -21,6 +21,7 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
+import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
 import { useToast } from "@/components/ui/toast";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
 import {
@@ -215,6 +216,11 @@ export function BusinessForm({
   const selectedCategory = React.useMemo(
     () => categories.find((c) => c.id === categoryId) ?? null,
     [categories, categoryId]
+  );
+
+  const selectedDistrict = React.useMemo(
+    () => districts.find((d) => d.id === districtId) ?? null,
+    [districts, districtId]
   );
 
   const filteredVillages = React.useMemo(() => {
@@ -746,32 +752,25 @@ export function BusinessForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+            <label
+              htmlFor="business-village"
+              className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm"
+            >
               Desa / Kelurahan *
             </label>
-            <select
+            <SearchableVillageCombobox
+              id="business-village"
+              villages={filteredVillages}
               value={villageId}
-              onChange={(e) => setVillageId(e.target.value)}
+              onChange={setVillageId}
+              districtName={selectedDistrict?.name ?? null}
               disabled={!districtId || masterLoading}
+              loading={masterLoading}
+              allowAll={false}
               required
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none disabled:opacity-50 sm:h-11 sm:text-sm"
-            >
-              <option value="">
-                {districtId
-                  ? "-- Pilih Desa / Kelurahan --"
-                  : "Pilih kecamatan terlebih dahulu"}
-              </option>
-              {filteredVillages.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.type === "KELURAHAN" ? `Kel. ${v.name}` : `Desa ${v.name}`}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.village_id?.[0] && (
-              <p className="text-xs font-medium text-rose-600">
-                {fieldErrors.village_id[0]}
-              </p>
-            )}
+              ariaLabel="Cari dan pilih desa atau kelurahan"
+              error={fieldErrors.village_id?.[0]}
+            />
           </div>
 
           <div className="sm:col-span-2">

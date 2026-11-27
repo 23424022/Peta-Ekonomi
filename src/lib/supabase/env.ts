@@ -18,6 +18,10 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export function isSupabaseServiceRoleConfigured(): boolean {
+  return isRealValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 export function getSupabasePublicEnv(): { url: string; anonKey: string } {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();

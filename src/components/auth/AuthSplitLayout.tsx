@@ -2,15 +2,12 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
-  FileLock2,
-  FileSpreadsheet,
   MapPin,
   MessageSquare,
-  ShieldCheck,
   Store,
 } from "lucide-react";
 
-export type AuthSplitMode = "owner" | "register" | "admin" | "reset";
+export type AuthSplitMode = "owner" | "register" | "reset";
 
 interface AuthSplitLayoutProps {
   mode: AuthSplitMode;
@@ -19,50 +16,34 @@ interface AuthSplitLayoutProps {
   children: React.ReactNode;
 }
 
+const PUBLIC_FEATURES = [
+  {
+    icon: MapPin,
+    label: "18 Kecamatan · 318 Desa & 28 Kel.",
+    desc: "Titik lokasi terpetakan akurat di seluruh Kabupaten Sidoarjo.",
+  },
+  {
+    icon: CheckCircle2,
+    label: "Verifikasi Resmi Admin LPNU",
+    desc: "Usaha terkurasi tampil di peta publik direktori ekonomi NU.",
+  },
+  {
+    icon: MessageSquare,
+    label: "Chat Langsung dengan Pelaku Usaha",
+    desc: "Terhubung cepat dengan pembeli dan mitra warga Nahdliyin.",
+  },
+];
+
 export function AuthSplitLayout({
   mode,
   title,
   subtitle,
   children,
 }: AuthSplitLayoutProps) {
-  const isAdmin = mode === "admin";
-  const showPortalSwitcher = mode === "owner" || mode === "admin";
-
-  const features = isAdmin
-    ? [
-        {
-          icon: ShieldCheck,
-          label: "Antrean Verifikasi Terpusat",
-          desc: "Tinjau pengajuan usaha warga NU se-Kabupaten Sidoarjo.",
-        },
-        {
-          icon: FileLock2,
-          label: "Audit NIB Privat Terenkripsi",
-          desc: "Verifikasi legalitas secara tertutup dengan Signed URL aman.",
-        },
-        {
-          icon: FileSpreadsheet,
-          label: "Rekap & Ekspor CSV/Excel",
-          desc: "Unduh laporan direktori per kecamatan & kategori.",
-        },
-      ]
-    : [
-        {
-          icon: MapPin,
-          label: "18 Kecamatan & 346 Desa/Kelurahan",
-          desc: "Titik lokasi terpetakan akurat di seluruh Kabupaten Sidoarjo.",
-        },
-        {
-          icon: CheckCircle2,
-          label: "Verifikasi Resmi Admin LPNU",
-          desc: "Usaha terkurasi tampil di peta publik direktori ekonomi NU.",
-        },
-        {
-          icon: MessageSquare,
-          label: "Chat Langsung dengan Pelaku Usaha",
-          desc: "Terhubung cepat dengan pembeli dan mitra warga Nahdliyin.",
-        },
-      ];
+  const portalBadgeLabel =
+    mode === "reset"
+      ? "Pemulihan Akun Warga NU"
+      : "Portal Warga & Pemilik Usaha NU";
 
   return (
     <div className="flex min-h-dvh w-full items-start justify-center px-3.5 py-5 pt-safe pb-safe sm:items-center sm:px-6 sm:py-8">
@@ -98,11 +79,7 @@ export function AuthSplitLayout({
 
           <div className="relative z-10 flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-md">
-              {isAdmin ? (
-                <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
-              ) : (
-                <MapPin className="h-5 w-5 text-white" aria-hidden="true" />
-              )}
+              <MapPin className="h-5 w-5 text-white" aria-hidden="true" />
             </span>
             <div className="leading-tight">
               <p className="text-sm font-bold tracking-tight text-white">
@@ -115,19 +92,16 @@ export function AuthSplitLayout({
           <div className="relative z-10 my-8 space-y-5">
             <div className="space-y-2">
               <h2 className="text-xl font-extrabold leading-snug tracking-tight text-white">
-                {isAdmin
-                  ? "Pusat Verifikasi & Data Ekonomi Nahdliyin"
-                  : "Satu Peta Ekonomi Warga NU Sidoarjo"}
+                Satu Peta Ekonomi Warga NU Sidoarjo
               </h2>
               <p className="text-xs leading-relaxed text-emerald-50/85">
-                {isAdmin
-                  ? "Pantau sebaran UMKM warga NU, verifikasi berkas secara aman, dan kelola data 18 kecamatan dalam satu panel."
-                  : "Daftarkan unit usaha Anda, dapatkan verifikasi resmi LPNU, dan jangkau masyarakat Sidoarjo dengan lebih mudah."}
+                Daftarkan unit usaha Anda, dapatkan verifikasi resmi LPNU, dan
+                jangkau masyarakat Sidoarjo dengan lebih mudah.
               </p>
             </div>
 
             <div className="space-y-3">
-              {features.map((item) => {
+              {PUBLIC_FEATURES.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
@@ -135,7 +109,10 @@ export function AuthSplitLayout({
                     className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm"
                   >
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/15">
-                      <Icon className="h-4 w-4 text-emerald-100" aria-hidden="true" />
+                      <Icon
+                        className="h-4 w-4 text-emerald-100"
+                        aria-hidden="true"
+                      />
                     </span>
                     <div>
                       <p className="text-xs font-bold text-white">{item.label}</p>
@@ -161,11 +138,7 @@ export function AuthSplitLayout({
         <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#175441] to-[#1f6e55] px-4 py-3 text-white lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15">
-              {isAdmin ? (
-                <ShieldCheck className="h-4 w-4 text-white" aria-hidden="true" />
-              ) : (
-                <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
-              )}
+              <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-xs font-bold text-white">
@@ -196,36 +169,10 @@ export function AuthSplitLayout({
               Kembali ke Beranda
             </Link>
 
-            {showPortalSwitcher && (
-              <div
-                role="navigation"
-                aria-label="Pilih Portal Masuk"
-                className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-[#edf5f1]/90 p-1 lg:w-auto"
-              >
-                <Link
-                  href="/login"
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
-                    mode === "owner"
-                      ? "bg-white text-[var(--color-primary)] shadow-xs"
-                      : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
-                  }`}
-                >
-                  <Store className="h-3.5 w-3.5" aria-hidden="true" />
-                  Pemilik Usaha
-                </Link>
-                <Link
-                  href="/admin/login"
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
-                    mode === "admin"
-                      ? "bg-white text-[var(--color-primary)] shadow-xs"
-                      : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
-                  }`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Admin PCNU
-                </Link>
-              </div>
-            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-[#edf5f1]/90 px-3 py-1 text-[11px] font-semibold text-[var(--color-primary)]">
+              <Store className="h-3.5 w-3.5" aria-hidden="true" />
+              {portalBadgeLabel}
+            </span>
           </div>
 
           <div className="mb-5">

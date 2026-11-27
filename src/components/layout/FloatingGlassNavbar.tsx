@@ -38,15 +38,15 @@ export function FloatingGlassNavbar({
 
   return (
     <>
-      {/* Top Bar Mobile Liquid Glass Kapsul Ramping */}
+      {/* Top Bar Mobile Solid Putih Bersih agar Teks Halaman Tidak Tembus */}
       {!hideOnMobile && (
-        <header className="sticky top-0 z-40 px-3 pt-2 pt-safe md:hidden">
-          <div className="glass-navbar flex h-11 items-center justify-between gap-2 rounded-full px-3">
+        <header className="sticky top-0 z-40 w-full border-b border-emerald-950/10 bg-white/98 pt-safe shadow-[0_2px_14px_-4px_rgba(17,62,48,0.08)] backdrop-blur-md md:hidden">
+          <div className="flex h-14 items-center justify-between gap-2 px-3.5">
             <BrandLogo href="/" />
             {user ? (
               <Link
                 href={dashboardHref}
-                className="glass-pill-active inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-[var(--color-primary)]"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)] px-3 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8]"
               >
                 {user.role === "ADMIN" ? (
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function FloatingGlassNavbar({
             ) : (
               <Link
                 href="/login"
-                className="glass-btn-clear inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-[var(--color-ink)] transition-all hover:bg-white/80"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-[11px] font-semibold text-[var(--color-ink)] shadow-2xs transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-soft-tint)]/60"
               >
                 <LogIn
                   className="h-3.5 w-3.5 text-[var(--color-primary)]"

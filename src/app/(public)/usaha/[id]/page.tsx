@@ -22,7 +22,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { getPublicBusinessDetail } from "@/lib/data/public-businesses";
-import { formatWhatsappDisplay } from "@/lib/utils";
+import { formatWhatsappDisplay, normalizeWhatsappNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +51,17 @@ export default async function BusinessDetailPage({
     `https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`;
 
   const whatsappDisplay = formatWhatsappDisplay(business.whatsapp_number);
+  const isDatabaseBusiness =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      business.id
+    );
+  const waDigits = normalizeWhatsappNumber(business.whatsapp_number).replace(
+    /\D/g,
+    ""
+  );
+  const whatsappHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+    `Assalamu'alaikum, saya menemukan ${business.name} di Peta Perekonomian NU Sidoarjo dan ingin bertanya mengenai layanan Anda.`
+  )}`;
 
   return (
     <div className="mx-auto max-w-6xl px-3 pt-3 pb-10 sm:px-6 sm:pt-6 sm:pb-14">
@@ -207,13 +218,49 @@ export default async function BusinessDetailPage({
                 Hubungi Pemilik Usaha
               </h2>
 
-              <Link
-                href={`/dashboard/pesan?business=${encodeURIComponent(business.id)}`}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
-              >
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Chat Pemilik Usaha
-              </Link>
+              {isDatabaseBusiness ? (
+                <div className="space-y-2.5">
+                  <Link
+                    href={`/dashboard/pesan?business=${encodeURIComponent(business.id)}`}
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
+                  >
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    Chat Pemilik Usaha
+                  </Link>
+                  {waDigits && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/85 px-4 py-2 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-soft-tint)] sm:text-sm"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Hubungi via WhatsApp
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {waDigits && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Hubungi via WhatsApp
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  <p className="rounded-xl border border-emerald-200/70 bg-[var(--color-soft-tint)]/80 px-3 py-2 text-[11px] leading-relaxed text-[var(--color-ink-muted)]">
+                    Profil direktori awal PCNU/LPNU — chat internal di aplikasi
+                    akan aktif setelah pengelola usaha menautkan akunnya.
+                    Sementara ini silakan hubungi langsung via WhatsApp.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center gap-3 rounded-xl border border-white/85 bg-white/80 p-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-soft-tint)] text-[var(--color-primary)]">

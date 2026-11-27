@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import type { ZodError } from "zod";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -85,45 +88,62 @@ export async function requireAuth(): Promise<
     };
   }
 
-  const adminClient = createSupabaseAdminClient();
-  let { data: profile, error: profileError } = await adminClient
-    .from("users")
-    .select(
-      "id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at"
-    )
-    .eq("id", user.id)
-    .maybeSingle<UserProfile>();
+  const hasServiceRole = isSupabaseServiceRoleConfigured();
+  const selectColumns =
+    "id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at";
 
-  // Self-healing jika user auth belum tersinkron ke public.users
-  if (!profile && !profileError) {
-    const email = user.email ?? `${user.id}@pengguna.local`;
-    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-    const rawName =
-      (typeof meta.full_name === "string" && meta.full_name.trim()) ||
-      (typeof meta.name === "string" && meta.name.trim()) ||
-      email.split("@")[0] ||
-      "Warga NU";
+  let profile: UserProfile | null = null;
+  let profileError: { message?: string } | null = null;
 
-    const { data: createdProfile, error: createError } = await adminClient
+  if (hasServiceRole) {
+    const adminClient = createSupabaseAdminClient();
+    const res = await adminClient
       .from("users")
-      .upsert(
-        {
-          id: user.id,
-          email,
-          full_name: rawName,
-          whatsapp_number: null,
-          role: "USER",
-          is_active: true,
-        },
-        { onConflict: "id" }
-      )
-      .select(
-        "id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at"
-      )
-      .single<UserProfile>();
+      .select(selectColumns)
+      .eq("id", user.id)
+      .maybeSingle<UserProfile>();
+    profile = res.data;
+    profileError = res.error;
 
-    profile = createdProfile ?? null;
-    profileError = createError;
+    // Self-healing jika user auth belum tersinkron ke public.users
+    if (!profile && !profileError) {
+      const email = user.email ?? `${user.id}@pengguna.local`;
+      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+      const rawCandidate =
+        (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+        (typeof meta.name === "string" && meta.name.trim()) ||
+        email.split("@")[0] ||
+        "Warga NU";
+      const safeFullName =
+        rawCandidate.trim().length >= 2 ? rawCandidate.trim() : "Warga NU";
+
+      const { data: createdProfile, error: createError } = await adminClient
+        .from("users")
+        .upsert(
+          {
+            id: user.id,
+            email,
+            full_name: safeFullName,
+            whatsapp_number: null,
+            role: "USER",
+            is_active: true,
+          },
+          { onConflict: "id" }
+        )
+        .select(selectColumns)
+        .single<UserProfile>();
+
+      profile = createdProfile ?? null;
+      profileError = createError;
+    }
+  } else {
+    const res = await supabase
+      .from("users")
+      .select(selectColumns)
+      .eq("id", user.id)
+      .maybeSingle<UserProfile>();
+    profile = res.data;
+    profileError = res.error;
   }
 
   if (profileError || !profile) {

@@ -89,13 +89,22 @@ export async function GET(request: Request) {
     const photos = Array.isArray(row.photos)
       ? [...row.photos].sort((a, b) => a.sort_order - b.sort_order)
       : [];
+    const category = Array.isArray(row.category)
+      ? (row.category[0] ?? null)
+      : row.category;
+    const district = Array.isArray(row.district)
+      ? (row.district[0] ?? null)
+      : row.district;
+    const village = Array.isArray(row.village)
+      ? (row.village[0] ?? null)
+      : row.village;
 
     return {
       id: row.id,
       name: row.name,
-      category: row.category,
-      district: row.district,
-      village: row.village,
+      category,
+      district,
+      village,
       latitude: Number(row.latitude),
       longitude: Number(row.longitude),
       nu_affiliation: row.nu_affiliation,

@@ -5,6 +5,7 @@ import {
   type TabularCell,
 } from "@/lib/export/tabular-export";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import {
   BUSINESS_STATUS_LABELS,
   NU_AFFILIATION_LABELS,
@@ -53,7 +54,9 @@ export async function GET(request: Request) {
   const districtId = searchParams.get("district_id")?.trim();
   const categoryId = searchParams.get("category_id")?.trim();
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   // Ekspor tidak pernah menyertakan dokumen NIB privat
   let query = admin
     .from("businesses")
@@ -72,14 +75,14 @@ export async function GET(request: Request) {
       price_range,
       operational_hours,
       served_events,
-      submitted_at,
+      created_at,
       verified_at,
       category:categories!inner(id, name),
       district:districts!inner(id, name),
       village:villages!inner(id, name, type)
       `
     )
-    .order("submitted_at", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(5000);
 
   if (status && VALID_STATUSES.has(status)) {
@@ -138,7 +141,7 @@ export async function GET(request: Request) {
       item.price_range ?? "-",
       item.operational_hours ?? "-",
       eventsText || "-",
-      formatIndonesianDate(item.submitted_at),
+      formatIndonesianDate(item.created_at),
       item.verified_at ? formatIndonesianDate(item.verified_at) : "-",
     ];
   });

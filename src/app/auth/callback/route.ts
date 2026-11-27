@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  getSupabasePublicEnv,
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 
 function sanitizeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
@@ -10,37 +14,118 @@ function sanitizeNextPath(raw: string | null): string {
   return raw;
 }
 
+function resolveOrigin(request: NextRequest, requestUrl: URL): string {
+  if (process.env.NODE_ENV !== "development") {
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim();
+    if (forwardedHost) {
+      const forwardedProto =
+        request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+        "https";
+      return `${forwardedProto}://${forwardedHost}`;
+    }
+  }
+  return requestUrl.origin;
+}
+
+type PendingCookie = {
+  name: string;
+  value: string;
+  options: CookieOptions;
+};
+
+interface CallbackProfile {
+  role?: string;
+  whatsapp_number?: string | null;
+  is_active?: boolean;
+}
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
+  const origin = resolveOrigin(request, requestUrl);
   const code = requestUrl.searchParams.get("code");
-  const nextPath = sanitizeNextPath(requestUrl.searchParams.get("next"));
-  const isAdminPortalRequest = nextPath.startsWith("/admin");
+
+  const nextCookieRaw = request.cookies.get("nu_auth_next")?.value;
+  let decodedNextCookie: string | null = null;
+  if (nextCookieRaw) {
+    try {
+      decodedNextCookie = decodeURIComponent(nextCookieRaw);
+    } catch {
+      decodedNextCookie = nextCookieRaw;
+    }
+  }
+
+  const nextPath = sanitizeNextPath(
+    requestUrl.searchParams.get("next") ?? decodedNextCookie
+  );
+  const isAdminPortalRequest =
+    nextPath.startsWith("/admin") && !nextPath.startsWith("/admin/login");
+  const loginBase = isAdminPortalRequest ? "/admin/login" : "/login";
+
+  const redirectWithCookies = (
+    targetPathOrUrl: string | URL,
+    cookiesToApply: PendingCookie[]
+  ) => {
+    const response = NextResponse.redirect(
+      targetPathOrUrl instanceof URL
+        ? targetPathOrUrl
+        : new URL(targetPathOrUrl, origin)
+    );
+    for (const { name, value, options } of cookiesToApply) {
+      response.cookies.set(name, value, options);
+    }
+    response.cookies.set("nu_auth_next", "", { maxAge: 0, path: "/" });
+    return response;
+  };
 
   if (!isSupabaseConfigured()) {
-    return NextResponse.redirect(new URL("/login?error=konfigurasi", requestUrl.origin));
+    return redirectWithCookies(`${loginBase}?error=konfigurasi`, []);
+  }
+
+  const providerError = requestUrl.searchParams.get("error");
+  if (providerError) {
+    const rawDetail =
+      requestUrl.searchParams.get("error_description") ??
+      requestUrl.searchParams.get("error_code") ??
+      providerError;
+    const sanitizedDetail = rawDetail.trim().slice(0, 180);
+    const errUrl = new URL(loginBase, origin);
+    errUrl.searchParams.set("error", "oauth_gagal");
+    if (sanitizedDetail) {
+      errUrl.searchParams.set("detail", sanitizedDetail);
+    }
+    return redirectWithCookies(errUrl, []);
   }
 
   if (!code) {
-    return NextResponse.redirect(
-      new URL(
-        isAdminPortalRequest
-          ? "/admin/login?error=oauth_gagal"
-          : "/login?error=kode_oauth_kosong",
-        requestUrl.origin
-      )
-    );
+    return redirectWithCookies(`${loginBase}?error=kode_oauth_kosong`, []);
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const pendingCookies: PendingCookie[] = [];
+  const { url, anonKey } = getSupabasePublicEnv();
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet: PendingCookie[]) {
+        pendingCookies.push(...cookiesToSet);
+      },
+    },
+  });
 
-  if (error) {
-    return NextResponse.redirect(
-      new URL(
-        isAdminPortalRequest ? "/admin/login?error=oauth_gagal" : "/login?error=oauth_gagal",
-        requestUrl.origin
-      )
-    );
+  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+
+  if (exchangeError) {
+    const errUrl = new URL(loginBase, origin);
+    errUrl.searchParams.set("error", "oauth_gagal");
+    const sanitizedDetail = exchangeError.message?.trim().slice(0, 180);
+    if (sanitizedDetail) {
+      errUrl.searchParams.set("detail", sanitizedDetail);
+    }
+    return redirectWithCookies(errUrl, pendingCookies);
   }
 
   const {
@@ -48,50 +133,95 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(
-      new URL(isAdminPortalRequest ? "/admin/login" : "/login", requestUrl.origin)
-    );
+    return redirectWithCookies(`${loginBase}?error=oauth_gagal`, pendingCookies);
   }
 
-  const adminClient = createSupabaseAdminClient();
-  const { data: profile } = await adminClient
-    .from("users")
-    .select("role, whatsapp_number, is_active")
-    .eq("id", user.id)
-    .maybeSingle();
+  const hasServiceRole = isSupabaseServiceRoleConfigured();
+  let profile: CallbackProfile | null = null;
+
+  try {
+    if (hasServiceRole) {
+      const adminClient = createSupabaseAdminClient();
+      const { data } = await adminClient
+        .from("users")
+        .select("role, whatsapp_number, is_active")
+        .eq("id", user.id)
+        .maybeSingle<CallbackProfile>();
+      profile = data;
+
+      if (!profile) {
+        const email = user.email ?? `${user.id}@pengguna.local`;
+        const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+        const candidateName =
+          (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+          (typeof meta.name === "string" && meta.name.trim()) ||
+          email.split("@")[0] ||
+          "Warga NU";
+        const safeFullName =
+          candidateName.trim().length >= 2 ? candidateName.trim() : "Warga NU";
+        const avatarUrl =
+          typeof meta.avatar_url === "string" && meta.avatar_url.trim()
+            ? meta.avatar_url.trim()
+            : typeof meta.picture === "string" && meta.picture.trim()
+            ? meta.picture.trim()
+            : null;
+
+        const { data: upsertedProfile } = await adminClient
+          .from("users")
+          .upsert(
+            {
+              id: user.id,
+              email,
+              full_name: safeFullName,
+              whatsapp_number: null,
+              role: "USER",
+              avatar_url: avatarUrl,
+              is_active: true,
+            },
+            { onConflict: "id" }
+          )
+          .select("role, whatsapp_number, is_active")
+          .maybeSingle<CallbackProfile>();
+        profile = upsertedProfile;
+      }
+    } else {
+      const { data } = await supabase
+        .from("users")
+        .select("role, whatsapp_number, is_active")
+        .eq("id", user.id)
+        .maybeSingle<CallbackProfile>();
+      profile = data;
+    }
+  } catch {
+    const { data } = await supabase
+      .from("users")
+      .select("role, whatsapp_number, is_active")
+      .eq("id", user.id)
+      .maybeSingle<CallbackProfile>();
+    profile = data;
+  }
 
   if (profile?.is_active === false) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(
-      new URL(
-        isAdminPortalRequest
-          ? "/admin/login?error=akun_nonaktif"
-          : "/login?error=akun_nonaktif",
-        requestUrl.origin
-      )
-    );
+    return redirectWithCookies(`${loginBase}?error=akun_nonaktif`, pendingCookies);
   }
 
   const isAdminUser = profile?.role === "ADMIN";
   const isPasswordReset = nextPath === "/reset-password";
 
   if (isPasswordReset) {
-    return NextResponse.redirect(new URL("/reset-password", requestUrl.origin));
+    return redirectWithCookies("/reset-password", pendingCookies);
   }
 
   // Pemisahan login ketat saat Google OAuth callback
   if (isAdminPortalRequest && !isAdminUser) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(
-      new URL("/admin/login?error=bukan_admin", requestUrl.origin)
-    );
+    return redirectWithCookies("/admin/login?error=bukan_admin", pendingCookies);
   }
 
   if (!isAdminPortalRequest && isAdminUser) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(
-      new URL("/login?error=gunakan_portal_admin", requestUrl.origin)
-    );
+    return redirectWithCookies("/login?error=gunakan_portal_admin", pendingCookies);
   }
 
   if (
@@ -99,10 +229,10 @@ export async function GET(request: NextRequest) {
     (!profile?.whatsapp_number || profile.whatsapp_number.trim() === "") &&
     nextPath.startsWith("/dashboard/usaha/baru")
   ) {
-    const onboardingUrl = new URL("/onboarding/whatsapp", requestUrl.origin);
+    const onboardingUrl = new URL("/onboarding/whatsapp", origin);
     onboardingUrl.searchParams.set("next", nextPath);
-    return NextResponse.redirect(onboardingUrl);
+    return redirectWithCookies(onboardingUrl, pendingCookies);
   }
 
-  return NextResponse.redirect(new URL(nextPath, requestUrl.origin));
+  return redirectWithCookies(nextPath, pendingCookies);
 }

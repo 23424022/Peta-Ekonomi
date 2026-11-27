@@ -33,6 +33,53 @@ export function parseSupabaseAuthError(
   }
 
   if (
+    lower.includes("unsupported provider") ||
+    lower.includes("provider is not enabled")
+  ) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Login dengan Google belum diaktifkan di Supabase Dashboard (Authentication -> Providers -> Google).",
+    };
+  }
+
+  if (lower.includes("redirect_uri_mismatch")) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Alamat callback Google OAuth belum cocok. Pastikan https://<project-ref>.supabase.co/auth/v1/callback sudah terdaftar di Google Cloud Console.",
+    };
+  }
+
+  if (
+    lower.includes("pkce") ||
+    lower.includes("code verifier") ||
+    lower.includes("flow state") ||
+    lower.includes("bad_oauth_state")
+  ) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Sesi Google OAuth terputus karena alamat asal dan URL redirect tidak cocok. Pastikan URL aplikasi ini sudah ditambahkan di Redirect URLs Supabase, lalu coba lagi.",
+    };
+  }
+
+  if (lower.includes("access_denied")) {
+    return {
+      isEmailUnconfirmed: false,
+      message: "Proses masuk dengan Google dibatalkan.",
+    };
+  }
+
+  if (lower.includes("database error saving new user")) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Gagal membuat profil pengguna baru di database Supabase. Pastikan migrasi tabel public.users sudah dijalankan.",
+    };
+  }
+
+  if (
     code === "over_email_send_rate_limit" ||
     code === "over_request_rate_limit" ||
     lower.includes("rate limit") ||
@@ -60,4 +107,44 @@ export function parseSupabaseAuthError(
       ? `Gagal masuk: ${raw}`
       : "Email atau kata sandi tidak valid. Silakan periksa kembali.",
   };
+}
+
+export function getOAuthErrorBanner(
+  errorParam: string | null,
+  detailParam: string | null,
+  portal: "owner" | "admin"
+): string | null {
+  if (!errorParam) return null;
+
+  if (errorParam === "gunakan_portal_admin" && portal === "owner") {
+    return "Akun ini terdaftar sebagai Pengurus PCNU / LPNU. Silakan masuk melalui Portal Khusus Admin PCNU.";
+  }
+
+  if (errorParam === "bukan_admin" && portal === "admin") {
+    return "Akses ditolak. Akun ini bukan akun Pengurus PCNU / LPNU. Silakan masuk melalui halaman Pemilik Usaha.";
+  }
+
+  if (errorParam === "akun_nonaktif") {
+    return "Akun Anda sedang dinonaktifkan oleh Admin PCNU / LPNU.";
+  }
+
+  if (errorParam === "konfigurasi") {
+    return "Layanan autentikasi Supabase belum dikonfigurasi pada environment server.";
+  }
+
+  if (errorParam === "kode_oauth_kosong") {
+    if (detailParam && detailParam.trim()) {
+      return parseSupabaseAuthError({ message: detailParam.trim() }).message;
+    }
+    return "Google OAuth tidak mengembalikan kode sesi. Pastikan Google Provider aktif dan URL callback situs ini sudah didaftarkan di Supabase Redirect URLs.";
+  }
+
+  if (errorParam === "oauth_gagal") {
+    if (detailParam && detailParam.trim()) {
+      return parseSupabaseAuthError({ message: detailParam.trim() }).message;
+    }
+    return "Proses masuk dengan Google gagal. Pastikan Google Provider aktif dan Redirect URLs Supabase sudah sesuai.";
+  }
+
+  return null;
 }

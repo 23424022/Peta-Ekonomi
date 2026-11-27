@@ -1,5 +1,6 @@
 import { jsonError, jsonSuccess, requireAuth } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 export async function GET(request: Request) {
   const auth = await requireAuth();
@@ -8,11 +9,13 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const businessId = searchParams.get("id")?.trim();
 
-  const admin = createSupabaseAdminClient();
+  const db = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const isAdminWithTarget =
     Boolean(businessId) && auth.context.profile.role === "ADMIN";
 
-  let query = admin
+  let query = db
     .from("businesses")
     .select(
       `
@@ -36,9 +39,7 @@ export async function GET(request: Request) {
       social_media_links,
       served_events,
       status,
-      revision_note,
-      rejected_reason,
-      submitted_at,
+      latest_review_note,
       verified_at,
       created_at,
       updated_at,
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
       district:districts!inner(id, code, name),
       village:villages!inner(id, district_id, name, type),
       photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at),
-      private_doc:business_private_docs(id, mime_type, file_size_bytes, created_at)
+      private_doc:business_private_docs(business_id, nib_number, nib_document_path, created_at)
       `
     )
     .order("created_at", { ascending: false });
@@ -79,8 +80,15 @@ export async function GET(request: Request) {
       ...item,
       latitude: Number(item.latitude),
       longitude: Number(item.longitude),
+      revision_note:
+        item.status === "REVISION" ? item.latest_review_note ?? null : null,
+      rejected_reason:
+        item.status === "REJECTED" ? item.latest_review_note ?? null : null,
+      submitted_at: item.created_at,
       photos,
-      has_nib_doc: privateDocs.length > 0,
+      has_nib_doc: privateDocs.some((doc) =>
+        Boolean(doc?.nib_document_path || doc?.nib_number)
+      ),
       nib_doc: privateDocs[0] ?? null,
     };
   });

@@ -1,5 +1,6 @@
 import { jsonError, jsonSuccess, requireAdmin } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 const VALID_ROLES = new Set(["USER", "PEMILIK_USAHA", "ADMIN"]);
 
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   let query = admin
     .from("users")
     .select(

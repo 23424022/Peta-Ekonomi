@@ -1,14 +1,25 @@
 import { jsonError, jsonSuccess } from "@/lib/auth/guards";
+import {
+  PROTOTYPE_DISTRICTS,
+  PROTOTYPE_VILLAGES,
+} from "@/lib/data/prototype-businesses";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
-  if (!isSupabaseConfigured()) {
-    return jsonError("INTERNAL_ERROR", "Supabase belum dikonfigurasi.", 503);
+  const { searchParams } = new URL(request.url);
+  const districtId = searchParams.get("district_id")?.trim() || null;
+
+  if (!isSupabaseConfigured() || districtId?.startsWith("dist-")) {
+    const filteredVillages = districtId
+      ? PROTOTYPE_VILLAGES.filter((v) => v.district_id === districtId)
+      : PROTOTYPE_VILLAGES;
+    return jsonSuccess({
+      districts: PROTOTYPE_DISTRICTS,
+      villages: filteredVillages,
+    });
   }
 
-  const { searchParams } = new URL(request.url);
-  const districtId = searchParams.get("district_id");
   const supabase = await createSupabaseServerClient();
 
   const { data: districts, error: districtsError } = await supabase
@@ -42,8 +53,17 @@ export async function GET(request: Request) {
     );
   }
 
+  const resolvedDistricts =
+    districts && districts.length > 0 ? districts : PROTOTYPE_DISTRICTS;
+  const resolvedVillages =
+    villages && villages.length > 0
+      ? villages
+      : districtId
+      ? PROTOTYPE_VILLAGES.filter((v) => v.district_id === districtId)
+      : PROTOTYPE_VILLAGES;
+
   return jsonSuccess({
-    districts: districts ?? [],
-    villages: villages ?? [],
+    districts: resolvedDistricts,
+    villages: resolvedVillages,
   });
 }

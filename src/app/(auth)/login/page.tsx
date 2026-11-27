@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { FormField, Input, PasswordInput } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { parseSupabaseAuthError } from "@/lib/auth/auth-error-messages";
+import {
+  getOAuthErrorBanner,
+  parseSupabaseAuthError,
+} from "@/lib/auth/auth-error-messages";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { loginSchema } from "@/lib/validations/auth";
@@ -29,18 +32,15 @@ function LoginFormContent() {
       : "/dashboard";
 
   const errorParam = searchParams.get("error");
-  const initialBanner =
-    errorParam === "gunakan_portal_admin"
-      ? "Akun ini terdaftar sebagai Admin PCNU/LPNU. Silakan masuk melalui tab Admin PCNU."
-      : errorParam === "akun_nonaktif"
-      ? "Akun Anda sedang dinonaktifkan oleh Admin LPNU."
-      : errorParam === "oauth_gagal"
-      ? "Proses masuk dengan Google gagal. Silakan coba lagi."
-      : null;
+  const detailParam = searchParams.get("detail");
+  const initialBanner = getOAuthErrorBanner(errorParam, detailParam, "owner");
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(initialBanner);
+  const [isAdminRedirectHint, setIsAdminRedirectHint] = React.useState(
+    errorParam === "gunakan_portal_admin"
+  );
   const [formSuccess, setFormSuccess] = React.useState<string | null>(null);
   const [emailUnconfirmed, setEmailUnconfirmed] = React.useState(false);
   const [resendingVerification, setResendingVerification] = React.useState(false);
@@ -53,6 +53,7 @@ function LoginFormContent() {
     setFormError(null);
     setFormSuccess(null);
     setEmailUnconfirmed(false);
+    setIsAdminRedirectHint(false);
 
     const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
@@ -126,7 +127,8 @@ function LoginFormContent() {
       if (profile?.role === "ADMIN") {
         await supabase.auth.signOut();
         const adminErr =
-          "Akun ini terdaftar sebagai Admin PCNU/LPNU dan tidak bisa masuk di halaman Pemilik Usaha. Silakan pilih tab Admin PCNU di atas.";
+          "Akun ini terdaftar sebagai Admin PCNU/LPNU dan tidak bisa masuk di halaman Pemilik Usaha. Silakan masuk melalui Portal Khusus Admin PCNU.";
+        setIsAdminRedirectHint(true);
         setFormError(adminErr);
         showToast({
           title: "Gunakan Portal Admin PCNU",
@@ -246,6 +248,10 @@ function LoginFormContent() {
   };
 
   const handleGoogleLogin = async () => {
+    setFormError(null);
+    setFormSuccess(null);
+    setIsAdminRedirectHint(false);
+
     if (!isSupabaseConfigured()) {
       showToast({
         title: "Supabase belum dikonfigurasi",
@@ -258,28 +264,38 @@ function LoginFormContent() {
 
     setGoogleLoading(true);
     try {
-      const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      document.cookie = `nu_auth_next=${encodeURIComponent(
         nextPath
-      )}`;
+      )}; path=/; max-age=600; SameSite=Lax`;
+
+      const supabase = createSupabaseBrowserClient();
+      const redirectTo = `${window.location.origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" },
+        },
       });
 
       if (error) {
+        const msg = parseSupabaseAuthError(error).message;
+        setFormError(msg);
         showToast({
           title: "Gagal membuka Google OAuth",
-          description: error.message,
+          description: msg,
           variant: "error",
         });
         setGoogleLoading(false);
       }
     } catch {
+      const msg =
+        "Gagal membuka halaman masuk Google. Silakan coba beberapa saat lagi.";
+      setFormError(msg);
       setGoogleLoading(false);
       showToast({
         title: "Gagal membuka Google OAuth",
-        description: "Silakan coba beberapa saat lagi.",
+        description: msg,
         variant: "error",
       });
     }
@@ -298,6 +314,14 @@ function LoginFormContent() {
             className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700"
           >
             <p>{formError}</p>
+            {isAdminRedirectHint && (
+              <Link
+                href="/admin/login"
+                className="inline-flex items-center font-bold text-[var(--color-primary)] underline-offset-2 hover:underline"
+              >
+                Buka Portal Khusus Admin PCNU &rarr;
+              </Link>
+            )}
             {emailUnconfirmed && (
               <Button
                 type="button"

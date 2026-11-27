@@ -113,9 +113,9 @@ export function DashboardShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar Liquid Glass Ramping */}
-        <header className="sticky top-0 z-30 px-3 pt-2.5 pt-safe sm:px-6 lg:px-4 lg:pt-3">
-          <div className="glass-navbar flex h-12 items-center justify-between gap-2 rounded-2xl px-3 sm:h-14 sm:px-4">
+        {/* Top Bar Mobile Solid Putih & Desktop Liquid Glass Ramping */}
+        <header className="sticky top-0 z-30 w-full border-b border-emerald-950/10 bg-white/98 pt-safe shadow-[0_2px_12px_-4px_rgba(17,62,48,0.08)] backdrop-blur-md lg:border-b-0 lg:bg-transparent lg:px-4 lg:pt-3 lg:shadow-none lg:backdrop-blur-none">
+          <div className="flex h-13 items-center justify-between gap-2 px-3.5 lg:glass-navbar lg:h-14 lg:rounded-2xl lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               {role === "admin" ? (
                 <DashboardMobileTrigger onOpen={() => setMobileOpen(true)} />

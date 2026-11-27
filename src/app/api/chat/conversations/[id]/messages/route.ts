@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonError, jsonSuccess, requireAuth } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 const uuidSchema = z.string().uuid();
 
@@ -17,9 +18,11 @@ export async function GET(
   }
 
   const userId = auth.context.user.id;
-  const admin = createSupabaseAdminClient();
+  const db = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
 
-  const { data: conversation, error: convErr } = await admin
+  const { data: conversation, error: convErr } = await db
     .from("conversations")
     .select(
       `
@@ -54,14 +57,14 @@ export async function GET(
 
   // Tandai pesan lawan bicara yang belum dibaca sebagai sudah dibaca
   const nowIso = new Date().toISOString();
-  await admin
+  await db
     .from("messages")
     .update({ is_read: true, read_at: nowIso })
     .eq("conversation_id", id)
     .neq("sender_id", userId)
     .eq("is_read", false);
 
-  const { data: messages, error: msgErr } = await admin
+  const { data: messages, error: msgErr } = await db
     .from("messages")
     .select("id, conversation_id, sender_id, content, is_read, read_at, created_at")
     .eq("conversation_id", id)

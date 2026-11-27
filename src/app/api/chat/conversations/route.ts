@@ -5,6 +5,7 @@ import {
   requireAuth,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { createConversationSchema } from "@/lib/validations/chat";
 
 export async function GET() {
@@ -12,16 +13,18 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const userId = auth.context.user.id;
-  const admin = createSupabaseAdminClient();
+  const db = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
 
-  const { data: ownedBusinesses } = await admin
+  const { data: ownedBusinesses } = await db
     .from("businesses")
     .select("id")
     .eq("owner_id", userId);
 
   const ownedIds = (ownedBusinesses ?? []).map((b) => b.id);
 
-  let convQuery = admin
+  let convQuery = db
     .from("conversations")
     .select(
       `
@@ -65,13 +68,13 @@ export async function GET() {
 
   if (convIds.length > 0) {
     const [{ data: unreadRows }, { data: recentMessages }] = await Promise.all([
-      admin
+      db
         .from("messages")
         .select("conversation_id")
         .in("conversation_id", convIds)
         .neq("sender_id", userId)
         .eq("is_read", false),
-      admin
+      db
         .from("messages")
         .select("conversation_id, content, created_at, sender_id")
         .in("conversation_id", convIds)
@@ -144,6 +147,27 @@ export async function POST(request: Request) {
     return jsonError("VALIDATION_ERROR", "Format JSON tidak valid.", 400);
   }
 
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "business_id" in body &&
+    typeof (body as { business_id?: unknown }).business_id === "string"
+  ) {
+    const candidateId = (body as { business_id: string }).business_id.trim();
+    if (
+      candidateId.length > 0 &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        candidateId
+      )
+    ) {
+      return jsonError(
+        "VALIDATION_ERROR",
+        "Usaha ini merupakan profil direktori awal yang belum memiliki akun pengelola aktif untuk chat internal. Silakan hubungi langsung melalui tombol WhatsApp di halaman detail usaha.",
+        400
+      );
+    }
+  }
+
   const parsed = createConversationSchema.safeParse(body);
   if (!parsed.success) {
     return jsonError(
@@ -154,8 +178,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createSupabaseAdminClient();
-  const { data: business, error: bizErr } = await admin
+  const db = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
+  const { data: business, error: bizErr } = await db
     .from("businesses")
     .select("id, owner_id, name, status")
     .eq("id", parsed.data.business_id)
@@ -181,7 +207,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: existing } = await admin
+  const { data: existing } = await db
     .from("conversations")
     .select("id, business_id, buyer_id, last_message_at")
     .eq("business_id", business.id)

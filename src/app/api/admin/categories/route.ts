@@ -5,13 +5,16 @@ import {
   requireAdmin,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { categorySchema } from "@/lib/validations/business";
 
 export async function GET() {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const [{ data: categories, error }, { data: businesses }] = await Promise.all([
     admin
       .from("categories")
@@ -59,7 +62,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const { data: dupSlug } = await admin
     .from("categories")
     .select("id")

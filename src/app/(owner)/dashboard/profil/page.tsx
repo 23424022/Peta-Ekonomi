@@ -3,9 +3,11 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Bell,
   BellOff,
   CheckCheck,
+  CheckCircle2,
   LogOut,
   Save,
   UserCheck,
@@ -43,6 +45,8 @@ export default function OwnerProfilePage() {
   const [notifications, setNotifications] = React.useState<AppNotification[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [pushSubscribed, setPushSubscribed] = React.useState(false);
   const [pushLoading, setPushLoading] = React.useState(false);
@@ -103,6 +107,8 @@ export default function OwnerProfilePage() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    setSaveError(null);
+    setSaveSuccess(null);
     setSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -115,21 +121,30 @@ export default function OwnerProfilePage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
+        const msg = json?.error?.message ?? "Periksa kembali data Anda.";
+        setSaveError(msg);
         showToast({
           title: "Gagal memperbarui profil",
-          description: json?.error?.message ?? "Periksa kembali data Anda.",
+          description: msg,
           variant: "error",
         });
         return;
       }
       setProfile(json.data);
+      setFullName(json.data.full_name ?? "");
+      setWhatsappNumber(json.data.whatsapp_number ?? "");
+      setSaveSuccess("Profil akun berhasil diperbarui.");
       showToast({
         title: "Profil berhasil diperbarui",
         variant: "success",
       });
+      router.refresh();
     } catch {
+      const msg = "Terjadi gangguan jaringan saat menyimpan profil.";
+      setSaveError(msg);
       showToast({
         title: "Terjadi gangguan jaringan",
+        description: msg,
         variant: "error",
       });
     } finally {
@@ -235,7 +250,7 @@ export default function OwnerProfilePage() {
     const res = await fetch("/api/notifications/read", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mark_all: true }),
+      body: JSON.stringify({ all: true }),
     });
     if (res.ok) {
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
@@ -281,6 +296,26 @@ export default function OwnerProfilePage() {
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-4">
+                {saveError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{saveError}</span>
+                  </div>
+                )}
+
+                {saveSuccess && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                    <span>{saveSuccess}</span>
+                  </div>
+                )}
+
                 <Input label="Alamat Email" value={profile.email} disabled />
                 <Input
                   label="Nama Lengkap *"
@@ -290,7 +325,8 @@ export default function OwnerProfilePage() {
                 />
                 <Input
                   label="Nomor WhatsApp (Opsional)"
-                  placeholder="Boleh dikosongkan"
+                  placeholder="Contoh: 081234567890"
+                  hint="Contoh: 081234567890 (opsional, wajib diisi sebelum mendaftarkan usaha)"
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                 />

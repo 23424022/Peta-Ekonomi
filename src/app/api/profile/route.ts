@@ -4,6 +4,8 @@ import {
   jsonSuccess,
   requireAuth,
 } from "@/lib/auth/guards";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { profileUpdateSchema } from "@/lib/validations/auth";
 
 export async function GET() {
@@ -49,7 +51,11 @@ export async function PATCH(request: Request) {
     return jsonSuccess(auth.context.profile);
   }
 
-  const { data: updated, error } = await auth.context.supabase
+  const dbClient = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
+
+  const { data: updated, error } = await dbClient
     .from("users")
     .update(updatePayload)
     .eq("id", auth.context.user.id)
@@ -59,9 +65,17 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error || !updated) {
+    if (error?.code === "23514") {
+      return jsonError(
+        "VALIDATION_ERROR",
+        "Format nama lengkap atau nomor WhatsApp tidak valid. Gunakan format 08 / 628 / +628 tanpa spasi.",
+        400
+      );
+    }
+
     return jsonError(
       "INTERNAL_ERROR",
-      "Gagal memperbarui profil akun Anda.",
+      "Gagal memperbarui profil akun Anda. Silakan coba lagi.",
       500
     );
   }

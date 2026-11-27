@@ -6,6 +6,7 @@ import {
   requireAdmin,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 const uuidSchema = z.string().uuid();
 
@@ -64,7 +65,9 @@ export async function PATCH(
     }
   }
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
   const { data: existing } = await admin
     .from("users")
     .select("id, full_name, email, role, is_active")

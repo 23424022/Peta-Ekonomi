@@ -1,5 +1,6 @@
 import { jsonError, jsonSuccess, requireAdmin } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 export async function GET(request: Request) {
   const auth = await requireAdmin();
@@ -17,7 +18,9 @@ export async function GET(request: Request) {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
 
   if (tab === "verifikasi") {
     const { data, error, count } = await admin
@@ -26,13 +29,13 @@ export async function GET(request: Request) {
         `
         id,
         business_id,
-        admin_id,
-        previous_status,
+        actor_id,
+        old_status,
         new_status,
         note,
         created_at,
         business:businesses(id, name),
-        admin:users!verification_logs_admin_id_fkey(id, full_name, email)
+        actor:users!verification_logs_actor_id_fkey(id, full_name, email)
         `,
         { count: "exact" }
       )
@@ -47,9 +50,32 @@ export async function GET(request: Request) {
       );
     }
 
+    const items = (data ?? []).map((row) => {
+      const business = Array.isArray(row.business)
+        ? (row.business[0] ?? null)
+        : row.business;
+      const actor = Array.isArray(row.actor)
+        ? (row.actor[0] ?? null)
+        : row.actor;
+      return {
+        id: row.id,
+        business_id: row.business_id,
+        actor_id: row.actor_id,
+        admin_id: row.actor_id,
+        old_status: row.old_status,
+        previous_status: row.old_status,
+        new_status: row.new_status,
+        note: row.note,
+        created_at: row.created_at,
+        business,
+        actor,
+        admin: actor,
+      };
+    });
+
     return jsonSuccess(
-      { tab: "verifikasi", items: data ?? [] },
-      { total: count ?? (data?.length ?? 0), page, limit }
+      { tab: "verifikasi", items },
+      { total: count ?? items.length, page, limit }
     );
   }
 

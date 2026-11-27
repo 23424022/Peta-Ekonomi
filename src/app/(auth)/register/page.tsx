@@ -21,7 +21,10 @@ function RegisterFormContent() {
 
   const rawNext = searchParams.get("next");
   const nextPath =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+    rawNext &&
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.startsWith("/admin")
       ? rawNext
       : "/dashboard";
 
@@ -30,12 +33,17 @@ function RegisterFormContent() {
   const [whatsappNumber, setWhatsappNumber] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [isDuplicateEmail, setIsDuplicateEmail] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [googleLoading, setGoogleLoading] = React.useState(false);
+
+  const DUPLICATE_EMAIL_MESSAGE =
+    "Email ini sudah terdaftar. Silakan masuk dengan akun yang sudah ada atau gunakan email lain.";
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setIsDuplicateEmail(false);
 
     const parsed = registerSchema.safeParse({
       full_name: fullName,
@@ -63,6 +71,29 @@ function RegisterFormContent() {
 
     setSubmitting(true);
     try {
+      const checkRes = await fetch("/api/auth/check-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: parsed.data.email }),
+      });
+
+      if (checkRes.ok) {
+        const checkPayload = (await checkRes.json()) as {
+          ok?: boolean;
+          data?: { exists?: boolean };
+        };
+        if (checkPayload.ok && checkPayload.data?.exists) {
+          setIsDuplicateEmail(true);
+          setFormError(DUPLICATE_EMAIL_MESSAGE);
+          showToast({
+            title: "Email sudah terdaftar",
+            description: DUPLICATE_EMAIL_MESSAGE,
+            variant: "error",
+          });
+          return;
+        }
+      }
+
       const supabase = createSupabaseBrowserClient();
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
@@ -80,10 +111,35 @@ function RegisterFormContent() {
 
       if (error) {
         const parsedErr = parseSupabaseAuthError(error);
+        const lowerMsg = `${error.message ?? ""}`.toLowerCase();
+        if (
+          lowerMsg.includes("user already registered") ||
+          lowerMsg.includes("already been registered") ||
+          lowerMsg.includes("already exists")
+        ) {
+          setIsDuplicateEmail(true);
+        }
         setFormError(parsedErr.message);
         showToast({
           title: "Pendaftaran gagal",
           description: parsedErr.message,
+          variant: "error",
+        });
+        return;
+      }
+
+      // Supabase mengembalikan identities: [] tanpa error jika email sudah terkonfirmasi
+      // saat opsi Email Confirmation diaktifkan, agar tidak membocorkan status akun.
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        setIsDuplicateEmail(true);
+        setFormError(DUPLICATE_EMAIL_MESSAGE);
+        showToast({
+          title: "Email sudah terdaftar",
+          description: DUPLICATE_EMAIL_MESSAGE,
           variant: "error",
         });
         return;
@@ -123,6 +179,8 @@ function RegisterFormContent() {
   };
 
   const handleGoogleSignup = async () => {
+    setFormError(null);
+
     if (!isSupabaseConfigured()) {
       showToast({
         title: "Supabase belum dikonfigurasi",
@@ -135,25 +193,40 @@ function RegisterFormContent() {
 
     setGoogleLoading(true);
     try {
-      const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      document.cookie = `nu_auth_next=${encodeURIComponent(
         nextPath
-      )}`;
+      )}; path=/; max-age=600; SameSite=Lax`;
+
+      const supabase = createSupabaseBrowserClient();
+      const redirectTo = `${window.location.origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" },
+        },
       });
 
       if (error) {
+        const msg = parseSupabaseAuthError(error).message;
+        setFormError(msg);
         showToast({
           title: "Gagal membuka Google OAuth",
-          description: error.message,
+          description: msg,
           variant: "error",
         });
         setGoogleLoading(false);
       }
     } catch {
+      const msg =
+        "Gagal membuka halaman pendaftaran Google. Silakan coba beberapa saat lagi.";
+      setFormError(msg);
       setGoogleLoading(false);
+      showToast({
+        title: "Gagal membuka Google OAuth",
+        description: msg,
+        variant: "error",
+      });
     }
   };
 
@@ -169,7 +242,19 @@ function RegisterFormContent() {
             role="alert"
             className="rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700"
           >
-            {formError}
+            <p>{formError}</p>
+            {isDuplicateEmail && (
+              <Link
+                href={
+                  nextPath !== "/dashboard"
+                    ? `/login?next=${encodeURIComponent(nextPath)}`
+                    : "/login"
+                }
+                className="mt-1.5 inline-block font-semibold text-[#1f6e55] underline underline-offset-2 hover:text-[#16513e]"
+              >
+                Masuk ke Akun Anda &rarr;
+              </Link>
+            )}
           </div>
         )}
 

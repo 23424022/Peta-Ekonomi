@@ -11,9 +11,9 @@ export default async function PublicLayout({
   const user = await getOptionalNavbarUser();
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh w-full max-w-full flex-col overflow-x-clip">
       <FloatingGlassNavbar user={user} />
-      <main className="flex-1">{children}</main>
+      <main className="w-full min-w-0 flex-1">{children}</main>
       <PublicFooter />
       <MobileBottomNav userRole={user?.role ?? null} />
     </div>

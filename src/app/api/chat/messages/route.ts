@@ -7,6 +7,7 @@ import {
 import { dispatchUserNotification } from "@/lib/notifications/dispatch";
 import { buildNewChatEmail } from "@/lib/notifications/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { sanitizePlainText, sendMessageSchema } from "@/lib/validations/chat";
 
 export const runtime = "nodejs";
@@ -42,9 +43,10 @@ export async function POST(request: Request) {
   }
 
   const senderId = auth.context.user.id;
-  const admin = createSupabaseAdminClient();
+  const hasServiceRole = isSupabaseServiceRoleConfigured();
+  const db = hasServiceRole ? createSupabaseAdminClient() : auth.context.supabase;
 
-  const { data: conversation, error: convErr } = await admin
+  const { data: conversation, error: convErr } = await db
     .from("conversations")
     .select(
       `
@@ -120,7 +122,7 @@ export async function POST(request: Request) {
     let recipientName = isBuyer ? biz.owner_name : buyer?.full_name ?? "Pengguna";
 
     if (isBuyer) {
-      const { data: ownerUser } = await admin
+      const { data: ownerUser } = await db
         .from("users")
         .select("email, full_name")
         .eq("id", recipientId)
@@ -138,8 +140,8 @@ export async function POST(request: Request) {
     const shouldSendEmail =
       Boolean(recipientEmail) && nowTs - lastEmailTs >= EMAIL_COOLDOWN_MS;
 
-    if (shouldSendEmail) {
-      await admin
+    if (shouldSendEmail && hasServiceRole) {
+      await db
         .from("conversations")
         .update({ last_email_notified_at: new Date(nowTs).toISOString() })
         .eq("id", conversation.id);

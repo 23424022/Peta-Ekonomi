@@ -1,12 +1,15 @@
 import { jsonError, jsonSuccess, requireAdmin } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import type { BusinessStatus } from "@/types/database";
 
 export async function GET() {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  const admin = createSupabaseAdminClient();
+  const admin = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : auth.context.supabase;
 
   const [
     { data: businesses, error: bizErr },
@@ -30,12 +33,13 @@ export async function GET() {
         `
         id,
         business_id,
-        previous_status,
+        actor_id,
+        old_status,
         new_status,
         note,
         created_at,
         business:businesses(id, name),
-        admin:users!verification_logs_admin_id_fkey(id, full_name)
+        actor:users!verification_logs_actor_id_fkey(id, full_name)
         `
       )
       .order("created_at", { ascending: false })
@@ -111,6 +115,29 @@ export async function GET() {
     };
   });
 
+  const normalizedRecentVerifs = (recentVerifs ?? []).map((row) => {
+    const business = Array.isArray(row.business)
+      ? (row.business[0] ?? null)
+      : row.business;
+    const actor = Array.isArray(row.actor)
+      ? (row.actor[0] ?? null)
+      : row.actor;
+    return {
+      id: row.id,
+      business_id: row.business_id,
+      actor_id: row.actor_id,
+      admin_id: row.actor_id,
+      old_status: row.old_status,
+      previous_status: row.old_status,
+      new_status: row.new_status,
+      note: row.note,
+      created_at: row.created_at,
+      business,
+      actor,
+      admin: actor,
+    };
+  });
+
   return jsonSuccess({
     summary: {
       total_businesses: businesses?.length ?? 0,
@@ -121,6 +148,6 @@ export async function GET() {
     },
     by_district: byDistrict,
     by_category: byCategory,
-    recent_verifications: recentVerifs ?? [],
+    recent_verifications: normalizedRecentVerifs,
   });
 }

@@ -24,6 +24,7 @@ import { NuAffiliationBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Select } from "@/components/ui/input";
+import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
 import { MapShellSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { PROTOTYPE_VILLAGES } from "@/lib/data/prototype-businesses";
@@ -98,6 +99,41 @@ export function InteractiveMapClient({
 
   const [drawerOpen, setDrawerOpen] = React.useState(true);
   const [sheetExpanded, setSheetExpanded] = React.useState(false);
+  const touchStartYRef = React.useRef<number | null>(null);
+  const touchDraggedRef = React.useRef(false);
+  const [sheetDragY, setSheetDragY] = React.useState(0);
+
+  const handleSheetTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
+    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    touchDraggedRef.current = false;
+    setSheetDragY(0);
+  };
+
+  const handleSheetTouchMove = (e: React.TouchEvent<HTMLButtonElement>) => {
+    if (touchStartYRef.current === null) return;
+    const currentY = e.touches[0]?.clientY ?? touchStartYRef.current;
+    const deltaY = currentY - touchStartYRef.current;
+    if (Math.abs(deltaY) > 6) {
+      touchDraggedRef.current = true;
+    }
+    const clamped = sheetExpanded
+      ? Math.max(-16, Math.min(96, deltaY))
+      : Math.max(-64, Math.min(16, deltaY));
+    setSheetDragY(clamped);
+  };
+
+  const handleSheetTouchEnd = (e: React.TouchEvent<HTMLButtonElement>) => {
+    if (touchStartYRef.current === null) return;
+    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
+    const deltaY = endY - touchStartYRef.current;
+    if (!sheetExpanded && deltaY < -28) {
+      setSheetExpanded(true);
+    } else if (sheetExpanded && deltaY > 28) {
+      setSheetExpanded(false);
+    }
+    touchStartYRef.current = null;
+    setSheetDragY(0);
+  };
 
   const [searchInput, setSearchInput] = React.useState(initialQueryParam);
   const [debouncedSearch, setDebouncedSearch] = React.useState(
@@ -152,7 +188,7 @@ export function InteractiveMapClient({
       return;
     }
 
-    if (isPrototypeMode) {
+    if (isPrototypeMode || selectedDistrictId.startsWith("dist-")) {
       setVillages(
         PROTOTYPE_VILLAGES.filter((v) => v.district_id === selectedDistrictId)
       );
@@ -268,6 +304,20 @@ export function InteractiveMapClient({
         lat: found.center_lat,
         lng: found.center_lng,
         zoom: 13,
+        nonce: prev.nonce + 1,
+      }));
+    }
+  };
+
+  const handleVillageChange = (villageId: string) => {
+    setSelectedVillageId(villageId);
+    if (!villageId) return;
+    const matched = initialBusinesses.find((b) => b.village.id === villageId);
+    if (matched) {
+      setFocusTarget((prev) => ({
+        lat: matched.latitude,
+        lng: matched.longitude,
+        zoom: 15,
         nonce: prev.nonce + 1,
       }));
     }
@@ -462,7 +512,7 @@ export function InteractiveMapClient({
           </Button>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="relative z-20 space-y-2.5">
           <div className="relative z-30">
             <MapSearchAutocomplete
               variant="desktop"
@@ -508,25 +558,17 @@ export function InteractiveMapClient({
             ))}
           </Select>
 
-          <Select
-            aria-label="Filter desa atau kelurahan"
+          <SearchableVillageCombobox
+            allowAll
+            allLabel="Semua Desa / Kelurahan"
+            districtName={selectedDistrictObj?.name ?? null}
+            villages={villages}
             value={selectedVillageId}
-            disabled={!selectedDistrictId || loadingVillages}
-            onChange={(e) => setSelectedVillageId(e.target.value)}
-          >
-            <option value="">
-              {!selectedDistrictId
-                ? "Pilih Kecamatan Terlebih Dahulu"
-                : loadingVillages
-                ? "Memuat daftar desa..."
-                : "Semua Desa / Kelurahan"}
-            </option>
-            {villages.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.type === "KELURAHAN" ? `Kel. ${v.name}` : `Desa ${v.name}`}
-              </option>
-            ))}
-          </Select>
+            onChange={handleVillageChange}
+            disabled={!selectedDistrictId}
+            loading={loadingVillages}
+            ariaLabel="Cari dan filter desa atau kelurahan"
+          />
 
           <div className="flex gap-2">
             <Button
@@ -683,18 +725,35 @@ export function InteractiveMapClient({
 
           <section
             aria-label="Panel Usaha di Area Peta"
-            className="pointer-events-auto w-full rounded-t-3xl border-t border-emerald-900/10 bg-[#f4faf7]/95 px-4 pt-2 pb-3 shadow-[0_-10px_28px_-10px_rgba(17,62,48,0.18)] backdrop-blur-md"
+            style={
+              sheetDragY !== 0
+                ? { transform: `translateY(${sheetDragY}px)` }
+                : undefined
+            }
+            className={cn(
+              "pointer-events-auto w-full rounded-t-3xl border-t border-emerald-900/10 bg-[#f4faf7]/96 px-4 pt-2 pb-3 shadow-[0_-10px_28px_-10px_rgba(17,62,48,0.18)] backdrop-blur-md",
+              sheetDragY === 0 && "transition-transform duration-150"
+            )}
           >
             <button
               type="button"
               suppressHydrationWarning
-              onClick={() => setSheetExpanded((prev) => !prev)}
+              onTouchStart={handleSheetTouchStart}
+              onTouchMove={handleSheetTouchMove}
+              onTouchEnd={handleSheetTouchEnd}
+              onClick={() => {
+                if (touchDraggedRef.current) {
+                  touchDraggedRef.current = false;
+                  return;
+                }
+                setSheetExpanded((prev) => !prev);
+              }}
               aria-expanded={sheetExpanded}
-              className="flex w-full flex-col items-center cursor-pointer"
+              className="flex w-full touch-none flex-col items-center cursor-pointer select-none"
             >
               <span
                 aria-hidden="true"
-                className="mb-1.5 h-1 w-9 rounded-full bg-emerald-900/20"
+                className="mb-1.5 h-1.5 w-10 rounded-full bg-emerald-900/25"
               />
               <div className="flex min-h-9 w-full items-center justify-between gap-2 text-left">
                 <div className="min-w-0">
@@ -706,8 +765,8 @@ export function InteractiveMapClient({
                   </p>
                   <p className="truncate text-[11px] text-[var(--color-ink-muted)]">
                     {sheetExpanded
-                      ? "Ketuk untuk memperkecil panel daftar usaha"
-                      : "Ketuk untuk filter kecamatan/desa & lihat daftar"}
+                      ? "Geser ke bawah atau ketuk untuk memperkecil"
+                      : "Geser ke atas atau ketuk untuk filter & daftar"}
                   </p>
                 </div>
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-[var(--color-primary)] shadow-2xs ring-1 ring-emerald-900/10">
@@ -723,8 +782,8 @@ export function InteractiveMapClient({
             </button>
 
             {sheetExpanded && (
-              <div className="mt-2.5 flex max-h-[46dvh] flex-col gap-2.5 overflow-y-auto border-t border-emerald-900/10 pt-2.5">
-                <div className="grid grid-cols-1 gap-2">
+              <div className="mt-2.5 flex max-h-[54dvh] flex-col gap-2.5 overflow-y-auto border-t border-emerald-900/10 pt-2.5">
+                <div className="relative z-20 grid grid-cols-1 gap-2">
                   <Select
                     aria-label="Filter kecamatan mobile"
                     value={selectedDistrictId}
@@ -737,27 +796,17 @@ export function InteractiveMapClient({
                       </option>
                     ))}
                   </Select>
-                  <Select
-                    aria-label="Filter desa mobile"
+                  <SearchableVillageCombobox
+                    allowAll
+                    allLabel="Semua Desa / Kelurahan"
+                    districtName={selectedDistrictObj?.name ?? null}
+                    villages={villages}
                     value={selectedVillageId}
-                    disabled={!selectedDistrictId || loadingVillages}
-                    onChange={(e) => setSelectedVillageId(e.target.value)}
-                  >
-                    <option value="">
-                      {!selectedDistrictId
-                        ? "Pilih Kecamatan Terlebih Dahulu"
-                        : loadingVillages
-                        ? "Memuat daftar desa..."
-                        : "Semua Desa / Kelurahan"}
-                    </option>
-                    {villages.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.type === "KELURAHAN"
-                          ? `Kel. ${v.name}`
-                          : `Desa ${v.name}`}
-                      </option>
-                    ))}
-                  </Select>
+                    onChange={handleVillageChange}
+                    disabled={!selectedDistrictId}
+                    loading={loadingVillages}
+                    ariaLabel="Cari dan filter desa atau kelurahan di mobile"
+                  />
                   <Button
                     variant="outline"
                     size="sm"
