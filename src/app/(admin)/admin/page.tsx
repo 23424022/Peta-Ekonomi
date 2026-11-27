@@ -150,9 +150,9 @@ export default function AdminDashboardPage() {
                 <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Perlu Verifikasi
                 </span>
-                <Clock3 className="h-4 w-4 text-amber-600" />
+                <Clock3 className="h-4 w-4 text-[#1f6e55]" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
+              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
                 {stats.summary.status_counts.PENDING}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">

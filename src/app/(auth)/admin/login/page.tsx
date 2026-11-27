@@ -229,8 +229,8 @@ function AdminLoginFormContent() {
 
   return (
     <AdminAuthLayout
-      title="Masuk Pengurus PCNU / LPNU"
-      subtitle="Gunakan email pengurus dan kata sandi Admin resmi dari PCNU & LPNU Kabupaten Sidoarjo."
+      title="Masuk Admin PCNU & LPNU"
+      subtitle="Masukkan email dan kata sandi pengurus resmi yang telah ditetapkan berstatus Admin."
     >
       <div className="space-y-4">
         {activeSessionEmail && (
@@ -342,9 +342,13 @@ function AdminLoginFormContent() {
             />
           </div>
 
-          <Button type="submit" className="w-full" isLoading={submitting}>
+          <Button
+            type="submit"
+            className="h-11 w-full bg-[#143e31] text-white shadow-sm hover:bg-[#0e2e24]"
+            isLoading={submitting}
+          >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Masuk ke Konsol Admin PCNU
+            Masuk ke Dashboard Admin
           </Button>
         </form>
       </div>
