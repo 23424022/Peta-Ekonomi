@@ -1,7 +1,8 @@
 -- ============================================================================
 -- SEED DATA RESMI: 10 LEMBAGA & UNIT USAHA NU KABUPATEN SIDOARJO
--- Jalankan skrip ini di Supabase SQL Editor untuk mengisi tabel public.businesses
--- dan public.business_photos secara permanen & idempoten.
+-- Koordinat GPS presisi hasil verifikasi OpenStreetMap & Kemendikdasmen.
+-- Jalankan skrip ini di Supabase SQL Editor untuk mengisi atau memperbarui
+-- tabel public.businesses & public.business_photos secara permanen.
 -- ============================================================================
 
 DO $$
@@ -89,110 +90,110 @@ BEGIN
       '10000000-0000-4000-8000-000000000001', v_owner_id, v_cat_kesehatan, v_dist_sidoarjo, v_vil_bulusidokare,
       'RSI Siti Hajar Sidoarjo', 'Yayasan Rumah Sakit Islam Siti Hajar (PCNU Sidoarjo)',
       'Jl. Raden Patah No. 70-72, Jasem', 'Kabupaten Sidoarjo',
-      -7.4565, 112.7161, '081234560001',
+      -7.457746, 112.721879, '081233336030',
       'Rumah sakit rujukan milik Nahdlatul Ulama Kabupaten Sidoarjo dengan layanan IGD 24 jam, rawat inap, poliklinik spesialis, dan farmasi terintegrasi.',
       'WARGA_NU', 'Buka 24 Jam (IGD & Rawat Inap)', 'BPJS Kesehatan & Umum',
       '{"website": "https://rsi-sitihajar-sidoarjo.com"}'::jsonb,
-      'https://maps.google.com/?q=-7.4565,112.7161', ARRAY[]::text[],
+      'https://maps.google.com/?q=-7.457746,112.721879', ARRAY[]::text[],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000002', v_owner_id, v_cat_lembaga, v_dist_sidoarjo, v_vil_sidokare,
       'Gedung PCNU & Pusat Layanan LPNU Sidoarjo', 'Pengurus Cabang Nahdlatul Ulama Sidoarjo',
       'Perum Puri Airlangga Blok Q No. 5-6, Jl. Erlangga', 'Kabupaten Sidoarjo',
-      -7.46139, 112.71325, '081234560002',
+      -7.461702, 112.714563, '081234560002',
       'Kantor pusat PCNU Kabupaten Sidoarjo sekaligus pusat koordinasi LPNU, NU Care-LAZISNU, dan pendampingan unit usaha warga Nahdliyin.',
       'WARGA_NU', 'Senin - Sabtu, 08.00 - 16.00 WIB', 'Layanan Keorganisasian & Kemitraan',
       '{"website": "https://nusidoarjo.org"}'::jsonb,
-      'https://maps.google.com/?q=-7.46139,112.71325', ARRAY['Pengajian', 'Haul'],
+      'https://maps.google.com/?q=-7.461702,112.714563', ARRAY['Pengajian', 'Haul'],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000003', v_owner_id, v_cat_pendidikan, v_dist_sidoarjo, v_vil_rangkah_kidul,
       'Universitas Nahdlatul Ulama Sidoarjo (UNUSIDA)', 'Perkumpulan Pendidikan Tinggi NU Sidoarjo',
       'Jl. Lingkar Timur KM 5,5, Kampus 2 UNUSIDA', 'Kabupaten Sidoarjo',
-      -7.4650, 112.7380, '081234560003',
+      -7.463988, 112.737616, '081234560003',
       'Perguruan tinggi resmi milik Nahdlatul Ulama di Sidoarjo dengan program studi teknik, ekonomi syariah, komputer, dan inkubasi kewirausahaan mahasiswa.',
       'WARGA_NU', 'Senin - Sabtu, 08.00 - 17.00 WIB', 'Pendidikan Tinggi & Pelatihan',
       '{"website": "https://unusida.ac.id"}'::jsonb,
-      'https://maps.google.com/?q=-7.4650,112.7380', ARRAY['Wisuda', 'Pengajian'],
+      'https://maps.google.com/?q=-7.463988,112.737616', ARRAY['Wisuda', 'Pengajian'],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000004', v_owner_id, v_cat_kelontong, v_dist_sidoarjo, v_vil_sidoklumpuk,
       'Ma''arif Mart — SMK Plus NU Sidoarjo', 'Unit Usaha LP Ma''arif & SMK Plus NU Sidoarjo',
       'Jl. Monginsidi Kav. DPR, Perum Bluru Permai', 'Kabupaten Sidoarjo',
-      -7.44904, 112.72625, '081234560004',
+      -7.449143, 112.725600, '081234560004',
       'Minimarket ritel modern binaan LP Ma''arif NU dan SMK Plus NU Sidoarjo yang menyediakan sembako, produk UMKM santri, dan kebutuhan harian warga.',
       'WARGA_NU', 'Senin - Sabtu, 07.00 - 20.00 WIB', 'Harga Eceran & Grosir Warga',
       '{"website": "https://smkplusnu-sda.sch.id"}'::jsonb,
-      'https://maps.google.com/?q=-7.44904,112.72625', ARRAY[]::text[],
+      'https://maps.google.com/?q=-7.449143,112.725600', ARRAY[]::text[],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000005', v_owner_id, v_cat_pendidikan, v_dist_taman, v_vil_ngelom,
       'Universitas Maarif Hasyim Latif (UMAHA)', 'Yayasan Pendidikan Maarif (YPM) Sepanjang',
       'Jl. Raya Ngelom Megare No. 30, Kompleks YPM', 'Kabupaten Sidoarjo',
-      -7.3630, 112.7090, '081234560005',
+      -7.349513, 112.688846, '081234560005',
       'Kampus unggulan di bawah naungan Yayasan Pendidikan Maarif (YPM) NU di Taman, Sidoarjo, lengkap dengan unit pelatihan dan koperasi sivitas akademika.',
       'WARGA_NU', 'Senin - Sabtu, 08.00 - 17.00 WIB', 'Pendidikan Tinggi & Vokasi',
       '{"website": "https://umaha.ac.id"}'::jsonb,
-      'https://maps.google.com/?q=-7.3630,112.7090', ARRAY['Wisuda', 'Pengajian'],
+      'https://maps.google.com/?q=-7.349513,112.688846', ARRAY['Wisuda', 'Pengajian'],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000006', v_owner_id, v_cat_lembaga, v_dist_waru, v_vil_kepuhkiriman,
       'KSPPS BMT NU Sidoarjo — Gedung MWC NU Waru', 'KSPPS BMT NU Sidoarjo & MWC NU Waru',
       'Gedung MWC NU Waru, Jl. Kolonel Sugiono No. 20, Kundi', 'Kabupaten Sidoarjo',
-      -7.3585, 112.7488, '081234560006',
+      -7.351200, 112.759400, '081234560006',
       'Kantor layanan KSPPS BMT NU Sidoarjo di kompleks MWC NU Waru yang melayani simpan pinjam syariah dan pembiayaan modal UMKM warga Nahdliyin.',
       'WARGA_NU', 'Senin - Jumat, 08.00 - 16.00 WIB', 'Pembiayaan Syariah UMKM',
       '{"website": "https://bmtnusidoarjo.com"}'::jsonb,
-      'https://maps.google.com/?q=-7.3585,112.7488', ARRAY[]::text[],
+      'https://maps.google.com/?q=-7.351200,112.759400', ARRAY[]::text[],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000007', v_owner_id, v_cat_lembaga, v_dist_porong, v_vil_pamotan,
       'KSPPS BMT NU Sidoarjo — Kantor Layanan Porong', 'KSPPS BMT NU Sidoarjo',
       'Jl. Lapangan Beringin No. 17', 'Kabupaten Sidoarjo',
-      -7.5396, 112.7014, '081234560007',
+      -7.525750, 112.690096, '081234560007',
       'Cabang layanan KSPPS BMT NU Sidoarjo wilayah selatan untuk simpanan mudharabah, pembiayaan dagang syariah, dan layanan pembayaran warga NU.',
       'WARGA_NU', 'Senin - Jumat, 08.00 - 16.00 WIB', 'Simpanan & Pembiayaan Syariah',
       '{"website": "https://bmtnusidoarjo.com"}'::jsonb,
-      'https://maps.google.com/?q=-7.5396,112.7014', ARRAY[]::text[],
+      'https://maps.google.com/?q=-7.525750,112.690096', ARRAY[]::text[],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000008', v_owner_id, v_cat_kelontong, v_dist_buduran, v_vil_buduran,
       'Koperasi & Unit Usaha Ponpes Al-Khoziny', 'Pondok Pesantren Al-Khoziny Buduran',
       'Jl. KHR. Moh. Abbas I No. 18', 'Kabupaten Sidoarjo',
-      -7.4241, 112.7295, '081234560008',
+      -7.428024, 112.724136, '081234560008',
       'Unit usaha dan koperasi Pondok Pesantren Al-Khoziny Buduran yang melayani kitab kuning, busana santri, alat tulis, dan kebutuhan harian jamaah.',
       'WARGA_NU', 'Setiap Hari, 07.00 - 20.00 WIB', 'Kebutuhan Santri & Kitab',
       '{}'::jsonb,
-      'https://maps.google.com/?q=-7.4241,112.7295', ARRAY['Pengajian', 'Haul'],
+      'https://maps.google.com/?q=-7.428024,112.724136', ARRAY['Pengajian', 'Haul'],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000009', v_owner_id, v_cat_pendidikan, v_dist_sidoarjo, v_vil_lebo,
       'Unit Usaha & Koperasi Pesantren Progresif Bumi Shalawat', 'Pesantren Progresif Bumi Shalawat Sidoarjo',
       'Jl. Kiai Dasuki No. 1', 'Kabupaten Sidoarjo',
-      -7.4544, 112.6908, '081234560009',
+      -7.453987, 112.663642, '081234560009',
       'Ekosistem pendidikan pesantren dan koperasi kemandirian santri Bumi Shalawat di Lebo, Sidoarjo, mendukung kebutuhan wali santri dan masyarakat sekitar.',
       'WARGA_NU', 'Senin - Minggu, 07.30 - 17.00 WIB', 'Pendidikan & Koperasi Pesantren',
       '{}'::jsonb,
-      'https://maps.google.com/?q=-7.4544,112.6908', ARRAY['Pengajian', 'Wisuda', 'Haul'],
+      'https://maps.google.com/?q=-7.453987,112.663642', ARRAY['Pengajian', 'Wisuda', 'Haul'],
       'APPROVED', NOW(), v_owner_id
     ),
     (
       '10000000-0000-4000-8000-000000000010', v_owner_id, v_cat_lembaga, v_dist_krian, v_vil_krian,
       'KSPPS BMT UGT Nusantara — Capem Krian', 'KSPPS BMT UGT Nusantara (Jejaring Sidogiri)',
       'Jl. Krajan Barat No. 199, Krajan Barat', 'Kabupaten Sidoarjo',
-      -7.4092, 112.5818, '081234560010',
+      -7.411863, 112.579524, '081234560010',
       'Kantor cabang pembantu KSPPS BMT UGT Nusantara di Krian yang memfasilitasi pembiayaan syariah pedagang pasar, UMKM santri, dan warga Nahdliyin.',
       'WARGA_NU', 'Senin - Sabtu, 08.00 - 15.30 WIB', 'Keuangan Syariah & Pembiayaan',
       '{"website": "https://bmtugtnusantara.co.id"}'::jsonb,
-      'https://maps.google.com/?q=-7.4092,112.5818', ARRAY[]::text[],
+      'https://maps.google.com/?q=-7.411863,112.579524', ARRAY[]::text[],
       'APPROVED', NOW(), v_owner_id
     )
   ON CONFLICT (id) DO UPDATE
@@ -204,6 +205,8 @@ BEGIN
       address_street = EXCLUDED.address_street,
       latitude = EXCLUDED.latitude,
       longitude = EXCLUDED.longitude,
+      whatsapp_number = EXCLUDED.whatsapp_number,
+      google_maps_url = EXCLUDED.google_maps_url,
       description = EXCLUDED.description,
       status = 'APPROVED';
 

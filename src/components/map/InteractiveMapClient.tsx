@@ -12,10 +12,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Store,
 } from "lucide-react";
+import { MapSearchAutocomplete } from "@/components/map/MapSearchAutocomplete";
 import type {
   MapBounds,
   MapFocusTarget,
@@ -23,7 +23,7 @@ import type {
 import { NuAffiliationBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { Input, Select } from "@/components/ui/input";
+import { Select } from "@/components/ui/input";
 import { MapShellSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { PROTOTYPE_VILLAGES } from "@/lib/data/prototype-businesses";
@@ -65,6 +65,8 @@ export function InteractiveMapClient({
 
   const initialKecamatanParam = searchParams.get("kecamatan") ?? "";
   const initialKategoriParam = searchParams.get("kategori") ?? "";
+  const initialFokusParam = searchParams.get("fokus") ?? "";
+  const initialQueryParam = searchParams.get("q") ?? "";
 
   const matchedInitialDistrict = React.useMemo(
     () =>
@@ -86,11 +88,21 @@ export function InteractiveMapClient({
     [categories, initialKategoriParam]
   );
 
+  const matchedInitialBusiness = React.useMemo(
+    () =>
+      initialFokusParam
+        ? initialBusinesses.find((b) => b.id === initialFokusParam) ?? null
+        : null,
+    [initialBusinesses, initialFokusParam]
+  );
+
   const [drawerOpen, setDrawerOpen] = React.useState(true);
   const [sheetExpanded, setSheetExpanded] = React.useState(false);
 
-  const [searchInput, setSearchInput] = React.useState("");
-  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [searchInput, setSearchInput] = React.useState(initialQueryParam);
+  const [debouncedSearch, setDebouncedSearch] = React.useState(
+    initialQueryParam.trim()
+  );
   const [selectedCategoryId, setSelectedCategoryId] = React.useState(
     matchedInitialCategory?.id ?? ""
   );
@@ -106,17 +118,21 @@ export function InteractiveMapClient({
     React.useState<PublicBusinessMapItem[]>(initialBusinesses);
   const [selectedBusinessId, setSelectedBusinessId] = React.useState<
     string | null
-  >(null);
+  >(matchedInitialBusiness?.id ?? null);
   const [mapBounds, setMapBounds] = React.useState<MapBounds | null>(null);
 
   const [focusTarget, setFocusTarget] = React.useState<MapFocusTarget>({
-    lat: matchedInitialDistrict
+    lat: matchedInitialBusiness
+      ? matchedInitialBusiness.latitude
+      : matchedInitialDistrict
       ? matchedInitialDistrict.center_lat
       : SIDOARJO_CENTER[0],
-    lng: matchedInitialDistrict
+    lng: matchedInitialBusiness
+      ? matchedInitialBusiness.longitude
+      : matchedInitialDistrict
       ? matchedInitialDistrict.center_lng
       : SIDOARJO_CENTER[1],
-    zoom: matchedInitialDistrict ? 13 : 11,
+    zoom: matchedInitialBusiness ? 16 : matchedInitialDistrict ? 13 : 11,
     nonce: 0,
   });
 
@@ -263,7 +279,26 @@ export function InteractiveMapClient({
       setFocusTarget((prev) => ({
         lat: biz.latitude,
         lng: biz.longitude,
-        zoom: 15,
+        zoom: 16,
+        nonce: prev.nonce + 1,
+      }));
+    },
+    []
+  );
+
+  const handleSelectAutocompleteBusiness = React.useCallback(
+    (biz: PublicBusinessMapItem) => {
+      setSelectedCategoryId("");
+      setSelectedDistrictId("");
+      setSelectedVillageId("");
+      setSearchInput(biz.name);
+      setDebouncedSearch(biz.name);
+      setSelectedBusinessId(biz.id);
+      setSheetExpanded(false);
+      setFocusTarget((prev) => ({
+        lat: biz.latitude,
+        lng: biz.longitude,
+        zoom: 16,
         nonce: prev.nonce + 1,
       }));
     },
@@ -326,10 +361,10 @@ export function InteractiveMapClient({
             <div
               key={biz.id}
               className={cn(
-                "rounded-2xl border p-2.5 transition-colors",
+                "rounded-2xl border p-2.5 transition-all duration-150",
                 active
-                  ? "border-[var(--color-primary)] bg-[var(--color-soft-tint)]/95"
-                  : "border-white/85 bg-white/80 hover:bg-white"
+                  ? "border-[var(--color-primary)] bg-[var(--color-soft-tint)]/95 shadow-sm"
+                  : "border-white/90 bg-white/85 hover:-translate-y-0.5 hover:bg-white hover:shadow-sm"
               )}
             >
               <div className="flex items-start gap-2.5">
@@ -342,15 +377,35 @@ export function InteractiveMapClient({
                   }}
                   className="flex min-w-0 flex-1 items-start gap-2.5 text-left cursor-pointer"
                 >
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
-                    style={{ backgroundColor: biz.category.marker_color }}
-                  >
-                    <CategoryIcon
-                      name={biz.category.icon_name}
-                      className="h-4 w-4"
-                    />
-                  </span>
+                  {biz.primary_photo_url ? (
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--color-soft-tint)] ring-1 ring-black/5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={biz.primary_photo_url}
+                        alt={biz.name}
+                        className="h-full w-full object-cover"
+                      />
+                      <span
+                        className="absolute right-0.5 bottom-0.5 flex h-4 w-4 items-center justify-center rounded-md text-white shadow-xs"
+                        style={{ backgroundColor: biz.category.marker_color }}
+                      >
+                        <CategoryIcon
+                          name={biz.category.icon_name}
+                          className="h-2.5 w-2.5"
+                        />
+                      </span>
+                    </div>
+                  ) : (
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                      style={{ backgroundColor: biz.category.marker_color }}
+                    >
+                      <CategoryIcon
+                        name={biz.category.icon_name}
+                        className="h-4 w-4"
+                      />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="truncate text-[13px] font-bold text-[var(--color-ink)] sm:text-sm">
                       {biz.name}
@@ -408,17 +463,22 @@ export function InteractiveMapClient({
         </div>
 
         <div className="space-y-2.5">
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400"
-              aria-hidden="true"
-            />
-            <Input
-              aria-label="Cari nama usaha"
-              placeholder="Cari nama usaha di Sidoarjo..."
+          <div className="relative z-30">
+            <MapSearchAutocomplete
+              variant="desktop"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-10"
+              onChange={setSearchInput}
+              businesses={initialBusinesses}
+              districts={districts}
+              onSelectBusiness={handleSelectAutocompleteBusiness}
+              onSelectDistrict={(dist) => {
+                setSearchInput("");
+                setDebouncedSearch("");
+                handleDistrictChange(dist.id);
+              }}
+              onSubmitSearch={(q) => setDebouncedSearch(q.trim())}
+              placeholder="Cari usaha, UNUSIDA, RSI, BMT..."
+              ariaLabel="Cari nama usaha"
             />
           </div>
 
@@ -515,21 +575,24 @@ export function InteractiveMapClient({
         />
 
         {/* Overlay Search & Chip Kategori di Mobile */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 space-y-1.5 p-2.5 pt-safe lg:hidden">
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <div className="relative flex-1 rounded-xl border border-white/95 bg-white/90 shadow-sm backdrop-blur-md">
-              <Search
-                className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-500"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                suppressHydrationWarning
-                aria-label="Cari nama usaha di peta"
-                placeholder="Cari usaha warga NU Sidoarjo..."
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-40 space-y-1.5 p-2.5 pt-safe lg:hidden">
+          <div className="pointer-events-auto relative z-40 flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <MapSearchAutocomplete
+                variant="mobile"
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="h-9 w-full rounded-xl bg-transparent pr-3 pl-9 text-xs text-[var(--color-ink)] placeholder:text-slate-500 focus:outline-none"
+                onChange={setSearchInput}
+                businesses={initialBusinesses}
+                districts={districts}
+                onSelectBusiness={handleSelectAutocompleteBusiness}
+                onSelectDistrict={(dist) => {
+                  setSearchInput("");
+                  setDebouncedSearch("");
+                  handleDistrictChange(dist.id);
+                }}
+                onSubmitSearch={(q) => setDebouncedSearch(q.trim())}
+                placeholder="Cari usaha, UNUSIDA, RSI..."
+                ariaLabel="Cari nama usaha di peta"
               />
             </div>
             <button
@@ -537,7 +600,7 @@ export function InteractiveMapClient({
               suppressHydrationWarning
               onClick={() => setSheetExpanded((prev) => !prev)}
               aria-label="Buka filter wilayah dan kategori"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/95 bg-white/90 text-[var(--color-primary)] shadow-sm backdrop-blur-md cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/95 bg-white/92 text-[var(--color-primary)] shadow-sm backdrop-blur-md cursor-pointer"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             </button>

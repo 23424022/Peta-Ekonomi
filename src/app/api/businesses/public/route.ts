@@ -45,7 +45,14 @@ export async function GET(request: Request) {
     .order("verified_at", { ascending: false, nullsFirst: false })
     .limit(limit);
 
-  if (q) query = query.ilike("name", `%${q}%`);
+  if (q) {
+    const safeQ = q.replace(/[,()%]/g, " ").trim();
+    if (safeQ) {
+      query = query.or(
+        `name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`
+      );
+    }
+  }
   if (categoryId) query = query.eq("category_id", categoryId);
   if (districtId) query = query.eq("district_id", districtId);
   if (villageId) query = query.eq("village_id", villageId);

@@ -12,7 +12,9 @@ import {
 import { Badge, NuAffiliationBadge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { HomeHeroSearch } from "@/components/map/HomeHeroSearch";
 import { SidoarjoHeroVectorMap } from "@/components/map/SidoarjoHeroVectorMap";
+import { PROTOTYPE_DISTRICTS } from "@/lib/data/prototype-businesses";
 import { getPublicHomepageData } from "@/lib/data/public-businesses";
 
 export const dynamic = "force-dynamic";
@@ -55,19 +57,27 @@ export default async function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-3 pt-2.5 pb-4 sm:px-6 sm:pt-7 sm:pb-10">
       {/* Hero Section: Clean Liquid Glass dengan refraksi latar & peta Sidoarjo */}
-      <section className="glass-surface relative overflow-hidden rounded-2xl p-3.5 sm:rounded-3xl sm:p-9 lg:p-11">
+      <section className="glass-surface relative rounded-2xl p-3.5 sm:rounded-3xl sm:p-9 lg:p-11">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
         />
 
         <div className="grid items-center gap-4 sm:gap-7 lg:grid-cols-12 lg:gap-9">
-          <div className="space-y-2.5 sm:space-y-5 lg:col-span-7">
+          <div className="space-y-3 sm:space-y-5 lg:col-span-7">
             <Badge tone="emerald">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"
+              />
               Kolaborasi PCNU &amp; LPNU Kabupaten Sidoarjo
             </Badge>
             <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[var(--color-ink)] sm:text-4xl lg:text-5xl lg:leading-[1.14]">
-              Temukan dan Dukung Usaha Warga NU di Seluruh Sidoarjo
+              Temukan dan Dukung{" "}
+              <span className="bg-gradient-to-r from-[#134435] via-[#1f6e55] to-[#2e8568] bg-clip-text text-transparent">
+                Usaha Warga NU
+              </span>{" "}
+              di Seluruh Sidoarjo
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-base lg:text-lg">
               Satu peta digital terintegrasi untuk mendata, memverifikasi, dan
@@ -75,6 +85,11 @@ export default async function HomePage() {
               kecamatan dan {stats.totalVillages} desa/kelurahan Kabupaten
               Sidoarjo.
             </p>
+
+            <HomeHeroSearch
+              businesses={heroMapBusinesses}
+              districts={PROTOTYPE_DISTRICTS}
+            />
 
             <div className="grid grid-cols-2 gap-2 pt-0.5 sm:flex sm:flex-row sm:items-center sm:gap-3 sm:pt-1">
               <Link
@@ -184,10 +199,10 @@ export default async function HomePage() {
               href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
               className="group block"
             >
-              <Card className="h-full rounded-xl transition-all duration-200 group-hover:-translate-y-1 sm:rounded-2xl">
+              <Card className="h-full rounded-xl transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_-14px_rgba(23,84,65,0.22)] sm:rounded-2xl">
                 <CardContent className="flex items-center gap-2.5 p-2.5 sm:gap-3.5 sm:p-5">
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_6px_14px_-4px_rgba(15,23,42,0.22)] sm:h-11 sm:w-11 sm:rounded-2xl"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_6px_14px_-4px_rgba(15,23,42,0.22)] transition-transform duration-200 group-hover:scale-105 sm:h-11 sm:w-11 sm:rounded-2xl"
                     style={{ backgroundColor: cat.marker_color }}
                   >
                     <CategoryIcon
@@ -235,20 +250,24 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
           {recommendedBusinesses.map((biz) => (
             <Link key={biz.id} href={`/usaha/${biz.id}`} className="group block">
-              <Card className="h-full overflow-hidden rounded-xl transition-all duration-200 group-hover:-translate-y-1 sm:rounded-2xl">
+              <Card className="h-full overflow-hidden rounded-xl transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-14px_rgba(23,84,65,0.24)] sm:rounded-2xl">
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--color-soft-tint)]/60">
                   {biz.primary_photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={biz.primary_photo_url}
                       alt={biz.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-[var(--color-secondary)]">
                       <Store className="h-8 w-8" aria-hidden="true" />
                     </div>
                   )}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-900/18 to-transparent"
+                  />
                   <span className="glass-panel absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-[var(--color-primary)]">
                     <CategoryIcon
                       name={biz.category.icon_name}

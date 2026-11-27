@@ -42,6 +42,19 @@ export function SidoarjoHeroVectorMap({
   const [activeId, setActiveId] = React.useState<string | null>(
     businesses[0]?.id ?? null
   );
+  const [isPaused, setIsPaused] = React.useState(false);
+
+  React.useEffect(() => {
+    if (isPaused || businesses.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveId((prev) => {
+        const idx = businesses.findIndex((b) => b.id === prev);
+        const nextIdx = idx === -1 ? 0 : (idx + 1) % businesses.length;
+        return businesses[nextIdx]?.id ?? null;
+      });
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [isPaused, businesses]);
 
   const sidoarjoPath = React.useMemo(() => getSidoarjoSvgPath(460, 276, 18), []);
 
@@ -51,7 +64,13 @@ export function SidoarjoHeroVectorMap({
   );
 
   return (
-    <div className="space-y-2 sm:space-y-2.5">
+    <div
+      className="space-y-2 sm:space-y-2.5"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+    >
       <div className="relative overflow-hidden rounded-xl border border-[var(--color-secondary)]/25 bg-gradient-to-br from-[#F2FAF6] via-[#E8F5EF] to-[#D6EDE8] shadow-inner">
         <svg
           viewBox="0 0 460 276"
@@ -199,14 +218,26 @@ export function SidoarjoHeroVectorMap({
                 className="cursor-pointer outline-none"
               >
                 {isActive && (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="11"
-                    fill={safeColor}
-                    fillOpacity="0.22"
-                    className="animate-pulse"
-                  />
+                  <>
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r="14"
+                      fill="none"
+                      stroke={safeColor}
+                      strokeWidth="1.5"
+                      strokeOpacity="0.4"
+                      className="animate-ping"
+                      style={{ transformOrigin: `${x}px ${y}px` }}
+                    />
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r="10"
+                      fill={safeColor}
+                      fillOpacity="0.22"
+                    />
+                  </>
                 )}
                 <circle
                   cx={x}
