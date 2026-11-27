@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 export const PUBLIC_PHOTOS_BUCKET = "business-photos";
 export const PRIVATE_DOCS_BUCKET = "business-docs-private";
@@ -87,10 +89,21 @@ export function buildUserStoragePath(
 
 export async function createPrivateNibSignedUrl(
   storagePath: string,
-  expiresInSeconds = 120
+  expiresInSeconds = 120,
+  fallbackClient?: SupabaseClient
 ): Promise<{ signedUrl: string | null; error: string | null }> {
-  const adminClient = createSupabaseAdminClient();
-  const { data, error } = await adminClient.storage
+  const storageClient = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : fallbackClient;
+
+  if (!storageClient) {
+    return {
+      signedUrl: null,
+      error: "Konfigurasi penyimpanan privat belum tersedia.",
+    };
+  }
+
+  const { data, error } = await storageClient.storage
     .from(PRIVATE_DOCS_BUCKET)
     .createSignedUrl(storagePath, expiresInSeconds);
 

@@ -93,6 +93,27 @@ export function parseSupabaseAuthError(
     };
   }
 
+  if (lower.includes("unable to exchange external code")) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Autentikasi Google gagal menukar kode sesi. Pastikan Client Secret di Supabase sama dengan Google Cloud Console dan status Audience Google Auth sudah dipublikasikan (In production).",
+    };
+  }
+
+  if (
+    code === "otp_expired" ||
+    lower.includes("token has expired") ||
+    lower.includes("otp_expired") ||
+    lower.includes("invalid otp")
+  ) {
+    return {
+      isEmailUnconfirmed: true,
+      message:
+        "Tautan verifikasi email sudah kedaluwarsa atau sudah digunakan. Silakan kirim ulang email verifikasi di halaman login.",
+    };
+  }
+
   if (lower.includes("user already registered")) {
     return {
       isEmailUnconfirmed: false,

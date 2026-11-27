@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   getSupabasePublicEnv,
@@ -42,10 +43,25 @@ interface CallbackProfile {
   is_active?: boolean;
 }
 
+const VALID_OTP_TYPES = new Set<EmailOtpType>([
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+]);
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = resolveOrigin(request, requestUrl);
   const code = requestUrl.searchParams.get("code");
+  const tokenHash = requestUrl.searchParams.get("token_hash");
+  const rawType = requestUrl.searchParams.get("type");
+  const otpType =
+    rawType && VALID_OTP_TYPES.has(rawType as EmailOtpType)
+      ? (rawType as EmailOtpType)
+      : null;
 
   const nextCookieRaw = request.cookies.get("nu_auth_next")?.value;
   let decodedNextCookie: string | null = null;
@@ -99,7 +115,7 @@ export async function GET(request: NextRequest) {
     return redirectWithCookies(errUrl, []);
   }
 
-  if (!code) {
+  if (!code && !(tokenHash && otpType)) {
     return redirectWithCookies(`${loginBase}?error=kode_oauth_kosong`, []);
   }
 
@@ -116,12 +132,19 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  const authExchangeError = code
+    ? (await supabase.auth.exchangeCodeForSession(code)).error
+    : (
+        await supabase.auth.verifyOtp({
+          token_hash: tokenHash!,
+          type: otpType!,
+        })
+      ).error;
 
-  if (exchangeError) {
+  if (authExchangeError) {
     const errUrl = new URL(loginBase, origin);
     errUrl.searchParams.set("error", "oauth_gagal");
-    const sanitizedDetail = exchangeError.message?.trim().slice(0, 180);
+    const sanitizedDetail = authExchangeError.message?.trim().slice(0, 180);
     if (sanitizedDetail) {
       errUrl.searchParams.set("detail", sanitizedDetail);
     }
@@ -142,47 +165,57 @@ export async function GET(request: NextRequest) {
   try {
     if (hasServiceRole) {
       const adminClient = createSupabaseAdminClient();
-      const { data } = await adminClient
+      const { data, error: adminSelectErr } = await adminClient
         .from("users")
         .select("role, whatsapp_number, is_active")
         .eq("id", user.id)
         .maybeSingle<CallbackProfile>();
-      profile = data;
 
-      if (!profile) {
-        const email = user.email ?? `${user.id}@pengguna.local`;
-        const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-        const candidateName =
-          (typeof meta.full_name === "string" && meta.full_name.trim()) ||
-          (typeof meta.name === "string" && meta.name.trim()) ||
-          email.split("@")[0] ||
-          "Warga NU";
-        const safeFullName =
-          candidateName.trim().length >= 2 ? candidateName.trim() : "Warga NU";
-        const avatarUrl =
-          typeof meta.avatar_url === "string" && meta.avatar_url.trim()
-            ? meta.avatar_url.trim()
-            : typeof meta.picture === "string" && meta.picture.trim()
-            ? meta.picture.trim()
-            : null;
-
-        const { data: upsertedProfile } = await adminClient
+      if (adminSelectErr) {
+        const { data: fallbackData } = await supabase
           .from("users")
-          .upsert(
-            {
-              id: user.id,
-              email,
-              full_name: safeFullName,
-              whatsapp_number: null,
-              role: "USER",
-              avatar_url: avatarUrl,
-              is_active: true,
-            },
-            { onConflict: "id" }
-          )
           .select("role, whatsapp_number, is_active")
+          .eq("id", user.id)
           .maybeSingle<CallbackProfile>();
-        profile = upsertedProfile;
+        profile = fallbackData;
+      } else {
+        profile = data;
+
+        if (!profile) {
+          const email = user.email ?? `${user.id}@pengguna.local`;
+          const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+          const candidateName =
+            (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+            (typeof meta.name === "string" && meta.name.trim()) ||
+            email.split("@")[0] ||
+            "Warga NU";
+          const safeFullName =
+            candidateName.trim().length >= 2 ? candidateName.trim() : "Warga NU";
+          const avatarUrl =
+            typeof meta.avatar_url === "string" && meta.avatar_url.trim()
+              ? meta.avatar_url.trim()
+              : typeof meta.picture === "string" && meta.picture.trim()
+              ? meta.picture.trim()
+              : null;
+
+          const { data: upsertedProfile } = await adminClient
+            .from("users")
+            .upsert(
+              {
+                id: user.id,
+                email,
+                full_name: safeFullName,
+                whatsapp_number: null,
+                role: "USER",
+                avatar_url: avatarUrl,
+                is_active: true,
+              },
+              { onConflict: "id" }
+            )
+            .select("role, whatsapp_number, is_active")
+            .maybeSingle<CallbackProfile>();
+          profile = upsertedProfile;
+        }
       }
     } else {
       const { data } = await supabase

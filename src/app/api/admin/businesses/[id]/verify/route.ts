@@ -8,6 +8,7 @@ import {
 import { dispatchUserNotification } from "@/lib/notifications/dispatch";
 import { buildVerificationStatusEmail } from "@/lib/notifications/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { BUSINESS_STATUS_LABELS } from "@/lib/utils";
 import { verifyBusinessSchema } from "@/lib/validations/business";
 
@@ -44,8 +45,10 @@ export async function POST(
     );
   }
 
-  const { user } = auth.context;
-  const adminClient = createSupabaseAdminClient();
+  const { supabase, user } = auth.context;
+  const adminClient = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : supabase;
 
   const { data: business, error: fetchErr } = await adminClient
     .from("businesses")

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, LogIn, LogOut, MailCheck, ShieldCheck } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { loginSchema } from "@/lib/validations/auth";
 
 function LoginFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
@@ -194,13 +193,12 @@ function LoginFormContent() {
         nextPath.startsWith("/dashboard/usaha/baru") &&
         !profile?.whatsapp_number
       ) {
-        router.replace(
+        window.location.assign(
           `/onboarding/whatsapp?next=${encodeURIComponent(nextPath)}`
         );
       } else {
-        router.replace(nextPath);
+        window.location.assign(nextPath);
       }
-      router.refresh();
     } catch {
       setFormError("Terjadi gangguan saat menghubungi layanan autentikasi.");
     } finally {

@@ -11,7 +11,10 @@ import {
   PUBLIC_PHOTOS_BUCKET,
 } from "@/lib/storage/business-storage";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateBusinessSchema } from "@/lib/validations/business";
 
@@ -287,7 +290,9 @@ export async function DELETE(
     );
   }
 
-  const adminClient = createSupabaseAdminClient();
+  const adminClient = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : supabase;
   const { data: photos } = await adminClient
     .from("business_photos")
     .select("storage_path")
@@ -309,24 +314,32 @@ export async function DELETE(
   }
 
   // Bersihkan objek storage terkait
-  const photoPaths = (photos ?? []).map((p) => p.storage_path).filter(Boolean);
-  if (photoPaths.length > 0) {
-    await adminClient.storage.from(PUBLIC_PHOTOS_BUCKET).remove(photoPaths);
-  }
-  if (privateDoc?.nib_document_path) {
-    await adminClient.storage
-      .from(PRIVATE_DOCS_BUCKET)
-      .remove([privateDoc.nib_document_path]);
+  try {
+    const photoPaths = (photos ?? []).map((p) => p.storage_path).filter(Boolean);
+    if (photoPaths.length > 0) {
+      await adminClient.storage.from(PUBLIC_PHOTOS_BUCKET).remove(photoPaths);
+    }
+    if (privateDoc?.nib_document_path) {
+      await adminClient.storage
+        .from(PRIVATE_DOCS_BUCKET)
+        .remove([privateDoc.nib_document_path]);
+    }
+  } catch {
+    // Abaikan kegagalan pembersihan storage pasca-hapus record
   }
 
   if (profile.role === "ADMIN") {
-    await adminClient.from("activity_logs").insert({
-      actor_id: user.id,
-      action: "DELETE_BUSINESS",
-      entity_type: "businesses",
-      entity_id: id,
-      metadata: { business_name: existing.name },
-    });
+    try {
+      await adminClient.from("activity_logs").insert({
+        actor_id: user.id,
+        action: "DELETE_BUSINESS",
+        entity_type: "businesses",
+        entity_id: id,
+        metadata: { business_name: existing.name },
+      });
+    } catch {
+      // Abaikan jika logging gagal
+    }
   }
 
   return jsonSuccess({ deleted: true, id });

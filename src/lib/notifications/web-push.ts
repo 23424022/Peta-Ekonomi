@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 function isVapidConfigured(): boolean {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
@@ -23,7 +24,7 @@ export async function sendWebPushToUser(
   userId: string,
   payload: WebPushPayload
 ): Promise<{ sentCount: number; skipped?: boolean }> {
-  if (!isVapidConfigured()) {
+  if (!isVapidConfigured() || !isSupabaseServiceRoleConfigured()) {
     return { sentCount: 0, skipped: true };
   }
 

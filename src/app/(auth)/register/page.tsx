@@ -155,13 +155,12 @@ function RegisterFormContent() {
           nextPath.startsWith("/dashboard/usaha/baru") &&
           !parsed.data.whatsapp_number
         ) {
-          router.replace(
+          window.location.assign(
             `/onboarding/whatsapp?next=${encodeURIComponent(nextPath)}`
           );
         } else {
-          router.replace(nextPath);
+          window.location.assign(nextPath);
         }
-        router.refresh();
       } else {
         showToast({
           title: "Periksa email Anda",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/notifications/dispatch";
 import { buildSubmissionReceivedEmail } from "@/lib/notifications/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { createBusinessSchema } from "@/lib/validations/business";
 
 export const runtime = "nodejs";
@@ -137,8 +138,10 @@ export async function POST(request: Request) {
 
   if (photosError) {
     // Rollback record usaha jika insert foto gagal agar tidak ada usaha tanpa foto
-    const adminClient = createSupabaseAdminClient();
-    await adminClient.from("businesses").delete().eq("id", createdBusiness.id);
+    const rollbackClient = isSupabaseServiceRoleConfigured()
+      ? createSupabaseAdminClient()
+      : supabase;
+    await rollbackClient.from("businesses").delete().eq("id", createdBusiness.id);
 
     return jsonError(
       "VALIDATION_ERROR",
@@ -162,8 +165,13 @@ export async function POST(request: Request) {
       });
 
     if (nibError) {
-      const adminClient = createSupabaseAdminClient();
-      await adminClient.from("businesses").delete().eq("id", createdBusiness.id);
+      const rollbackClient = isSupabaseServiceRoleConfigured()
+        ? createSupabaseAdminClient()
+        : supabase;
+      await rollbackClient
+        .from("businesses")
+        .delete()
+        .eq("id", createdBusiness.id);
       return jsonError(
         "VALIDATION_ERROR",
         "Gagal menyimpan dokumen NIB privat.",

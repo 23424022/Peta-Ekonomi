@@ -96,54 +96,65 @@ export async function requireAuth(): Promise<
   let profileError: { message?: string } | null = null;
 
   if (hasServiceRole) {
-    const adminClient = createSupabaseAdminClient();
-    const res = await adminClient
-      .from("users")
-      .select(selectColumns)
-      .eq("id", user.id)
-      .maybeSingle<UserProfile>();
-    profile = res.data;
-    profileError = res.error;
-
-    // Self-healing jika user auth belum tersinkron ke public.users
-    if (!profile && !profileError) {
-      const email = user.email ?? `${user.id}@pengguna.local`;
-      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-      const rawCandidate =
-        (typeof meta.full_name === "string" && meta.full_name.trim()) ||
-        (typeof meta.name === "string" && meta.name.trim()) ||
-        email.split("@")[0] ||
-        "Warga NU";
-      const safeFullName =
-        rawCandidate.trim().length >= 2 ? rawCandidate.trim() : "Warga NU";
-
-      const { data: createdProfile, error: createError } = await adminClient
+    try {
+      const adminClient = createSupabaseAdminClient();
+      const res = await adminClient
         .from("users")
-        .upsert(
-          {
-            id: user.id,
-            email,
-            full_name: safeFullName,
-            whatsapp_number: null,
-            role: "USER",
-            is_active: true,
-          },
-          { onConflict: "id" }
-        )
         .select(selectColumns)
-        .single<UserProfile>();
+        .eq("id", user.id)
+        .maybeSingle<UserProfile>();
+      profile = res.data;
+      profileError = res.error;
 
-      profile = createdProfile ?? null;
-      profileError = createError;
+      // Self-healing jika user auth belum tersinkron ke public.users
+      if (!profile && !profileError) {
+        const email = user.email ?? `${user.id}@pengguna.local`;
+        const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+        const rawCandidate =
+          (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+          (typeof meta.name === "string" && meta.name.trim()) ||
+          email.split("@")[0] ||
+          "Warga NU";
+        const safeFullName =
+          rawCandidate.trim().length >= 2 ? rawCandidate.trim() : "Warga NU";
+
+        const { data: createdProfile, error: createError } = await adminClient
+          .from("users")
+          .upsert(
+            {
+              id: user.id,
+              email,
+              full_name: safeFullName,
+              whatsapp_number: null,
+              role: "USER",
+              is_active: true,
+            },
+            { onConflict: "id" }
+          )
+          .select(selectColumns)
+          .single<UserProfile>();
+
+        profile = createdProfile ?? null;
+        profileError = createError;
+      }
+    } catch {
+      profile = null;
+      profileError = { message: "service_role_unavailable" };
     }
-  } else {
+  }
+
+  if (!profile) {
     const res = await supabase
       .from("users")
       .select(selectColumns)
       .eq("id", user.id)
       .maybeSingle<UserProfile>();
-    profile = res.data;
-    profileError = res.error;
+    if (res.data) {
+      profile = res.data;
+      profileError = null;
+    } else if (!hasServiceRole) {
+      profileError = res.error;
+    }
   }
 
   if (profileError || !profile) {

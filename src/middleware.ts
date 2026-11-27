@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  getSupabasePublicEnv,
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 
 function isSafeRedirectPath(path: string | null): path is string {
   return Boolean(path && path.startsWith("/") && !path.startsWith("//"));
@@ -16,11 +20,14 @@ export async function middleware(request: NextRequest) {
 
   if (pathname === "/") {
     const hasOAuthCode = request.nextUrl.searchParams.has("code");
+    const hasOtpTokenHash =
+      request.nextUrl.searchParams.has("token_hash") &&
+      request.nextUrl.searchParams.has("type");
     const hasOAuthError =
       request.nextUrl.searchParams.has("error") &&
       (request.nextUrl.searchParams.has("error_description") ||
         request.nextUrl.searchParams.has("error_code"));
-    if (hasOAuthCode || hasOAuthError) {
+    if (hasOAuthCode || hasOtpTokenHash || hasOAuthError) {
       const callbackUrl = new URL("/auth/callback", request.url);
       request.nextUrl.searchParams.forEach((value, key) => {
         callbackUrl.searchParams.set(key, value);
@@ -110,19 +117,42 @@ export async function middleware(request: NextRequest) {
     user &&
     (isOwnerArea || isAdminArea || isAdminLoginPage || isAuthPage || isOnboardingArea)
   ) {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    const profileReader =
-      serviceKey && serviceKey.length > 10
-        ? createClient(url, serviceKey, {
-            auth: { persistSession: false, autoRefreshToken: false },
-          })
-        : supabase;
+    const serviceKey = isSupabaseServiceRoleConfigured()
+      ? process.env.SUPABASE_SERVICE_ROLE_KEY!.trim()
+      : null;
 
-    const { data: profile } = await profileReader
-      .from("users")
-      .select("role, whatsapp_number, is_active")
-      .eq("id", user.id)
-      .maybeSingle();
+    let profile: {
+      role?: string;
+      whatsapp_number?: string | null;
+      is_active?: boolean;
+    } | null = null;
+
+    if (serviceKey) {
+      try {
+        const serviceClient = createClient(url, serviceKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data, error: serviceErr } = await serviceClient
+          .from("users")
+          .select("role, whatsapp_number, is_active")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!serviceErr && data) {
+          profile = data;
+        }
+      } catch {
+        // fallback ke klien server terautentikasi di bawah
+      }
+    }
+
+    if (!profile) {
+      const { data: userProfile } = await supabase
+        .from("users")
+        .select("role, whatsapp_number, is_active")
+        .eq("id", user.id)
+        .maybeSingle();
+      profile = userProfile;
+    }
 
     if (profile && profile.is_active === false) {
       await supabase.auth.signOut();
