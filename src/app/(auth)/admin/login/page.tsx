@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, LogIn, LogOut, ShieldAlert, UserCheck } from "lucide-react";
 import { AdminAuthLayout } from "@/components/auth/AdminAuthLayout";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { loginSchema } from "@/lib/validations/auth";
 
 function AdminLoginFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
@@ -175,8 +174,7 @@ function AdminLoginFormContent() {
         variant: "success",
       });
 
-      router.replace(nextPath);
-      router.refresh();
+      window.location.assign(nextPath);
     } catch {
       setFormError("Terjadi gangguan saat menghubungi layanan autentikasi.");
     } finally {
