@@ -45,7 +45,10 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:text-[var(--color-primary)]">
+                <Link
+                  href="/admin/login"
+                  className="hover:text-[var(--color-primary)]"
+                >
                   Portal Pengurus PCNU / LPNU
                 </Link>
               </li>

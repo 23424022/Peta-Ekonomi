@@ -135,13 +135,16 @@ export async function middleware(request: NextRequest) {
     const isAdminUser = profile?.role === "ADMIN";
 
     // Pemisahan ketat: Admin PCNU hanya berada di /admin/**, Pemilik Usaha hanya di /dashboard/**
+    // Catatan: halaman login (/login dan /admin/login) tetap boleh dibuka agar pengguna bisa berpindah akun.
     if (isAdminUser) {
-      if (isOwnerArea || isOnboardingArea || isAuthPage || isAdminLoginPage) {
+      if (isOwnerArea || isOnboardingArea || pathname === "/register" || isAdminLoginPage) {
         return NextResponse.redirect(new URL("/admin", request.url));
       }
     } else {
-      if (isAdminArea || isAdminLoginPage) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+      if (isAdminArea) {
+        return NextResponse.redirect(
+          new URL("/admin/login?error=bukan_admin", request.url)
+        );
       }
 
       if (

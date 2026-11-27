@@ -3,10 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, LogIn, ShieldAlert } from "lucide-react";
+import { CheckCircle2, LogIn, LogOut, ShieldAlert, UserCheck } from "lucide-react";
 import { AdminAuthLayout } from "@/components/auth/AdminAuthLayout";
 import { Button } from "@/components/ui/button";
-import { GoogleIcon } from "@/components/ui/google-icon";
 import { FormField, Input, PasswordInput } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -44,7 +43,38 @@ function AdminLoginFormContent() {
   const [formSuccess, setFormSuccess] = React.useState<string | null>(null);
   const [sendingReset, setSendingReset] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
-  const [googleLoading, setGoogleLoading] = React.useState(false);
+  const [activeSessionEmail, setActiveSessionEmail] = React.useState<string | null>(
+    null
+  );
+  const [signingOutSession, setSigningOutSession] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let mounted = true;
+    const supabase = createSupabaseBrowserClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (mounted && data.user?.email) {
+        setActiveSessionEmail(data.user.email);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSignOutExisting = async () => {
+    setSigningOutSession(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut();
+      setActiveSessionEmail(null);
+      setFormSuccess("Sesi sebelumnya telah keluar. Silakan masuk sebagai Admin PCNU.");
+    } catch {
+      setFormError("Gagal keluar dari sesi sebelumnya.");
+    } finally {
+      setSigningOutSession(false);
+    }
+  };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,6 +101,11 @@ function AdminLoginFormContent() {
     setSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
+      if (activeSessionEmail) {
+        await supabase.auth.signOut();
+        setActiveSessionEmail(null);
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
@@ -192,64 +227,43 @@ function AdminLoginFormContent() {
     }
   };
 
-  const handleGoogleAdminLogin = async () => {
-    setFormError(null);
-    setFormSuccess(null);
-    setIsNotAdminHint(false);
-
-    if (!isSupabaseConfigured()) {
-      showToast({
-        title: "Supabase belum dikonfigurasi",
-        variant: "info",
-      });
-      return;
-    }
-
-    setGoogleLoading(true);
-    try {
-      document.cookie = `nu_auth_next=${encodeURIComponent(
-        nextPath
-      )}; path=/; max-age=600; SameSite=Lax`;
-
-      const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-
-      if (error) {
-        const msg = parseSupabaseAuthError(error).message;
-        setFormError(msg);
-        showToast({
-          title: "Gagal membuka Google OAuth",
-          description: msg,
-          variant: "error",
-        });
-        setGoogleLoading(false);
-      }
-    } catch {
-      const msg =
-        "Gagal membuka halaman masuk Google. Silakan coba beberapa saat lagi.";
-      setFormError(msg);
-      setGoogleLoading(false);
-      showToast({
-        title: "Gagal membuka Google OAuth",
-        description: msg,
-        variant: "error",
-      });
-    }
-  };
-
   return (
     <AdminAuthLayout
       title="Masuk Pengurus PCNU / LPNU"
-      subtitle="Gunakan akun pengurus yang telah ditetapkan berstatus Admin oleh PCNU & LPNU Kabupaten Sidoarjo."
+      subtitle="Gunakan email pengurus dan kata sandi Admin resmi dari PCNU & LPNU Kabupaten Sidoarjo."
     >
       <div className="space-y-4">
+        {activeSessionEmail && (
+          <div className="space-y-2 rounded-xl border border-emerald-200/90 bg-[#edf5f1] px-3.5 py-2.5 text-xs text-[#134435]">
+            <div className="flex items-start gap-2">
+              <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1f6e55]" />
+              <p>
+                Saat ini Anda masuk sebagai{" "}
+                <strong className="font-semibold">{activeSessionEmail}</strong> (Pemilik
+                Usaha). Mengirim formulir di bawah akan langsung mengganti sesi ke akun
+                Admin.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pl-6">
+              <button
+                type="button"
+                disabled={signingOutSession}
+                onClick={handleSignOutExisting}
+                className="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-700 hover:underline disabled:opacity-50"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                {signingOutSession ? "Keluar..." : "Keluar Sesi"}
+              </button>
+              <Link
+                href="/dashboard"
+                className="font-semibold text-[#1f6e55] hover:underline"
+              >
+                Kembali ke Dashboard Pemilik &rarr;
+              </Link>
+            </div>
+          </div>
+        )}
+
         {formError && (
           <div
             role="alert"
@@ -330,32 +344,9 @@ function AdminLoginFormContent() {
 
           <Button type="submit" className="w-full" isLoading={submitting}>
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Masuk ke Portal Admin
+            Masuk ke Konsol Admin PCNU
           </Button>
         </form>
-
-        <div className="flex items-center gap-3 py-0.5 text-xs text-[var(--color-ink-muted)]">
-          <span className="h-px flex-1 bg-slate-300/60" aria-hidden="true" />
-          <span>atau SSO khusus pengurus</span>
-          <span className="h-px flex-1 bg-slate-300/60" aria-hidden="true" />
-        </div>
-
-        <div className="space-y-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            isLoading={googleLoading}
-            onClick={handleGoogleAdminLogin}
-          >
-            {!googleLoading && <GoogleIcon />}
-            SSO Google Pengurus PCNU
-          </Button>
-          <p className="text-center text-[11px] text-[var(--color-ink-muted)]">
-            Hanya untuk alamat email Google yang sudah ditetapkan berstatus Admin
-            PCNU/LPNU.
-          </p>
-        </div>
       </div>
     </AdminAuthLayout>
   );

@@ -79,10 +79,10 @@ function RegisterFormContent() {
 
       if (checkRes.ok) {
         const checkPayload = (await checkRes.json()) as {
-          ok?: boolean;
+          success?: boolean;
           data?: { exists?: boolean };
         };
-        if (checkPayload.ok && checkPayload.data?.exists) {
+        if (checkPayload.success && checkPayload.data?.exists) {
           setIsDuplicateEmail(true);
           setFormError(DUPLICATE_EMAIL_MESSAGE);
           showToast({
