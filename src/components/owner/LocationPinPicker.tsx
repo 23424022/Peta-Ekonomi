@@ -1,5 +1,6 @@
 "use client";
 
+import "leaflet/dist/leaflet.css";
 import * as React from "react";
 import L from "leaflet";
 import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
@@ -61,6 +62,14 @@ function MapInteraction({
   });
 
   React.useEffect(() => {
+    map.invalidateSize();
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [map]);
+
+  React.useEffect(() => {
     if (
       latitude !== null &&
       longitude !== null &&
@@ -120,7 +129,7 @@ export function LocationPinPicker({
       : SIDOARJO_CENTER;
 
   return (
-    <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-72">
+    <div className="isolate relative h-64 w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-72">
       <MapContainer
         center={center}
         zoom={latitude !== null ? 15 : 12}
