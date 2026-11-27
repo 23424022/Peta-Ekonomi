@@ -15,7 +15,11 @@ import {
   SIDOARJO_TOTAL_VILLAGES,
 } from "@/lib/data/sidoarjo-villages";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  getSupabasePublicEnv,
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   Category,
@@ -47,6 +51,9 @@ export interface PublicHomepageData {
 }
 
 function createSupabasePublicReadClient() {
+  if (isSupabaseServiceRoleConfigured()) {
+    return createSupabaseAdminClient();
+  }
   const { url, anonKey } = getSupabasePublicEnv();
   return createClient(url, anonKey, {
     auth: {

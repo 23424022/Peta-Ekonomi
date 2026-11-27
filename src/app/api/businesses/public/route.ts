@@ -1,5 +1,9 @@
 import { jsonError, jsonSuccess } from "@/lib/auth/guards";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -23,7 +27,9 @@ export async function GET(request: Request) {
     ? Math.min(Math.max(Math.trunc(rawLimit), 1), 300)
     : 100;
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = isSupabaseServiceRoleConfigured()
+    ? createSupabaseAdminClient()
+    : await createSupabaseServerClient();
 
   let query = supabase
     .from("businesses")

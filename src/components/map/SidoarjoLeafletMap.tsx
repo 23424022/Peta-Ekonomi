@@ -50,6 +50,33 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function MapSizeObserver() {
+  const map = useMap();
+
+  React.useEffect(() => {
+    map.invalidateSize();
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 180);
+
+    const container = map.getContainer();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && container) {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [map]);
+
+  return null;
+}
+
 function MapFlyController({ focusTarget }: { focusTarget: MapFocusTarget }) {
   const map = useMap();
   const isFirstRender = React.useRef(true);
@@ -134,11 +161,22 @@ function ClusteredBusinessMarkers({
     const markerMap = new Map<string, L.Marker>();
 
     for (const biz of businesses) {
+      if (!Number.isFinite(biz.latitude) || !Number.isFinite(biz.longitude)) {
+        continue;
+      }
       const active = selectedBusinessId === biz.id;
+      const categoryName = biz.category?.name ?? "Umum";
+      const iconName = biz.category?.icon_name ?? "store";
+      const markerColor = biz.category?.marker_color ?? "#1F6E55";
+      const villageName = biz.village?.name ?? "";
+      const districtName = biz.district?.name ?? "";
+      const affiliationLabel =
+        NU_AFFILIATION_LABELS[biz.nu_affiliation] ?? "Warga NU";
+
       const marker = L.marker([biz.latitude, biz.longitude], {
         icon: createLucideMapPinIcon({
-          iconName: biz.category.icon_name,
-          color: biz.category.marker_color,
+          iconName,
+          color: markerColor,
           active,
         }),
       });
@@ -153,22 +191,29 @@ function ClusteredBusinessMarkers({
         `${biz.latitude},${biz.longitude}`
       )}`;
 
+      const locationText = [
+        villageName,
+        districtName ? `Kec. ${districtName}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+
       const popupHtml = `
         <div style="min-width:215px;max-width:248px;padding:3px 2px;font-family:inherit;">
           ${photoHtml}
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
             <span style="font-size:10px;font-weight:700;color:#1F6E55;background:#EDF6F2;padding:2px 8px;border-radius:999px;">
-              ${escapeHtml(biz.category.name)}
+              ${escapeHtml(categoryName)}
             </span>
             <span style="font-size:10px;font-weight:600;color:#475569;">
-              ${escapeHtml(NU_AFFILIATION_LABELS[biz.nu_affiliation])}
+              ${escapeHtml(affiliationLabel)}
             </span>
           </div>
           <p style="margin:0 0 3px;font-size:13px;font-weight:700;color:#1E293B;line-height:1.3;">
             ${escapeHtml(biz.name)}
           </p>
           <p style="margin:0 0 9px;font-size:11px;color:#475569;">
-            ${escapeHtml(biz.village.name)}, Kec. ${escapeHtml(biz.district.name)}
+            ${escapeHtml(locationText || "Kabupaten Sidoarjo")}
           </p>
           <div style="display:grid;grid-template-columns:1fr auto;gap:6px;">
             <a href="/usaha/${encodeURIComponent(biz.id)}"
@@ -201,9 +246,14 @@ function ClusteredBusinessMarkers({
       const targetMarker = markerMap.get(selectedBusinessId);
       if (targetMarker) {
         openTimer = window.setTimeout(() => {
-          clusterGroup.zoomToShowLayer(targetMarker, () => {
-            targetMarker.openPopup();
-          });
+          if (!map.hasLayer(clusterGroup)) return;
+          try {
+            clusterGroup.zoomToShowLayer(targetMarker, () => {
+              targetMarker.openPopup();
+            });
+          } catch {
+            // Abaikan jika layer sudah dibersihkan saat filter berubah cepat
+          }
         }, 120);
       }
     }
@@ -234,8 +284,10 @@ export function SidoarjoLeafletMap({
         minZoom={10}
         maxZoom={18}
         zoomControl={false}
+        style={{ height: "100%", width: "100%" }}
         className="h-full w-full"
       >
+        <MapSizeObserver />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -16,6 +16,7 @@ import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 export interface LocationPinPickerProps {
   latitude: number | null;
   longitude: number | null;
+  focusCenter?: [number, number] | null;
   iconName?: string | null;
   markerColor?: string | null;
   onChange: (lat: number, lng: number) => void;
@@ -34,6 +35,7 @@ function isWithinSidoarjo(lat: number, lng: number): boolean {
 function MapInteraction({
   latitude,
   longitude,
+  focusCenter,
   iconName,
   markerColor,
   onChange,
@@ -65,8 +67,21 @@ function MapInteraction({
     map.invalidateSize();
     const timer = window.setTimeout(() => {
       map.invalidateSize();
-    }, 150);
-    return () => window.clearTimeout(timer);
+    }, 180);
+
+    const container = map.getContainer();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && container) {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
   }, [map]);
 
   React.useEffect(() => {
@@ -77,8 +92,17 @@ function MapInteraction({
       Number.isFinite(longitude)
     ) {
       map.panTo([latitude, longitude], { animate: true });
+      return;
     }
-  }, [latitude, longitude, map]);
+
+    if (
+      focusCenter &&
+      Number.isFinite(focusCenter[0]) &&
+      Number.isFinite(focusCenter[1])
+    ) {
+      map.setView(focusCenter, 13, { animate: true });
+    }
+  }, [latitude, longitude, focusCenter, map]);
 
   if (
     latitude === null ||
@@ -115,6 +139,7 @@ function MapInteraction({
 export function LocationPinPicker({
   latitude,
   longitude,
+  focusCenter = null,
   iconName,
   markerColor,
   onChange,
@@ -126,19 +151,24 @@ export function LocationPinPicker({
     Number.isFinite(latitude) &&
     Number.isFinite(longitude)
       ? [latitude, longitude]
+      : focusCenter &&
+        Number.isFinite(focusCenter[0]) &&
+        Number.isFinite(focusCenter[1])
+      ? focusCenter
       : SIDOARJO_CENTER;
 
   return (
     <div className="isolate relative h-64 w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-72">
       <MapContainer
         center={center}
-        zoom={latitude !== null ? 15 : 12}
+        zoom={latitude !== null ? 15 : focusCenter ? 13 : 12}
         minZoom={11}
         maxZoom={18}
         maxBounds={[
           [SIDOARJO_LAT_MIN - 0.05, SIDOARJO_LNG_MIN - 0.05],
           [SIDOARJO_LAT_MAX + 0.05, SIDOARJO_LNG_MAX + 0.05],
         ]}
+        style={{ height: "100%", width: "100%" }}
         className="h-full w-full z-0"
       >
         <TileLayer
@@ -148,6 +178,7 @@ export function LocationPinPicker({
         <MapInteraction
           latitude={latitude}
           longitude={longitude}
+          focusCenter={focusCenter}
           iconName={iconName}
           markerColor={markerColor}
           onChange={onChange}

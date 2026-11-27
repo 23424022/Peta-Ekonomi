@@ -824,6 +824,14 @@ export function BusinessForm({
             <LocationPinPickerClient
               latitude={latitude}
               longitude={longitude}
+              focusCenter={
+                selectedDistrict
+                  ? [
+                      Number(selectedDistrict.center_lat),
+                      Number(selectedDistrict.center_lng),
+                    ]
+                  : null
+              }
               iconName={selectedCategory?.icon_name}
               markerColor={selectedCategory?.marker_color}
               onChange={(lat, lng) => {

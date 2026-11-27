@@ -312,7 +312,9 @@ export function InteractiveMapClient({
   const handleVillageChange = (villageId: string) => {
     setSelectedVillageId(villageId);
     if (!villageId) return;
-    const matched = initialBusinesses.find((b) => b.village.id === villageId);
+    const matched =
+      businesses.find((b) => b.village?.id === villageId) ??
+      initialBusinesses.find((b) => b.village?.id === villageId);
     if (matched) {
       setFocusTarget((prev) => ({
         lat: matched.latitude,
@@ -437,10 +439,13 @@ export function InteractiveMapClient({
                       />
                       <span
                         className="absolute right-0.5 bottom-0.5 flex h-4 w-4 items-center justify-center rounded-md text-white shadow-xs"
-                        style={{ backgroundColor: biz.category.marker_color }}
+                        style={{
+                          backgroundColor:
+                            biz.category?.marker_color ?? "#1F6E55",
+                        }}
                       >
                         <CategoryIcon
-                          name={biz.category.icon_name}
+                          name={biz.category?.icon_name ?? "store"}
                           className="h-2.5 w-2.5"
                         />
                       </span>
@@ -448,10 +453,13 @@ export function InteractiveMapClient({
                   ) : (
                     <span
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                      style={{ backgroundColor: biz.category.marker_color }}
+                      style={{
+                        backgroundColor:
+                          biz.category?.marker_color ?? "#1F6E55",
+                      }}
                     >
                       <CategoryIcon
-                        name={biz.category.icon_name}
+                        name={biz.category?.icon_name ?? "store"}
                         className="h-4 w-4"
                       />
                     </span>
@@ -461,7 +469,10 @@ export function InteractiveMapClient({
                       {biz.name}
                     </p>
                     <p className="truncate text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
-                      {biz.category.name} • {biz.village.name}, {biz.district.name}
+                      {biz.category?.name ?? "Umum"} •{" "}
+                      {[biz.village?.name, biz.district?.name]
+                        .filter(Boolean)
+                        .join(", ")}
                     </p>
                     <div className="pt-0.5">
                       <NuAffiliationBadge affiliation={biz.nu_affiliation} />
@@ -607,7 +618,7 @@ export function InteractiveMapClient({
       </aside>
 
       {/* Kanvas Peta Interaktif Leaflet Full-Bleed */}
-      <div className="relative flex-1">
+      <div className="relative h-full min-w-0 flex-1">
         <SidoarjoLeafletMap
           businesses={businesses}
           selectedBusinessId={selectedBusinessId}
