@@ -229,8 +229,8 @@ function AdminLoginFormContent() {
 
   return (
     <AdminAuthLayout
-      title="Masuk Admin PCNU & LPNU"
-      subtitle="Masukkan email dan kata sandi pengurus resmi yang telah ditetapkan berstatus Admin."
+      title="Login Admin PCNU"
+      subtitle="Khusus pengurus verifikator PCNU & LPNU Kabupaten Sidoarjo."
     >
       <div className="space-y-4">
         {activeSessionEmail && (
@@ -295,16 +295,12 @@ function AdminLoginFormContent() {
         )}
 
         <form onSubmit={handleAdminLogin} className="space-y-3.5">
-          <FormField
-            label="Email Pengurus PCNU / LPNU"
-            htmlFor="admin-email"
-            required
-          >
+          <FormField label="Email Admin" htmlFor="admin-email" required>
             <Input
               id="admin-email"
               type="email"
               autoComplete="email"
-              placeholder="pengurus@pcnusidoarjo.or.id"
+              placeholder="admin@pcnusidoarjo.or.id"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -344,11 +340,11 @@ function AdminLoginFormContent() {
 
           <Button
             type="submit"
-            className="h-11 w-full bg-[#143e31] text-white shadow-sm hover:bg-[#0e2e24]"
+            className="h-11 w-full bg-[#143e31] text-white hover:bg-[#0e2e24]"
             isLoading={submitting}
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Masuk ke Dashboard Admin
+            Masuk Admin PCNU
           </Button>
         </form>
       </div>

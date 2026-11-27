@@ -41,7 +41,7 @@ export function PublicFooter() {
                   href="/dashboard"
                   className="hover:text-[var(--color-primary)]"
                 >
-                  Dashboard Pemilik
+                  Dashboard Pemilik Usaha
                 </Link>
               </li>
               <li>
@@ -49,7 +49,7 @@ export function PublicFooter() {
                   href="/admin/login"
                   className="hover:text-[var(--color-primary)]"
                 >
-                  Portal Pengurus PCNU / LPNU
+                  Login Admin PCNU
                 </Link>
               </li>
             </ul>
