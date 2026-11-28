@@ -85,12 +85,19 @@ function formatShortTime(iso: string): string {
 
 export function ChatNotificationButton({
   variant = "dashboard",
+  enableRealtime = true,
   onUnreadCountChange,
 }: {
   variant?: "dashboard" | "navbar";
+  enableRealtime?: boolean;
   onUnreadCountChange?: (count: number) => void;
 }) {
   const pathname = usePathname();
+  const rawInstanceId = React.useId();
+  const instanceId = React.useMemo(
+    () => rawInstanceId.replace(/[^a-zA-Z0-9_-]/g, ""),
+    [rawInstanceId]
+  );
   const [open, setOpen] = React.useState(false);
   const [userId, setUserId] = React.useState<string | null>(null);
   const [totalUnread, setTotalUnread] = React.useState(0);
@@ -214,87 +221,106 @@ export function ChatNotificationButton({
   }, [fetchUnreadSummary]);
 
   React.useEffect(() => {
-    if (!userId || !isSupabaseConfigured()) return;
+    if (!enableRealtime || !userId || !isSupabaseConfigured()) return;
 
     const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`chat-notify-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          const row = payload.new as {
-            id?: string;
-            type?: string;
-            title?: string;
-            body?: string;
-            link_url?: string;
-            metadata?: { conversation_id?: string };
-          };
-          if (row?.type !== "CHAT_MESSAGE") return;
+    const channelTopic = `chat-notify-${userId}-${instanceId}-${Date.now()}`;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-          void fetchUnreadSummary();
+    try {
+      channel = supabase
+        .channel(channelTopic)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const row = payload.new as {
+              id?: string;
+              type?: string;
+              title?: string;
+              body?: string;
+              link_url?: string;
+              metadata?: { conversation_id?: string };
+            };
+            if (row?.type !== "CHAT_MESSAGE") return;
 
-          const convId = row.metadata?.conversation_id;
-          if (!isViewingConversation(convId)) {
-            triggerBanner({
-              id: `notif-${row.id ?? Date.now()}`,
-              title: row.title || "Pesan Chat Baru",
-              body: row.body || "Ada pesan baru masuk.",
-              href:
-                row.link_url ||
-                (convId
-                  ? `/dashboard/pesan?conversation=${convId}`
-                  : "/dashboard/pesan"),
-            });
+            emitChatUnreadRefresh();
+            void fetchUnreadSummary();
+
+            const convId = row.metadata?.conversation_id;
+            if (!isViewingConversation(convId)) {
+              triggerBanner({
+                id: `notif-${row.id ?? Date.now()}`,
+                title: row.title || "Pesan Chat Baru",
+                body: row.body || "Ada pesan baru masuk.",
+                href:
+                  row.link_url ||
+                  (convId
+                    ? `/dashboard/pesan?conversation=${convId}`
+                    : "/dashboard/pesan"),
+              });
+            }
           }
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-        },
-        (payload) => {
-          const msg = payload.new as {
-            id?: string;
-            conversation_id?: string;
-            sender_id?: string;
-            content?: string;
-          };
-          if (!msg?.sender_id || msg.sender_id === userId) return;
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+          },
+          (payload) => {
+            const msg = payload.new as {
+              id?: string;
+              conversation_id?: string;
+              sender_id?: string;
+              content?: string;
+            };
+            if (!msg?.sender_id || msg.sender_id === userId) return;
 
-          void fetchUnreadSummary();
+            emitChatUnreadRefresh();
+            void fetchUnreadSummary();
 
-          if (!isViewingConversation(msg.conversation_id)) {
-            const preview =
-              msg.content && msg.content.length > 90
-                ? `${msg.content.slice(0, 87)}...`
-                : msg.content || "Pesan baru masuk.";
-            triggerBanner({
-              id: `msg-${msg.id ?? Date.now()}`,
-              title: "Chat Baru Masuk",
-              body: preview,
-              href: msg.conversation_id
-                ? `/dashboard/pesan?conversation=${msg.conversation_id}`
-                : "/dashboard/pesan",
-            });
+            if (!isViewingConversation(msg.conversation_id)) {
+              const preview =
+                msg.content && msg.content.length > 90
+                  ? `${msg.content.slice(0, 87)}...`
+                  : msg.content || "Pesan baru masuk.";
+              triggerBanner({
+                id: `msg-${msg.id ?? Date.now()}`,
+                title: "Chat Baru Masuk",
+                body: preview,
+                href: msg.conversation_id
+                  ? `/dashboard/pesan?conversation=${msg.conversation_id}`
+                  : "/dashboard/pesan",
+              });
+            }
           }
-        }
-      )
-      .subscribe();
+        );
+
+      channel.subscribe();
+    } catch {
+      // Abaikan jika browser/extension mengganggu WebSocket Realtime
+    }
 
     return () => {
-      void supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel).catch(() => undefined);
+      }
     };
-  }, [userId, fetchUnreadSummary, isViewingConversation, triggerBanner]);
+  }, [
+    enableRealtime,
+    userId,
+    instanceId,
+    fetchUnreadSummary,
+    isViewingConversation,
+    triggerBanner,
+  ]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -426,7 +452,7 @@ export function ChatNotificationButton({
       </div>
 
       {/* Banner Popup Khusus Chat Masuk Real-Time */}
-      {incomingBanner && (
+      {enableRealtime && incomingBanner && (
         <div
           role="status"
           aria-live="polite"

@@ -47,7 +47,10 @@ export function FloatingGlassNavbar({
             {user ? (
               <div className="flex items-center gap-2">
                 {user.role !== "ADMIN" && (
-                  <ChatNotificationButton variant="navbar" />
+                  <ChatNotificationButton
+                    variant="navbar"
+                    enableRealtime={false}
+                  />
                 )}
                 <Link
                   href={dashboardHref}

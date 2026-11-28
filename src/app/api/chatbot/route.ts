@@ -27,6 +27,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await generateChatbotReply(parsed.data.message);
+  const result = await generateChatbotReply(parsed.data.message, {
+    channel: "web",
+  });
   return jsonSuccess(result);
 }

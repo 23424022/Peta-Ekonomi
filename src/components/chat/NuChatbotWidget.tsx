@@ -3,11 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  Clock,
   Compass,
   ExternalLink,
   MessageSquare,
+  RotateCcw,
   Send,
   Sparkles,
+  Tag,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,6 +23,13 @@ interface BotBusinessItem {
   location: string;
   href: string;
   mapHref: string;
+  operationalHours?: string | null;
+  priceRange?: string | null;
+}
+
+interface BotActionLink {
+  label: string;
+  href: string;
 }
 
 interface ChatTurn {
@@ -27,16 +38,18 @@ interface ChatTurn {
   text: string;
   businesses?: BotBusinessItem[];
   quickReplies?: string[];
+  actions?: BotActionLink[];
 }
 
 const INITIAL_TURN: ChatTurn = {
   id: "welcome",
   role: "bot",
-  text: "Assalamu'alaikum! Ada yang bisa saya bantu seputar Peta Perekonomian NU Sidoarjo?",
+  text: "Assalamu'alaikum! Ada yang bisa saya bantu seputar Peta Perekonomian NU Sidoarjo? Tanyakan nama usaha, kategori, kecamatan, atau cara mendaftar usaha.",
   quickReplies: [
+    "Cari kuliner Sidoarjo",
+    "Daftar 18 kecamatan",
     "Cara daftar usaha",
     "Cari UNUSIDA / RSI",
-    "Berapa desa terdaftar?",
   ],
 };
 
@@ -98,6 +111,7 @@ export function NuChatbotWidget({
             text:
               json?.error?.message ??
               "Maaf, layanan asisten sedang sibuk. Silakan coba lagi sebentar.",
+            quickReplies: INITIAL_TURN.quickReplies,
           },
         ]);
         return;
@@ -111,6 +125,7 @@ export function NuChatbotWidget({
           text: json.data.reply,
           businesses: json.data.businesses ?? [],
           quickReplies: json.data.quickReplies ?? [],
+          actions: json.data.actions ?? [],
         },
       ]);
     } catch {
@@ -120,6 +135,7 @@ export function NuChatbotWidget({
           id: `b-${Date.now()}`,
           role: "bot",
           text: "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.",
+          quickReplies: INITIAL_TURN.quickReplies,
         },
       ]);
     } finally {
@@ -137,7 +153,7 @@ export function NuChatbotWidget({
       {open && (
         <section
           aria-label="Asisten Peta Perekonomian NU Sidoarjo"
-          className="flex h-[min(72dvh,470px)] w-[min(calc(100vw-1.75rem),365px)] flex-col overflow-hidden rounded-2xl border border-[#1f6e55]/20 bg-white shadow-[0_22px_50px_-14px_rgba(14,45,35,0.28)]"
+          className="flex h-[min(72dvh,490px)] w-[min(calc(100vw-1.75rem),375px)] flex-col overflow-hidden rounded-2xl border border-[#1f6e55]/20 bg-white shadow-[0_22px_50px_-14px_rgba(14,45,35,0.28)]"
         >
           {/* Header Deep Forest */}
           <header className="flex items-center justify-between gap-2 bg-[#143e31] px-4 py-3 text-white">
@@ -154,85 +170,138 @@ export function NuChatbotWidget({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Tutup asisten chat"
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/15 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              {turns.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setTurns([INITIAL_TURN])}
+                  aria-label="Mulai ulang percakapan"
+                  title="Mulai ulang chat"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/75 transition hover:bg-white/15 hover:text-white"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Tutup asisten chat"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </header>
 
           {/* Riwayat Pesan */}
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#f6faf8] p-3.5 text-xs">
-            {turns.map((turn) => (
-              <div
-                key={turn.id}
-                className={cn(
-                  "flex flex-col gap-2",
-                  turn.role === "user" ? "items-end" : "items-start"
-                )}
-              >
+            {turns.map((turn, idx) => {
+              const isLatestTurn = idx === turns.length - 1;
+              return (
                 <div
+                  key={turn.id}
                   className={cn(
-                    "max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed",
-                    turn.role === "user"
-                      ? "rounded-br-sm bg-[#1f6e55] text-white"
-                      : "rounded-bl-sm border border-[#1f6e55]/12 bg-white text-slate-700 shadow-2xs"
+                    "flex flex-col gap-2",
+                    turn.role === "user" ? "items-end" : "items-start"
                   )}
                 >
-                  {turn.text}
-                </div>
+                  <div
+                    className={cn(
+                      "max-w-[90%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed",
+                      turn.role === "user"
+                        ? "rounded-br-sm bg-[#1f6e55] text-white"
+                        : "rounded-bl-sm border border-[#1f6e55]/12 bg-white text-slate-700 shadow-2xs"
+                    )}
+                  >
+                    {turn.text}
+                  </div>
 
-                {turn.businesses && turn.businesses.length > 0 && (
-                  <div className="w-full space-y-1.5">
-                    {turn.businesses.map((biz) => (
-                      <div
-                        key={biz.id}
-                        className="rounded-xl border border-[#1f6e55]/15 bg-white p-2.5 shadow-2xs"
-                      >
-                        <p className="font-bold text-slate-800">{biz.name}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          {biz.category} • {biz.location}
-                        </p>
-                        <div className="mt-2 flex items-center gap-2">
-                          <Link
-                            href={biz.href}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#edf5f1] px-2.5 py-1 text-[11px] font-semibold text-[#144334] hover:bg-[#dcece4]"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Detail
-                          </Link>
-                          <Link
-                            href={biz.mapHref}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#143e31] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0e2d23]"
-                          >
-                            <Compass className="h-3 w-3" />
-                            Lihat di Peta
-                          </Link>
+                  {turn.businesses && turn.businesses.length > 0 && (
+                    <div className="w-full space-y-1.5">
+                      {turn.businesses.map((biz) => (
+                        <div
+                          key={biz.id}
+                          className="rounded-xl border border-[#1f6e55]/15 bg-white p-2.5 shadow-2xs"
+                        >
+                          <p className="font-bold text-slate-800">{biz.name}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {biz.category} • {biz.location}
+                          </p>
+                          {(biz.operationalHours || biz.priceRange) && (
+                            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500">
+                              {biz.operationalHours && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="h-2.5 w-2.5 text-[#1f6e55]" />
+                                  {biz.operationalHours}
+                                </span>
+                              )}
+                              {biz.priceRange && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Tag className="h-2.5 w-2.5 text-[#1f6e55]" />
+                                  {biz.priceRange}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="mt-2 flex items-center gap-2">
+                            <Link
+                              href={biz.href}
+                              onClick={() => setOpen(false)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#edf5f1] px-2.5 py-1 text-[11px] font-semibold text-[#144334] hover:bg-[#dcece4]"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Detail
+                            </Link>
+                            <Link
+                              href={biz.mapHref}
+                              onClick={() => setOpen(false)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#143e31] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0e2d23]"
+                            >
+                              <Compass className="h-3 w-3" />
+                              Lihat di Peta
+                            </Link>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
 
-                {turn.quickReplies && turn.quickReplies.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {turn.quickReplies.map((qr) => (
-                      <button
-                        key={qr}
-                        type="button"
-                        onClick={() => void sendQuestion(qr)}
-                        className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1f6e55] transition hover:bg-[#edf5f1]"
-                      >
-                        {qr}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                  {turn.actions && turn.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {turn.actions.map((act) => (
+                        <Link
+                          key={`${act.href}-${act.label}`}
+                          href={act.href}
+                          onClick={() => setOpen(false)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#143e31] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0e2d23]"
+                        >
+                          {act.label}
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  {isLatestTurn &&
+                    !sending &&
+                    turn.quickReplies &&
+                    turn.quickReplies.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {turn.quickReplies.map((qr) => (
+                          <button
+                            key={qr}
+                            type="button"
+                            onClick={() => void sendQuestion(qr)}
+                            className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1f6e55] transition hover:bg-[#edf5f1]"
+                          >
+                            {qr}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              );
+            })}
             {sending && (
               <div className="inline-flex rounded-2xl border border-[#1f6e55]/12 bg-white px-3.5 py-2 text-[11px] text-slate-500">
                 Sedang mencari info...

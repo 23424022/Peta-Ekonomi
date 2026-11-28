@@ -142,6 +142,11 @@ function RegisterFormContent() {
       }
 
       const supabase = createSupabaseBrowserClient();
+      const { data: currentSession } = await supabase.auth.getSession();
+      if (currentSession.session) {
+        await supabase.auth.signOut();
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
@@ -157,7 +162,7 @@ function RegisterFormContent() {
       });
 
       if (error) {
-        const parsedErr = parseSupabaseAuthError(error);
+        const parsedErr = parseSupabaseAuthError(error, "register");
         const lowerMsg = `${error.message ?? ""}`.toLowerCase();
         if (
           lowerMsg.includes("user already registered") ||
@@ -298,7 +303,7 @@ function RegisterFormContent() {
       });
 
       if (error) {
-        const msg = parseSupabaseAuthError(error).message;
+        const msg = parseSupabaseAuthError(error, "otp").message;
         setFormError(msg);
         showToast({
           title: "Verifikasi OTP gagal",
@@ -339,7 +344,7 @@ function RegisterFormContent() {
       });
 
       if (error) {
-        const msg = parseSupabaseAuthError(error).message;
+        const msg = parseSupabaseAuthError(error, "otp").message;
         setFormError(msg);
         return;
       }
@@ -391,7 +396,7 @@ function RegisterFormContent() {
       });
 
       if (error) {
-        const msg = parseSupabaseAuthError(error).message;
+        const msg = parseSupabaseAuthError(error, "register").message;
         setFormError(msg);
         showToast({
           title: "Gagal membuka Google OAuth",

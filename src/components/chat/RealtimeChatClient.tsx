@@ -193,49 +193,61 @@ export function RealtimeChatClient() {
     if (!activeId || !isSupabaseConfigured()) return;
 
     const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`chat-conv-${activeId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${activeId}`,
-        },
-        (payload) => {
-          const incoming = payload.new as ChatMessage;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === incoming.id)) return prev;
-            return [...prev, incoming];
-          });
-          if (currentUserId && incoming.sender_id !== currentUserId) {
-            setRateLimitedNotice(null);
-            // Tandai langsung sebagai terbaca karena room sedang terbuka
-            void fetch(`/api/chat/conversations/${activeId}/messages`);
+    const topic = `chat-conv-${activeId}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    try {
+      channel = supabase
+        .channel(topic)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${activeId}`,
+          },
+          (payload) => {
+            const incoming = payload.new as ChatMessage;
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === incoming.id)) return prev;
+              return [...prev, incoming];
+            });
+            if (currentUserId && incoming.sender_id !== currentUserId) {
+              setRateLimitedNotice(null);
+              // Tandai langsung sebagai terbaca karena room sedang terbuka
+              void fetch(`/api/chat/conversations/${activeId}/messages`);
+            }
+            void loadConversations();
           }
-          void loadConversations();
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${activeId}`,
-        },
-        (payload) => {
-          const updated = payload.new as ChatMessage;
-          setMessages((prev) =>
-            prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
-          );
-        }
-      )
-      .subscribe();
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${activeId}`,
+          },
+          (payload) => {
+            const updated = payload.new as ChatMessage;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
+            );
+          }
+        );
+
+      channel.subscribe();
+    } catch {
+      // Abaikan jika browser memblokir koneksi Realtime sementara
+    }
 
     return () => {
-      void supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel).catch(() => undefined);
+      }
     };
   }, [activeId, currentUserId, loadConversations]);
 

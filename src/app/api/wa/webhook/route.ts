@@ -450,7 +450,9 @@ export async function POST(req: NextRequest) {
         /^cari\s+.+/i.test(text) ||
         (text.length >= 6 && !GREETING_ONLY_RE.test(text))
       ) {
-        const replyPayload = await generateChatbotReply(text);
+        const replyPayload = await generateChatbotReply(text, {
+          channel: "whatsapp",
+        });
         const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
         await say(
           "menu",
@@ -490,7 +492,9 @@ export async function POST(req: NextRequest) {
         break;
       }
 
-      const replyPayload = await generateChatbotReply(text);
+      const replyPayload = await generateChatbotReply(text, {
+        channel: "whatsapp",
+      });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
       await stay(
         `${formatted}\n\nBalas *1* untuk daftar usaha, *3* untuk masuk dashboard, atau ketik *menu*.`
@@ -505,7 +509,9 @@ export async function POST(req: NextRequest) {
         );
         break;
       }
-      const replyPayload = await generateChatbotReply(text);
+      const replyPayload = await generateChatbotReply(text, {
+        channel: "whatsapp",
+      });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
       await stay(
         `${formatted}\n\nKetik kata kunci lain untuk mencari, atau *menu* untuk kembali.`

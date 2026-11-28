@@ -3,12 +3,106 @@ export interface ParsedAuthError {
   isEmailUnconfirmed: boolean;
 }
 
+export type AuthErrorContext = "login" | "register" | "otp" | "reset";
+
+export interface SupabaseLikeError {
+  message?: string;
+  code?: string;
+  status?: number;
+  name?: string;
+}
+
+const CONTEXT_FALLBACK_PREFIX: Record<AuthErrorContext, string> = {
+  login: "Gagal masuk",
+  register: "Pendaftaran gagal",
+  otp: "Verifikasi OTP gagal",
+  reset: "Reset sandi gagal",
+};
+
+const CONTEXT_DEFAULT_MESSAGE: Record<AuthErrorContext, string> = {
+  login: "Email atau kata sandi tidak valid. Silakan periksa kembali.",
+  register:
+    "Pendaftaran akun belum berhasil. Periksa kembali isian Anda atau coba beberapa saat lagi.",
+  otp: "Kode OTP belum berhasil diverifikasi. Periksa 6 angka dari email Anda.",
+  reset: "Gagal memperbarui kata sandi. Silakan coba lagi.",
+};
+
 export function parseSupabaseAuthError(
-  error: { message?: string; code?: string } | null | undefined
+  error: SupabaseLikeError | null | undefined,
+  context: AuthErrorContext = "login"
 ): ParsedAuthError {
   const code = (error?.code ?? "").toLowerCase();
+  const status = typeof error?.status === "number" ? error.status : undefined;
+  const errorName = (error?.name ?? "").toLowerCase();
   const raw = (error?.message ?? "").trim();
   const lower = raw.toLowerCase();
+
+  const isEmptyJson = /^(\{\}|\[\]|\[object object\]|null|undefined)$/i.test(raw);
+
+  if (
+    errorName === "authretryablefetcherror" ||
+    status === 0 ||
+    (status !== undefined && status >= 500) ||
+    isEmptyJson ||
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("network request failed") ||
+    lower.includes("error sending confirmation") ||
+    lower.includes("unexpected_failure") ||
+    lower.includes("smtp")
+  ) {
+    if (context === "register") {
+      return {
+        isEmailUnconfirmed: false,
+        message:
+          "Server pendaftaran atau layanan email OTP sedang sibuk/gangguan sementara (timeout). Silakan tunggu beberapa detik lalu coba buat akun lagi, atau gunakan 'Daftar dengan Google'.",
+      };
+    }
+    if (context === "otp") {
+      return {
+        isEmailUnconfirmed: true,
+        message:
+          "Layanan verifikasi atau pengiriman ulang OTP sedang sibuk sementara. Silakan tunggu beberapa detik lalu coba lagi.",
+      };
+    }
+    if (context === "reset") {
+      return {
+        isEmailUnconfirmed: false,
+        message:
+          "Layanan penyimpanan kata sandi baru sedang mengalami gangguan server/koneksi sementara. Silakan coba beberapa detik lagi.",
+      };
+    }
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Layanan autentikasi sedang sibuk atau koneksi terputus sementara. Silakan tunggu beberapa detik lalu coba masuk kembali.",
+    };
+  }
+
+  if (
+    code === "weak_password" ||
+    lower.includes("password should be at least") ||
+    lower.includes("weak password")
+  ) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Kata sandi terlalu lemah atau kurang panjang. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.",
+    };
+  }
+
+  if (
+    code === "invalid_email" ||
+    code === "validation_failed" ||
+    lower.includes("unable to validate email") ||
+    lower.includes("invalid format")
+  ) {
+    return {
+      isEmailUnconfirmed: false,
+      message:
+        "Format alamat email tidak valid. Pastikan email ditulis lengkap (contoh: nama@gmail.com).",
+    };
+  }
 
   if (
     code === "email_not_confirmed" ||
@@ -115,7 +209,11 @@ export function parseSupabaseAuthError(
     };
   }
 
-  if (lower.includes("user already registered")) {
+  if (
+    lower.includes("user already registered") ||
+    lower.includes("already been registered") ||
+    code === "user_already_exists"
+  ) {
     return {
       isEmailUnconfirmed: false,
       message:
@@ -125,9 +223,10 @@ export function parseSupabaseAuthError(
 
   return {
     isEmailUnconfirmed: false,
-    message: raw
-      ? `Gagal masuk: ${raw}`
-      : "Email atau kata sandi tidak valid. Silakan periksa kembali.",
+    message:
+      raw && !isEmptyJson
+        ? `${CONTEXT_FALLBACK_PREFIX[context]}: ${raw}`
+        : CONTEXT_DEFAULT_MESSAGE[context],
   };
 }
 

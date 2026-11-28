@@ -1,4 +1,7 @@
-import { PROTOTYPE_MAP_ITEMS } from "@/lib/data/prototype-businesses";
+import {
+  PROTOTYPE_CATEGORIES,
+  PROTOTYPE_MAP_ITEMS,
+} from "@/lib/data/prototype-businesses";
 import {
   SIDOARJO_DESA_COUNT,
   SIDOARJO_KELURAHAN_COUNT,
@@ -23,49 +26,528 @@ export interface ChatBusinessSuggestion {
   priceRange?: string | null;
 }
 
+export interface ChatActionLink {
+  label: string;
+  href: string;
+}
+
 export interface ChatbotReplyPayload {
   reply: string;
   businesses: ChatBusinessSuggestion[];
   quickReplies: string[];
+  actions?: ChatActionLink[];
+}
+
+export interface ChatbotGenerateOptions {
+  channel?: "web" | "whatsapp";
 }
 
 export const DEFAULT_QUICK_REPLIES = [
+  "Cari kuliner Sidoarjo",
+  "Daftar 18 kecamatan",
   "Cara daftar usaha",
-  "Cari usaha di Sidoarjo",
   "Cari UNUSIDA / RSI",
-  "Berapa desa terdaftar?",
 ];
 
 const STOP_WORDS = new Set([
-  "cari",
-  "dimana",
-  "di",
-  "mana",
-  "usaha",
-  "toko",
   "ada",
-  "yang",
-  "ke",
-  "nu",
-  "sidoarjo",
-  "tolong",
-  "info",
-  "daftar",
+  "aja",
+  "aku",
   "alamat",
-  "lokasi",
-  "rekomendasi",
+  "apa",
+  "apaan",
+  "apakah",
+  "area",
+  "atau",
+  "bagaimana",
+  "bagus",
+  "banget",
+  "bantu",
+  "bantuan",
+  "berapa",
+  "berada",
+  "bisakah",
+  "bisa",
+  "buat",
+  "bu",
+  "butuh",
+  "cari",
+  "carikan",
+  "cariin",
+  "daerah",
+  "daftar",
+  "dalam",
+  "dan",
+  "dari",
+  "dekat",
+  "dengan",
+  "desa",
+  "di",
+  "dimana",
+  "disini",
+  "dong",
+  "enak",
+  "ga",
+  "gak",
+  "gimana",
+  "gratis",
+  "halo",
+  "hai",
+  "info",
+  "informasi",
+  "ingin",
+  "ini",
+  "itu",
+  "jadi",
+  "juga",
+  "kab",
+  "kabupaten",
+  "kak",
+  "kalau",
+  "kami",
+  "kapan",
+  "kasih",
+  "ke",
+  "kec",
+  "kecamatan",
+  "kel",
+  "kelurahan",
+  "kita",
+  "kok",
+  "kunjungi",
+  "lain",
+  "lagi",
   "lembaga",
+  "lihat",
+  "list",
+  "lokasi",
+  "mana",
+  "mas",
+  "mau",
+  "mbak",
+  "min",
+  "minta",
+  "murah",
+  "nah",
+  "nih",
+  "nggak",
+  "nu",
+  "nya",
+  "pak",
+  "peta",
+  "pilih",
+  "punya",
+  "rekomendasi",
+  "saja",
+  "sama",
+  "saya",
+  "sekitar",
+  "seluruh",
+  "semua",
+  "seperti",
+  "sidoarjo",
+  "sih",
+  "silakan",
+  "tampil",
+  "tampilkan",
+  "tempat",
+  "tentang",
+  "terbaru",
+  "terbaik",
   "terdekat",
+  "terdaftar",
+  "terima",
+  "terverifikasi",
+  "tidak",
+  "tolong",
+  "toko",
+  "tunjukkan",
+  "untuk",
+  "usaha",
+  "umkm",
+  "warga",
+  "web",
+  "wilayah",
+  "ya",
+  "yah",
+  "yang",
 ]);
 
+const CATEGORY_SYNONYM_GROUPS: Array<{
+  triggers: string[];
+  boostTerms: string[];
+}> = [
+  {
+    triggers: [
+      "kuliner",
+      "makan",
+      "makanan",
+      "minum",
+      "minuman",
+      "warung",
+      "resto",
+      "restoran",
+      "bakso",
+      "soto",
+      "rawon",
+      "nasi",
+      "mie",
+      "kopi",
+      "kafe",
+      "cafe",
+      "jajan",
+      "jajanan",
+      "kue",
+      "roti",
+      "camilan",
+    ],
+    boostTerms: ["kuliner", "minuman", "warung", "makanan"],
+  },
+  {
+    triggers: [
+      "katering",
+      "catering",
+      "kotak",
+      "tumpeng",
+      "hajatan",
+      "pengajian",
+      "aqiqah",
+    ],
+    boostTerms: ["katering", "acara"],
+  },
+  {
+    triggers: [
+      "kesehatan",
+      "sehat",
+      "rs",
+      "rsu",
+      "rsi",
+      "sakit",
+      "klinik",
+      "dokter",
+      "berobat",
+      "apotek",
+      "herbal",
+      "jamu",
+      "bekam",
+    ],
+    boostTerms: ["kesehatan", "herbal", "rumah sakit", "klinik", "rsi"],
+  },
+  {
+    triggers: [
+      "pendidikan",
+      "sekolah",
+      "kampus",
+      "kuliah",
+      "universitas",
+      "institut",
+      "madrasah",
+      "pesantren",
+      "pondok",
+      "smk",
+      "sma",
+      "smp",
+      "maarif",
+      "unusida",
+      "pelatihan",
+    ],
+    boostTerms: ["pendidikan", "pelatihan", "kampus", "pesantren", "ma'arif"],
+  },
+  {
+    triggers: [
+      "lembaga",
+      "koperasi",
+      "bmt",
+      "syariah",
+      "keuangan",
+      "pcnu",
+      "mwc",
+      "lazisnu",
+      "lpnu",
+    ],
+    boostTerms: ["lembaga", "koperasi", "bmt"],
+  },
+  {
+    triggers: [
+      "bengkel",
+      "servis",
+      "service",
+      "motor",
+      "mobil",
+      "otomotif",
+      "ban",
+      "oli",
+    ],
+    boostTerms: ["bengkel", "otomotif"],
+  },
+  {
+    triggers: [
+      "busana",
+      "baju",
+      "pakaian",
+      "muslim",
+      "muslimah",
+      "hijab",
+      "jilbab",
+      "sarung",
+      "koko",
+      "peci",
+      "konveksi",
+      "jahit",
+      "batik",
+    ],
+    boostTerms: ["busana", "konveksi"],
+  },
+  {
+    triggers: [
+      "percetakan",
+      "cetak",
+      "print",
+      "printing",
+      "banner",
+      "spanduk",
+      "undangan",
+      "stiker",
+      "desain",
+      "sablon",
+    ],
+    boostTerms: ["percetakan", "kreatif"],
+  },
+  {
+    triggers: ["kelontong", "sembako", "mart", "minimarket", "grosir", "beras"],
+    boostTerms: ["kelontong", "sembako"],
+  },
+  {
+    triggers: [
+      "bangunan",
+      "properti",
+      "kontraktor",
+      "renovasi",
+      "material",
+      "tukang",
+    ],
+    boostTerms: ["bangunan", "properti"],
+  },
+  {
+    triggers: [
+      "pertanian",
+      "perikanan",
+      "tambak",
+      "bandeng",
+      "udang",
+      "ikan",
+      "lele",
+      "olahan",
+    ],
+    boostTerms: ["tambak", "olahan", "bandeng", "pertanian"],
+  },
+];
+
+const PURE_GREETING_RE =
+  /^(assalamu'?alaikum(\s+warahmatullahi\s+wabarakatuh)?|wa'?alaikumsalam|salam(\s+sejahtera)?|halo+|hai+|hi+|hello+|hey+|permisi|punten|p|ping|tes|test|(selamat\s+)?(pagi|siang|sore|malam))(\s+(min|admin|kak|mas|mbak|pak|bu|gan|bot|asisten|nu))?$/i;
+
+const THANKS_RE =
+  /^(terima\s*kasih(\s+banyak)?|makasih(\s+banyak)?|mksh|trims|thank\s*you|thanks|tq|ty|alhamdulillah|ok|oke+|okey|siap|mantap|sip+|jos+|baik)(\s+(min|admin|kak|mas|mbak|pak|bu|ya|yah|sama\s*sama))?$/i;
+
+const ABOUT_HELP_RE =
+  /^(ini\s*(web|website|aplikasi|app|situs|peta|portal)?\s*apa|apa\s*(ini|itu)(\s*(peta|web|aplikasi|nu))?|tentang(\s*(web|aplikasi|peta|situs|ini))?|kamu\s*siapa|siapa\s*(kamu|anda)|bisa\s*(bantu|ngapain)\s*apa(\s*saja)?|cara\s*pakai|gimana\s*cara\s*pakai|fitur(\s*apa\s*saja)?|bantuan|help|menu|panduan)$/i;
+
+const DISTRICTS_SORTED_BY_LEN = [...SIDOARJO_DISTRICTS].sort(
+  (a, b) => b.name.length - a.name.length
+);
+const VILLAGES_SORTED_BY_LEN = [...SIDOARJO_VILLAGES_MASTER].sort(
+  (a, b) => b.name.length - a.name.length
+);
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasWordMatch(haystack: string, needle: string): boolean {
+  const cleanNeedle = needle.trim().toLowerCase();
+  if (!cleanNeedle) return false;
+  const re = new RegExp(
+    `(^|[^\\p{L}\\p{N}])${escapeRegex(cleanNeedle)}(?=$|[^\\p{L}\\p{N}])`,
+    "iu"
+  );
+  return re.test(haystack);
+}
+
+function extractQueryTerms(query: string): {
+  tokens: string[];
+  expandedTerms: string[];
+  rawPhrase: string;
+} {
+  const normalized = query
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const rawWords = normalized
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter(Boolean);
+
+  const tokens = rawWords.filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+  const boosted = new Set<string>(tokens);
+
+  for (const token of tokens) {
+    for (const group of CATEGORY_SYNONYM_GROUPS) {
+      if (group.triggers.some((t) => token === t || normalized.includes(t))) {
+        for (const term of group.boostTerms) {
+          boosted.add(term);
+        }
+      }
+    }
+  }
+
+  return {
+    tokens,
+    expandedTerms: Array.from(boosted),
+    rawPhrase: tokens.join(" "),
+  };
+}
+
+function scoreBusinessCandidate(
+  candidate: {
+    name: string;
+    description: string;
+    categoryName: string;
+    districtName: string;
+    villageName: string;
+  },
+  queryInfo: { tokens: string[]; expandedTerms: string[]; rawPhrase: string },
+  explicitDistrictName?: string | null,
+  explicitVillageName?: string | null
+): number {
+  const nameLower = candidate.name.toLowerCase();
+  const catLower = candidate.categoryName.toLowerCase();
+  const distLower = candidate.districtName.toLowerCase();
+  const vilLower = candidate.villageName.toLowerCase();
+  const descLower = candidate.description.toLowerCase();
+
+  let score = 0;
+
+  if (queryInfo.rawPhrase.length >= 3 && nameLower.includes(queryInfo.rawPhrase)) {
+    score += 12;
+  }
+
+  if (
+    explicitDistrictName &&
+    distLower === explicitDistrictName.toLowerCase()
+  ) {
+    score += 6;
+  }
+
+  if (explicitVillageName && vilLower === explicitVillageName.toLowerCase()) {
+    score += 7;
+  }
+
+  const termsToCheck =
+    queryInfo.expandedTerms.length > 0
+      ? queryInfo.expandedTerms
+      : queryInfo.tokens;
+
+  for (const term of termsToCheck) {
+    const isOriginal = queryInfo.tokens.includes(term);
+    const weight = isOriginal ? 1 : 0.7;
+
+    if (term.length <= 4) {
+      if (hasWordMatch(nameLower, term)) score += 6 * weight;
+      else if (hasWordMatch(catLower, term)) score += 4 * weight;
+      else if (hasWordMatch(vilLower, term) || hasWordMatch(distLower, term)) {
+        score += 3 * weight;
+      } else if (hasWordMatch(descLower, term)) {
+        score += 1.5 * weight;
+      }
+    } else {
+      if (nameLower.includes(term)) score += 6 * weight;
+      else if (catLower.includes(term)) score += 4 * weight;
+      else if (vilLower.includes(term) || distLower.includes(term)) {
+        score += 3 * weight;
+      } else if (descLower.includes(term)) {
+        score += 1.5 * weight;
+      }
+    }
+  }
+
+  return score;
+}
+
+async function getDatabaseSnapshotMeta(): Promise<{
+  hasAnyRecords: boolean;
+  approvedCount: number;
+  categoryNames: string[];
+}> {
+  if (!isSupabaseConfigured()) {
+    return {
+      hasAnyRecords: false,
+      approvedCount: PROTOTYPE_MAP_ITEMS.length,
+      categoryNames: PROTOTYPE_CATEGORIES.map((c) => c.name),
+    };
+  }
+
+  try {
+    const db = isSupabaseServiceRoleConfigured()
+      ? createSupabaseAdminClient()
+      : await createSupabaseServerClient();
+
+    const [anyRes, approvedRes, categoriesRes] = await Promise.all([
+      db.from("businesses").select("id", { count: "exact", head: true }),
+      db
+        .from("businesses")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "APPROVED"),
+      db
+        .from("categories")
+        .select("name")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+    ]);
+
+    const hasAnyRecords = (anyRes.count ?? 0) > 0;
+    const categoryNames =
+      categoriesRes.data && categoriesRes.data.length > 0
+        ? categoriesRes.data.map((c) => c.name)
+        : PROTOTYPE_CATEGORIES.map((c) => c.name);
+
+    return {
+      hasAnyRecords,
+      approvedCount: hasAnyRecords
+        ? approvedRes.count ?? 0
+        : PROTOTYPE_MAP_ITEMS.length,
+      categoryNames,
+    };
+  } catch {
+    return {
+      hasAnyRecords: false,
+      approvedCount: PROTOTYPE_MAP_ITEMS.length,
+      categoryNames: PROTOTYPE_CATEGORIES.map((c) => c.name),
+    };
+  }
+}
+
 export async function searchPublicBusinesses(
-  query: string
+  query: string,
+  options?: {
+    explicitDistrictName?: string | null;
+    explicitVillageName?: string | null;
+    allowUnfilteredBrowse?: boolean;
+  }
 ): Promise<ChatBusinessSuggestion[]> {
-  const lowerQ = query.toLowerCase();
-  const tokens = lowerQ
-    .split(/[\s,?.!]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+  const queryInfo = extractQueryTerms(query);
+  const hasExplicitArea = Boolean(
+    options?.explicitDistrictName || options?.explicitVillageName
+  );
+
+  if (
+    queryInfo.tokens.length === 0 &&
+    !hasExplicitArea &&
+    !options?.allowUnfilteredBrowse
+  ) {
+    return [];
+  }
 
   if (isSupabaseConfigured()) {
     try {
@@ -73,25 +555,31 @@ export async function searchPublicBusinesses(
         ? createSupabaseAdminClient()
         : await createSupabaseServerClient();
 
-      const { data } = await db
-        .from("businesses")
-        .select(
-          `
-          id,
-          name,
-          description,
-          operational_hours,
-          price_range,
-          category:categories!inner(name),
-          district:districts!inner(name),
-          village:villages!inner(name)
-          `
-        )
-        .eq("status", "APPROVED")
-        .order("verified_at", { ascending: false, nullsFirst: false })
-        .limit(80);
+      const [anyRes, listRes] = await Promise.all([
+        db.from("businesses").select("id", { count: "exact", head: true }),
+        db
+          .from("businesses")
+          .select(
+            `
+            id,
+            name,
+            description,
+            operational_hours,
+            price_range,
+            category:categories!inner(name),
+            district:districts!inner(name),
+            village:villages!inner(name)
+            `
+          )
+          .eq("status", "APPROVED")
+          .order("verified_at", { ascending: false, nullsFirst: false })
+          .limit(120),
+      ]);
 
-      if (data && data.length > 0) {
+      const hasAnyDatabaseRecords = (anyRes.count ?? 0) > 0;
+      const data = listRes.data ?? [];
+
+      if (hasAnyDatabaseRecords) {
         const mapped = data.map((row) => {
           const cat = Array.isArray(row.category)
             ? row.category[0]
@@ -103,54 +591,73 @@ export async function searchPublicBusinesses(
           const location = [vil?.name, dist?.name ? `Kec. ${dist.name}` : ""]
             .filter(Boolean)
             .join(", ");
-          const searchable =
-            `${row.name} ${row.description ?? ""} ${cat?.name ?? ""} ${location}`.toLowerCase();
 
-          return {
-            item: {
-              id: row.id,
-              name: row.name,
-              category: cat?.name ?? "Umum",
-              location: location || "Kabupaten Sidoarjo",
-              href: `/usaha/${row.id}`,
-              mapHref: `/peta?fokus=${encodeURIComponent(row.id)}`,
-              operationalHours: row.operational_hours ?? null,
-              priceRange: row.price_range ?? null,
-            } satisfies ChatBusinessSuggestion,
-            score:
-              tokens.length === 0
-                ? 1
-                : tokens.reduce(
-                    (acc, tok) => (searchable.includes(tok) ? acc + 1 : acc),
-                    0
-                  ),
+          const item: ChatBusinessSuggestion = {
+            id: row.id,
+            name: row.name,
+            category: cat?.name ?? "Umum",
+            location: location || "Kabupaten Sidoarjo",
+            href: `/usaha/${row.id}`,
+            mapHref: `/peta?fokus=${encodeURIComponent(row.id)}`,
+            operationalHours: row.operational_hours ?? null,
+            priceRange: row.price_range ?? null,
           };
+
+          const baseScore = scoreBusinessCandidate(
+            {
+              name: row.name,
+              description: row.description ?? "",
+              categoryName: cat?.name ?? "",
+              districtName: dist?.name ?? "",
+              villageName: vil?.name ?? "",
+            },
+            queryInfo,
+            options?.explicitDistrictName,
+            options?.explicitVillageName
+          );
+
+          const score =
+            queryInfo.tokens.length === 0 &&
+            !hasExplicitArea &&
+            options?.allowUnfilteredBrowse
+              ? 1
+              : baseScore;
+
+          return { item, score };
         });
 
-        const matched = mapped
+        return mapped
           .filter((x) => x.score > 0)
           .sort((a, b) => b.score - a.score)
           .slice(0, 4)
           .map((x) => x.item);
-
-        if (matched.length > 0) return matched;
       }
     } catch {
-      // fallback ke direktori prototipe di bawah
+      // fallback ke direktori prototipe di bawah jika Supabase gagal dihubungi
     }
   }
 
   return PROTOTYPE_MAP_ITEMS.map((item) => {
     const location = `${item.village.name}, Kec. ${item.district.name}`;
-    const searchable =
-      `${item.name} ${item.short_description} ${item.category.name} ${location}`.toLowerCase();
+    const baseScore = scoreBusinessCandidate(
+      {
+        name: item.name,
+        description: item.short_description,
+        categoryName: item.category.name,
+        districtName: item.district.name,
+        villageName: item.village.name,
+      },
+      queryInfo,
+      options?.explicitDistrictName,
+      options?.explicitVillageName
+    );
     const score =
-      tokens.length === 0
+      queryInfo.tokens.length === 0 &&
+      !hasExplicitArea &&
+      options?.allowUnfilteredBrowse
         ? 1
-        : tokens.reduce(
-            (acc, tok) => (searchable.includes(tok) ? acc + 1 : acc),
-            0
-          );
+        : baseScore;
+
     return {
       item: {
         id: item.id,
@@ -170,74 +677,252 @@ export async function searchPublicBusinesses(
 }
 
 export async function generateChatbotReply(
-  message: string
+  message: string,
+  options?: ChatbotGenerateOptions
 ): Promise<ChatbotReplyPayload> {
-  const q = message.trim().toLowerCase();
+  const channel = options?.channel ?? "web";
+  const raw = message.trim();
+  const q = raw.toLowerCase().replace(/\s+/g, " ");
+  const cleanAlpha = q
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-  if (
-    /(cara|bagaimana|gimana|syarat|mau|ingin).*(daftar|tambah|ajukan|upload).*usaha/i.test(
-      q
-    ) ||
-    q === "cara daftar usaha"
-  ) {
+  // 1. Sapaan murni
+  if (!cleanAlpha || PURE_GREETING_RE.test(cleanAlpha)) {
     return {
       reply:
-        "Untuk mendaftarkan usaha warga NU Sidoarjo:\n1. Masuk/daftar di menu Masuk (bisa pakai Google, Email + OTP 6 digit, atau langsung lewat WhatsApp ini).\n2. Buka Dashboard -> Tambah Usaha Baru (atau ketik *daftar* di chat WhatsApp).\n3. Isi nama usaha, kecamatan & desa, jam operasional, rentang harga, serta titik lokasi di dalam Kab. Sidoarjo.\n4. Admin PCNU/LPNU akan memverifikasi pengajuan sebelum tayang di peta publik.",
+        "Assalamu'alaikum! Saya Asisten Peta Perekonomian NU Sidoarjo.\n\nSaya dapat membantu Anda mencari usaha/lembaga warga NU di 18 kecamatan Sidoarjo, mengecek kategori usaha, atau memandu pendaftaran usaha baru.",
       businesses: [],
-      quickReplies: [
-        "Cari usaha di Sidoarjo",
-        "Syarat verifikasi admin",
-        "Cek batas wilayah",
+      quickReplies: DEFAULT_QUICK_REPLIES,
+      actions: [
+        { label: "Jelajahi Peta Usaha", href: "/peta" },
+        { label: "Daftarkan Usaha", href: "/dashboard/usaha/baru" },
       ],
     };
   }
 
-  if (/verifikasi|pending|revisi|admin\s*pcnu|lpnu/i.test(q)) {
+  // 2. Ucapan terima kasih / penutup
+  if (THANKS_RE.test(cleanAlpha)) {
     return {
       reply:
-        "Setiap pengajuan usaha baru berstatus Menunggu Verifikasi oleh Admin PCNU/LPNU Kabupaten Sidoarjo. Jika ada data yang perlu dilengkapi (foto/alamat/koordinat), status berubah menjadi Perlu Revisi beserta catatan dari admin. Nomor/berkas NIB bersifat 100% privat dan tidak tampil di peta publik.",
+        "Sama-sama! Jika suatu saat ingin mencari usaha warga NU atau mendaftarkan usaha di Sidoarjo, silakan tanyakan kembali.",
+      businesses: [],
+      quickReplies: DEFAULT_QUICK_REPLIES,
+    };
+  }
+
+  // 3. Pertanyaan tentang aplikasi / bantuan / menu
+  if (ABOUT_HELP_RE.test(cleanAlpha)) {
+    return {
+      reply:
+        "Peta Perekonomian NU Sidoarjo adalah direktori dan peta interaktif usaha warga serta lembaga Nahdlatul Ulama di seluruh Kabupaten Sidoarjo (PCNU & LPNU).\n\nAnda dapat:\n• Mencari usaha berdasarkan nama, kategori (kuliner, kesehatan, pendidikan, BMT, dll), atau kecamatan\n• Menghubungi pemilik usaha lewat chat internal maupun WhatsApp\n• Mendaftarkan usaha milik Anda untuk diverifikasi LPNU",
+      businesses: [],
+      quickReplies: [
+        "Kategori usaha apa saja?",
+        "Daftar 18 kecamatan",
+        "Cara daftar usaha",
+        "Cari UNUSIDA / RSI",
+      ],
+      actions: [
+        { label: "Buka Peta Interaktif", href: "/peta" },
+        { label: "Daftarkan Usaha", href: "/dashboard/usaha/baru" },
+      ],
+    };
+  }
+
+  // 4. Cara daftar usaha baru
+  if (
+    /(cara|bagaimana|gimana|syarat|panduan|langkah|tutor|mau|ingin|butuh).*(daftar|mendaftar|daftarkan|tambah|ajukan|masukin|upload|bikin).*usaha/i.test(
+      q
+    ) ||
+    cleanAlpha === "cara daftar usaha" ||
+    cleanAlpha === "cara daftar" ||
+    cleanAlpha === "daftar usaha"
+  ) {
+    const replyText =
+      channel === "whatsapp"
+        ? "Untuk mendaftarkan usaha warga NU Sidoarjo:\n1. Balas *1* atau ketik *daftar* langsung di chat WhatsApp ini (tanpa perlu email/sandi).\n2. Atau daftar lewat web di menu Daftarkan Usaha.\n3. Siapkan nama usaha, kecamatan & desa, jam operasional, kisaran harga, serta titik lokasi di dalam Kab. Sidoarjo.\n4. Admin PCNU/LPNU akan memverifikasi sebelum usaha tampil di peta publik."
+        : "Langkah mendaftarkan usaha warga NU Sidoarjo:\n1. Buat akun atau masuk terlebih dahulu (bisa menggunakan Google atau Email + kode OTP 6 digit).\n2. Buka Dashboard lalu pilih Tambah Usaha Baru.\n3. Lengkapi profil usaha, pilih kecamatan & desa di Sidoarjo, unggah 1–3 foto, dan tentukan titik lokasi di dalam batas Kab. Sidoarjo.\n4. Admin PCNU/LPNU akan memverifikasi data Anda sebelum tayang di peta publik.";
+
+    return {
+      reply: replyText,
+      businesses: [],
+      quickReplies: [
+        "Syarat verifikasi admin",
+        "Daftar 18 kecamatan",
+        "Cari kuliner Sidoarjo",
+      ],
+      actions: [
+        { label: "Daftarkan Usaha", href: "/dashboard/usaha/baru" },
+        { label: "Buat Akun Baru", href: "/register" },
+      ],
+    };
+  }
+
+  // 5. Cara menghubungi / chat pemilik usaha
+  if (
+    /(cara|bagaimana|gimana|mau|ingin|bisa)?.*(hubungi|kontak|chat|kirim\s*pesan|telepon|whatsapp|\bwa\b).*(pemilik|penjual|usaha|toko|pedagang)/i.test(
+      q
+    ) ||
+    /^(kontak\s*pemilik|chat\s*pemilik|chat\s*penjual)$/i.test(cleanAlpha)
+  ) {
+    return {
+      reply:
+        "Untuk menghubungi pemilik usaha:\n1. Buka halaman Peta Usaha lalu pilih usaha yang diinginkan.\n2. Klik 'Detail Usaha'.\n3. Gunakan tombol 'Chat Pemilik Usaha' (pesan langsung di web) atau 'Hubungi via WhatsApp' jika pemilik menautkan nomor WA.\n\nUntuk menggunakan chat internal web, silakan masuk akun terlebih dahulu.",
+      businesses: [],
+      quickReplies: ["Cari UNUSIDA / RSI", "Cara daftar usaha"],
+      actions: [
+        { label: "Cari di Peta Usaha", href: "/peta" },
+        { label: "Masuk Akun", href: "/login" },
+      ],
+    };
+  }
+
+  // 6. Status verifikasi & privasi NIB
+  if (
+    /verifikasi|pending|revisi|ditolak|status\s*usaha|syarat\s*verifikasi|\bnib\b|privasi/i.test(
+      q
+    )
+  ) {
+    return {
+      reply:
+        "Setiap pengajuan usaha baru berstatus Menunggu Verifikasi oleh Admin PCNU/LPNU Kabupaten Sidoarjo. Jika ada data/foto/titik peta yang perlu dilengkapi, status berubah menjadi Perlu Revisi beserta catatan dari admin.\n\nNomor/berkas NIB (13 digit) bersifat 100% privat, hanya dapat diakses admin verifikator dan tidak pernah ditampilkan di peta publik.",
       businesses: [],
       quickReplies: [
         "Cara daftar usaha",
         "Cari usaha di Sidoarjo",
         "Berapa desa terdaftar?",
       ],
+      actions: [{ label: "Buka Dashboard Usaha", href: "/dashboard" }],
     };
   }
 
+  // 7. Panduan login / akun / OTP / sandi
   if (
-    /berapa.*(desa|kelurahan|kecamatan)|wilayah|batas.*(sidoarjo|peta)|area/i.test(
+    /\blogin\b|lupa\s*sandi|kata\s*sandi|password|daftar\s*akun|buat\s*akun|\botp\b|masuk\s*(akun|dashboard)/i.test(
       q
     )
   ) {
+    const replyText =
+      channel === "whatsapp"
+        ? "Untuk masuk ke Dashboard Pemilik Usaha:\n• Jika Anda pernah mendaftar lewat WhatsApp ini, cukup ketik *masuk* atau balas *3* untuk menerima tautan masuk 1 klik tanpa sandi.\n• Jika daftar lewat web, masuk melalui halaman /login memakai Email & Kata Sandi atau tombol Google."
+        : "Pemilik usaha & warga NU dapat masuk melalui halaman Masuk (/login) menggunakan Email & Kata Sandi atau akun Google.\n\nBagi pendaftar baru lewat email, kode OTP 6 digit dikirim ke email untuk aktivasi. Khusus pengurus verifikator menggunakan portal Admin PCNU.";
+
     return {
-      reply: `Peta Perekonomian NU Sidoarjo mencakup seluruh Kabupaten Sidoarjo: 18 Kecamatan, ${SIDOARJO_DESA_COUNT} Desa, dan ${SIDOARJO_KELURAHAN_COUNT} Kelurahan (${SIDOARJO_VILLAGES_MASTER.length} wilayah administratif). Penentuan titik pin usaha dikunci ketat hanya di dalam batas Kabupaten Sidoarjo.`,
+      reply: replyText,
       businesses: [],
-      quickReplies: [
-        "Cari UNUSIDA / RSI",
-        "Cara daftar usaha",
-        "Cari usaha di Waru",
+      quickReplies: ["Cara daftar usaha", "Cari kuliner Sidoarjo"],
+      actions: [
+        { label: "Halaman Masuk", href: "/login" },
+        { label: "Buat Akun Baru", href: "/register" },
       ],
     };
   }
 
-  if (/login|masuk|daftar akun|otp|google|whatsapp/i.test(q)) {
+  // 8. Daftar 18 kecamatan / "Cari di kecamatan lain"
+  if (
+    /(kecamatan\s*lain|daftar\s*kecamatan|list\s*kecamatan|kecamatan\s*apa\s*(saja|aja)|semua\s*kecamatan|18\s*kecamatan|mana\s*saja\s*kecamatan)/i.test(
+      q
+    )
+  ) {
     return {
       reply:
-        "Pemilik Usaha & warga NU bisa masuk lewat halaman /login (Email + Kata Sandi atau Google), pakai kode OTP 6 digit saat daftar email baru, atau ketik *masuk* di chatbot WhatsApp dengan nomor terdaftar. Halaman /admin/login khusus pengurus verifikator PCNU/LPNU.",
+        "Peta Perekonomian NU Sidoarjo mencakup 18 Kecamatan di Kabupaten Sidoarjo:\nTarik, Prambon, Krembung, Porong, Jabon, Tanggulangin, Candi, Sidoarjo, Tulangan, Wonoayu, Krian, Balongbendo, Taman, Sukodono, Buduran, Gedangan, Sedati, dan Waru.\n\nKetik nama kecamatan yang ingin Anda jelajahi, misalnya: 'kuliner Waru' atau 'usaha di Krian'.",
       businesses: [],
-      quickReplies: ["Cara daftar usaha", "Cari usaha di Sidoarjo"],
+      quickReplies: [
+        "Usaha di Kec. Waru",
+        "Usaha di Kec. Krian",
+        "Usaha di Kec. Candi",
+        "Usaha di Kec. Taman",
+      ],
+      actions: [{ label: "Filter Kecamatan di Peta", href: "/peta" }],
     };
   }
 
-  const matchedDistrict = SIDOARJO_DISTRICTS.find((d) =>
-    q.includes(d.name.toLowerCase())
+  // 9. Daftar kategori / jenis usaha apa saja
+  if (
+    /(kategori|bidang\s*usaha|jenis\s*usaha|usaha\s*apa\s*(saja|aja)|ada\s*(usaha\s*)?apa\s*(saja|aja)|sektor\s*usaha)/i.test(
+      q
+    )
+  ) {
+    const meta = await getDatabaseSnapshotMeta();
+    return {
+      reply: `Bidang usaha yang tersedia di Peta Perekonomian NU Sidoarjo:\n• ${meta.categoryNames.join("\n• ")}\n\nKetik nama kategori atau produk yang ingin dicari, atau langsung lihat semuanya di halaman Peta.`,
+      businesses: [],
+      quickReplies: [
+        "Cari kuliner Sidoarjo",
+        "Cari pendidikan NU",
+        "Cari kesehatan / RSI",
+        "Cari BMT / koperasi",
+      ],
+      actions: [{ label: "Jelajahi Peta", href: "/peta" }],
+    };
+  }
+
+  // 10. Info jumlah wilayah & statistik live
+  if (
+    /berapa.*(desa|kelurahan|kecamatan|usaha|umkm|titik)|jumlah\s*(desa|kecamatan|usaha)|batas.*(sidoarjo|peta)|cakupan\s*wilayah/i.test(
+      q
+    )
+  ) {
+    const meta = await getDatabaseSnapshotMeta();
+    return {
+      reply: `Peta Perekonomian NU Sidoarjo mencakup seluruh Kabupaten Sidoarjo:\n• 18 Kecamatan, ${SIDOARJO_DESA_COUNT} Desa, dan ${SIDOARJO_KELURAHAN_COUNT} Kelurahan (${SIDOARJO_VILLAGES_MASTER.length} wilayah administratif).\n• Saat ini terdapat ${meta.approvedCount} usaha/lembaga terverifikasi yang tampil di peta.\n• Penentuan titik pin usaha dikunci ketat hanya di dalam batas Kabupaten Sidoarjo.`,
+      businesses: [],
+      quickReplies: [
+        "Cari UNUSIDA / RSI",
+        "Daftar 18 kecamatan",
+        "Cara daftar usaha",
+      ],
+      actions: [{ label: "Lihat Peta Lengkap", href: "/peta" }],
+    };
+  }
+
+  // 11. Deteksi Kecamatan & Desa dengan word boundary ketat
+  const hasExplicitKecSidoarjo = /\b(kec|kecamatan)\s+sidoarjo\b/i.test(q);
+  const nonRegencySidoarjoDistrict = DISTRICTS_SORTED_BY_LEN.find(
+    (d) =>
+      d.name.toLowerCase() !== "sidoarjo" && hasWordMatch(q, d.name)
   );
-  const matchedVillage = SIDOARJO_VILLAGES_MASTER.find((v) =>
-    q.includes(v.name.toLowerCase())
+  const matchedDistrict =
+    nonRegencySidoarjoDistrict ??
+    (hasExplicitKecSidoarjo
+      ? SIDOARJO_DISTRICTS.find((d) => d.name === "Sidoarjo")
+      : undefined);
+
+  const matchedVillage = VILLAGES_SORTED_BY_LEN.find(
+    (v) =>
+      v.name.toLowerCase() !== "sidoarjo" &&
+      (!matchedDistrict ||
+        v.district_id.endsWith(`-${matchedDistrict.code}`) ||
+        hasWordMatch(q, v.name)) &&
+      hasWordMatch(q, v.name)
   );
 
-  const businesses = await searchPublicBusinesses(message);
+  const queryInfo = extractQueryTerms(raw);
+  const allowUnfilteredBrowse =
+    Boolean(matchedDistrict || matchedVillage) ||
+    /\b(cari\s+usaha|usaha\s+di\s+sidoarjo|semua\s+usaha|rekomendasi|tampilkan\s+usaha)\b/i.test(
+      q
+    );
+
+  // Jika pengguna tidak menulis kata kunci pencarian atau wilayah (misal kalimat acak non-pencarian)
+  if (queryInfo.tokens.length === 0 && !allowUnfilteredBrowse) {
+    return {
+      reply:
+        "Maaf, saya kurang menangkap maksud pertanyaan Anda. Anda bisa menanyakan nama usaha/lembaga NU (contoh: 'cari kuliner', 'RSI Siti Hajar', 'UNUSIDA', 'usaha di Waru'), daftar 18 kecamatan, atau cara mendaftarkan usaha.",
+      businesses: [],
+      quickReplies: DEFAULT_QUICK_REPLIES,
+      actions: [{ label: "Buka Peta Usaha", href: "/peta" }],
+    };
+  }
+
+  const businesses = await searchPublicBusinesses(raw, {
+    explicitDistrictName: matchedDistrict?.name ?? null,
+    explicitVillageName: matchedVillage?.name ?? null,
+    allowUnfilteredBrowse,
+  });
 
   if (businesses.length > 0) {
     const contextPrefix = matchedVillage
@@ -246,14 +931,19 @@ export async function generateChatbotReply(
       ? `Berikut hasil usaha/lembaga di Kecamatan ${matchedDistrict.name}:`
       : "Berikut usaha & lembaga NU terverifikasi yang cocok dengan pencarian Anda:";
 
+    const mapActionHref = matchedDistrict
+      ? `/peta?kecamatan=${encodeURIComponent(matchedDistrict.name)}`
+      : "/peta";
+
     return {
       reply: contextPrefix,
       businesses,
       quickReplies: [
+        "Daftar 18 kecamatan",
+        "Kategori usaha apa saja?",
         "Cara daftar usaha",
-        "Berapa desa terdaftar?",
-        "Cari di kecamatan lain",
       ],
+      actions: [{ label: "Lihat Semua di Peta", href: mapActionHref }],
     };
   }
 
@@ -262,21 +952,25 @@ export async function generateChatbotReply(
       ? `${matchedVillage.type === "KELURAHAN" ? "Kel." : "Desa"} ${matchedVillage.name}`
       : `Kecamatan ${matchedDistrict?.name}`;
     return {
-      reply: `Wilayah ${areaName} tercatat di direktori Kabupaten Sidoarjo, namun belum ada usaha terverifikasi yang cocok dengan kata kunci tersebut. Anda bisa membuka /peta untuk melihat seluruh titik atau mendaftarkan usaha di wilayah ini.`,
+      reply: `Wilayah ${areaName} tercatat di Kabupaten Sidoarjo, namun belum ada usaha terverifikasi yang cocok dengan pencarian "${raw}". Anda dapat mengecek titik lain di Peta atau mendaftarkan usaha di wilayah ini.`,
       businesses: [],
       quickReplies: [
+        "Daftar 18 kecamatan",
+        "Cari kuliner Sidoarjo",
         "Cara daftar usaha",
-        "Cari UNUSIDA / RSI",
-        "Berapa desa terdaftar?",
+      ],
+      actions: [
+        { label: "Buka Peta Sidoarjo", href: "/peta" },
+        { label: "Daftarkan Usaha", href: "/dashboard/usaha/baru" },
       ],
     };
   }
 
   return {
-    reply:
-      "Halo! Saya Asisten Peta Perekonomian NU Sidoarjo. Anda bisa menanyakan lokasi usaha/lembaga NU (misal: UNUSIDA, RSI, BMT, kuliner), info 18 kecamatan & 318 desa, atau cara mendaftarkan usaha.",
+    reply: `Belum ditemukan usaha terverifikasi untuk kata kunci "${raw}". Coba gunakan kata kunci yang lebih umum (misal: kuliner, RSI, UNUSIDA, BMT, atau nama kecamatan di Sidoarjo), atau jelajahi seluruh peta.`,
     businesses: [],
     quickReplies: DEFAULT_QUICK_REPLIES,
+    actions: [{ label: "Jelajahi Peta Usaha", href: "/peta" }],
   };
 }
 

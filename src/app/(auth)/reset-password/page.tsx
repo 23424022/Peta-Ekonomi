@@ -47,7 +47,7 @@ export default function ResetPasswordPage() {
       const { error } = await supabase.auth.updateUser({ password });
 
       if (error) {
-        setFormError(parseSupabaseAuthError(error).message);
+        setFormError(parseSupabaseAuthError(error, "reset").message);
         return;
       }
 
