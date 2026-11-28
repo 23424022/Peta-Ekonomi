@@ -2,12 +2,18 @@ import { z } from "zod";
 import { jsonError, jsonSuccess } from "@/lib/auth/guards";
 import { generateChatbotReply } from "@/lib/chatbot/assistant";
 
+const historyTurnSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  text: z.string().trim().min(1).max(600),
+});
+
 const chatbotSchema = z.object({
   message: z
     .string()
     .trim()
     .min(1, "Pertanyaan tidak boleh kosong.")
     .max(300, "Pertanyaan maksimal 300 karakter."),
+  history: z.array(historyTurnSchema).max(8).optional(),
 });
 
 export async function POST(request: Request) {
@@ -29,6 +35,7 @@ export async function POST(request: Request) {
 
   const result = await generateChatbotReply(parsed.data.message, {
     channel: "web",
+    history: parsed.data.history,
   });
   return jsonSuccess(result);
 }

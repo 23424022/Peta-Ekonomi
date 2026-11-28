@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import * as React from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
+import { getMapTileLayerConfig } from "@/lib/maps/tile-layer";
 
 interface DetailMiniMapProps {
   latitude: number;
@@ -49,6 +50,7 @@ export function DetailMiniMap({
   markerColor,
   iconName = "store",
 }: DetailMiniMapProps) {
+  const tileLayer = getMapTileLayerConfig();
   const icon = React.useMemo(
     () =>
       createLucideMapPinIcon({
@@ -70,8 +72,9 @@ export function DetailMiniMap({
       >
         <DetailMapSizeObserver />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={tileLayer.attribution}
+          url={tileLayer.url}
+          maxZoom={tileLayer.maxZoom}
         />
         <Marker position={[latitude, longitude]} icon={icon} />
       </MapContainer>

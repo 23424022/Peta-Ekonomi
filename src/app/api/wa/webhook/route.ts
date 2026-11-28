@@ -50,6 +50,7 @@ type Draft = {
   saved_count?: number;
   current?: BizDraft;
   list?: WaOption[];
+  chat_history?: Array<{ role: "user" | "assistant"; text: string }>;
 };
 
 const NU_OPTIONS: WaOption[] = [
@@ -68,8 +69,21 @@ const MENU_TEXT =
   "2. *Cari Usaha & Lembaga NU*\n" +
   "3. *Masuk ke Dashboard Pemilik*\n" +
   "4. *Info & Panduan Wilayah Sidoarjo*\n\n" +
-  "Atau langsung ketik pertanyaan (contoh: _cari UNUSIDA_, _cara daftar_, _usaha di Waru_).\n" +
+  "Atau langsung tanya apa saja (misal: _cari UNUSIDA_, _usaha di Waru_, atau pertanyaan umum lainnya).\n" +
   "Ketik *menu* kapan saja untuk kembali, atau *batal* untuk membatalkan pendaftaran.";
+
+function appendWaChatHistory(
+  draft: Draft,
+  userText: string,
+  assistantText: string
+) {
+  const prev = Array.isArray(draft.chat_history) ? draft.chat_history : [];
+  draft.chat_history = [
+    ...prev,
+    { role: "user" as const, text: userText.slice(0, 450) },
+    { role: "assistant" as const, text: assistantText.slice(0, 450) },
+  ].slice(-6);
+}
 
 const menu = (items: WaOption[]) =>
   items.map((x, i) => `${i + 1}. ${x.name}`).join("\n");
@@ -446,18 +460,18 @@ export async function POST(req: NextRequest) {
         break;
       }
 
-      if (
-        /^cari\s+.+/i.test(text) ||
-        (text.length >= 6 && !GREETING_ONLY_RE.test(text))
-      ) {
+      if (text.length >= 2 && !GREETING_ONLY_RE.test(text)) {
         const replyPayload = await generateChatbotReply(text, {
           channel: "whatsapp",
+          history: d.chat_history,
         });
         const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
+        const nextDraft: Draft = { current: {}, chat_history: d.chat_history };
+        appendWaChatHistory(nextDraft, text, formatted);
         await say(
           "menu",
           `${formatted}\n\nKetik *menu* untuk membuka menu utama (Daftar Usaha / Masuk Dashboard).`,
-          { current: {} }
+          nextDraft
         );
         break;
       }
@@ -494,8 +508,10 @@ export async function POST(req: NextRequest) {
 
       const replyPayload = await generateChatbotReply(text, {
         channel: "whatsapp",
+        history: d.chat_history,
       });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
+      appendWaChatHistory(d, text, formatted);
       await stay(
         `${formatted}\n\nBalas *1* untuk daftar usaha, *3* untuk masuk dashboard, atau ketik *menu*.`
       );
@@ -511,8 +527,10 @@ export async function POST(req: NextRequest) {
       }
       const replyPayload = await generateChatbotReply(text, {
         channel: "whatsapp",
+        history: d.chat_history,
       });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
+      appendWaChatHistory(d, text, formatted);
       await stay(
         `${formatted}\n\nKetik kata kunci lain untuk mencari, atau *menu* untuk kembali.`
       );

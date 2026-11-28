@@ -17,6 +17,7 @@ import {
   SIDOARJO_BOUNDARY_LATLNG,
   SIDOARJO_MAP_BOUNDS,
 } from "@/lib/maps/sidoarjo-boundary";
+import { getMapTileLayerConfig } from "@/lib/maps/tile-layer";
 import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
@@ -279,6 +280,8 @@ export function SidoarjoLeafletMap({
   onSelectBusiness,
   onBoundsChange,
 }: SidoarjoLeafletMapProps) {
+  const tileLayer = getMapTileLayerConfig();
+
   return (
     <div className="sidoarjo-public-map isolate relative h-full w-full">
       <MapContainer
@@ -294,8 +297,9 @@ export function SidoarjoLeafletMap({
       >
         <MapSizeObserver />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={tileLayer.attribution}
+          url={tileLayer.url}
+          maxZoom={tileLayer.maxZoom}
         />
 
         <Polygon

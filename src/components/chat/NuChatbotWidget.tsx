@@ -44,7 +44,7 @@ interface ChatTurn {
 const INITIAL_TURN: ChatTurn = {
   id: "welcome",
   role: "bot",
-  text: "Assalamu'alaikum! Ada yang bisa saya bantu seputar Peta Perekonomian NU Sidoarjo? Tanyakan nama usaha, kategori, kecamatan, atau cara mendaftar usaha.",
+  text: "Assalamu'alaikum! Ada yang bisa saya bantu seputar Peta Perekonomian NU Sidoarjo atau pertanyaan umum lainnya?",
   quickReplies: [
     "Cari kuliner Sidoarjo",
     "Daftar 18 kecamatan",
@@ -86,6 +86,14 @@ export function NuChatbotWidget({
     const trimmed = rawText.trim();
     if (!trimmed || sending) return;
 
+    const historyPayload = turns
+      .filter((t) => t.id !== "welcome")
+      .slice(-6)
+      .map((t) => ({
+        role: t.role === "bot" ? ("assistant" as const) : ("user" as const),
+        text: t.text.slice(0, 600),
+      }));
+
     const userTurn: ChatTurn = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -99,7 +107,10 @@ export function NuChatbotWidget({
       const res = await fetch("/api/chatbot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({
+          message: trimmed,
+          history: historyPayload,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
@@ -339,7 +350,7 @@ export function NuChatbotWidget({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={300}
-              placeholder="Tulis pertanyaan atau nama usaha..."
+              placeholder="Tulis pertanyaan apa saja atau cari usaha..."
               className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none transition focus:border-[#1f6e55] focus:bg-white"
             />
             <button

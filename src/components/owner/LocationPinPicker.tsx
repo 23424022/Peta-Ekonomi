@@ -15,6 +15,7 @@ import {
   SIDOARJO_MAP_BOUNDS,
   isPointInsideSidoarjoPolygon,
 } from "@/lib/maps/sidoarjo-boundary";
+import { getMapTileLayerConfig } from "@/lib/maps/tile-layer";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
 import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 
@@ -228,6 +229,8 @@ export function LocationPinPicker({
     []
   );
 
+  const tileLayer = getMapTileLayerConfig();
+
   return (
     <div className="isolate relative h-[280px] w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-[320px]">
       <MapContainer
@@ -241,8 +244,9 @@ export function LocationPinPicker({
         className="z-0 h-full w-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={tileLayer.attribution}
+          url={tileLayer.url}
+          maxZoom={tileLayer.maxZoom}
         />
         <Polygon
           positions={SIDOARJO_BOUNDARY_LATLNG}

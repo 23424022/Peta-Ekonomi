@@ -7,6 +7,12 @@ import {
   SIDOARJO_KELURAHAN_COUNT,
   SIDOARJO_VILLAGES_MASTER,
 } from "@/lib/data/sidoarjo-villages";
+import {
+  generateLlmChatbotReply,
+  isChatbotLlmConfigured,
+  type ChatHistoryTurn,
+  type LlmSuggestedAction,
+} from "@/lib/chatbot/llm";
 import { SIDOARJO_DISTRICTS } from "@/lib/sidoarjo-regions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -40,7 +46,10 @@ export interface ChatbotReplyPayload {
 
 export interface ChatbotGenerateOptions {
   channel?: "web" | "whatsapp";
+  history?: ChatHistoryTurn[];
 }
+
+export type { ChatHistoryTurn };
 
 export const DEFAULT_QUICK_REPLIES = [
   "Cari kuliner Sidoarjo",
@@ -676,6 +685,57 @@ export async function searchPublicBusinesses(
     .map((x) => x.item);
 }
 
+function detectAreaFromText(q: string) {
+  const hasExplicitKecSidoarjo = /\b(kec|kecamatan)\s+sidoarjo\b/i.test(q);
+  const nonRegencySidoarjoDistrict = DISTRICTS_SORTED_BY_LEN.find(
+    (d) => d.name.toLowerCase() !== "sidoarjo" && hasWordMatch(q, d.name)
+  );
+  const matchedDistrict =
+    nonRegencySidoarjoDistrict ??
+    (hasExplicitKecSidoarjo
+      ? SIDOARJO_DISTRICTS.find((d) => d.name === "Sidoarjo")
+      : undefined);
+
+  const matchedVillage = VILLAGES_SORTED_BY_LEN.find(
+    (v) =>
+      v.name.toLowerCase() !== "sidoarjo" &&
+      (!matchedDistrict ||
+        v.district_id.endsWith(`-${matchedDistrict.code}`) ||
+        hasWordMatch(q, v.name)) &&
+      hasWordMatch(q, v.name)
+  );
+
+  return { matchedDistrict, matchedVillage };
+}
+
+function mapSuggestedAction(
+  action: LlmSuggestedAction,
+  districtName?: string | null
+): ChatActionLink[] {
+  if (!action) return [];
+  switch (action) {
+    case "peta":
+      return [
+        {
+          label: "Buka Peta Usaha",
+          href: districtName
+            ? `/peta?kecamatan=${encodeURIComponent(districtName)}`
+            : "/peta",
+        },
+      ];
+    case "daftar":
+      return [{ label: "Daftarkan Usaha", href: "/dashboard/usaha/baru" }];
+    case "login":
+      return [{ label: "Halaman Masuk", href: "/login" }];
+    case "register":
+      return [{ label: "Buat Akun Baru", href: "/register" }];
+    case "dashboard":
+      return [{ label: "Buka Dashboard Usaha", href: "/dashboard" }];
+    default:
+      return [];
+  }
+}
+
 export async function generateChatbotReply(
   message: string,
   options?: ChatbotGenerateOptions
@@ -687,6 +747,57 @@ export async function generateChatbotReply(
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+  // Jika penyedia AI LLM dikonfigurasi, pakai Hybrid AI (bisa menjawab pertanyaan OOT sekaligus berbasis DB riil)
+  if (raw && isChatbotLlmConfigured()) {
+    const { matchedDistrict, matchedVillage } = detectAreaFromText(q);
+    const allowUnfilteredBrowse =
+      Boolean(matchedDistrict || matchedVillage) ||
+      /\b(cari\s+usaha|usaha\s+di\s+sidoarjo|semua\s+usaha|rekomendasi|tampilkan\s+usaha)\b/i.test(
+        q
+      );
+
+    const [meta, candidateBusinesses] = await Promise.all([
+      getDatabaseSnapshotMeta(),
+      searchPublicBusinesses(raw, {
+        explicitDistrictName: matchedDistrict?.name ?? null,
+        explicitVillageName: matchedVillage?.name ?? null,
+        allowUnfilteredBrowse,
+      }),
+    ]);
+
+    const aiReply = await generateLlmChatbotReply({
+      message: raw,
+      channel,
+      history: options?.history,
+      businesses: candidateBusinesses.map((b) => ({
+        name: b.name,
+        category: b.category,
+        location: b.location,
+        operationalHours: b.operationalHours ?? null,
+        priceRange: b.priceRange ?? null,
+      })),
+      approvedCount: meta.approvedCount,
+      categoryNames: meta.categoryNames,
+      matchedDistrictName: matchedDistrict?.name ?? null,
+      matchedVillageName: matchedVillage?.name ?? null,
+    });
+
+    if (aiReply) {
+      return {
+        reply: aiReply.reply,
+        businesses: aiReply.includeBusinesses ? candidateBusinesses : [],
+        quickReplies:
+          aiReply.quickReplies.length > 0
+            ? aiReply.quickReplies
+            : DEFAULT_QUICK_REPLIES,
+        actions: mapSuggestedAction(
+          aiReply.suggestedAction,
+          matchedDistrict?.name
+        ),
+      };
+    }
+  }
 
   // 1. Sapaan murni
   if (!cleanAlpha || PURE_GREETING_RE.test(cleanAlpha)) {
@@ -880,25 +991,7 @@ export async function generateChatbotReply(
   }
 
   // 11. Deteksi Kecamatan & Desa dengan word boundary ketat
-  const hasExplicitKecSidoarjo = /\b(kec|kecamatan)\s+sidoarjo\b/i.test(q);
-  const nonRegencySidoarjoDistrict = DISTRICTS_SORTED_BY_LEN.find(
-    (d) =>
-      d.name.toLowerCase() !== "sidoarjo" && hasWordMatch(q, d.name)
-  );
-  const matchedDistrict =
-    nonRegencySidoarjoDistrict ??
-    (hasExplicitKecSidoarjo
-      ? SIDOARJO_DISTRICTS.find((d) => d.name === "Sidoarjo")
-      : undefined);
-
-  const matchedVillage = VILLAGES_SORTED_BY_LEN.find(
-    (v) =>
-      v.name.toLowerCase() !== "sidoarjo" &&
-      (!matchedDistrict ||
-        v.district_id.endsWith(`-${matchedDistrict.code}`) ||
-        hasWordMatch(q, v.name)) &&
-      hasWordMatch(q, v.name)
-  );
+  const { matchedDistrict, matchedVillage } = detectAreaFromText(q);
 
   const queryInfo = extractQueryTerms(raw);
   const allowUnfilteredBrowse =
