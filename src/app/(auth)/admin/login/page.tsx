@@ -3,11 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, LogIn, LogOut, ShieldAlert, UserCheck } from "lucide-react";
+import { CheckCircle2, LogIn } from "lucide-react";
 import { AdminAuthLayout } from "@/components/auth/AdminAuthLayout";
 import { Button } from "@/components/ui/button";
 import { FormField, Input, PasswordInput } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
 import {
   getOAuthErrorBanner,
   parseSupabaseAuthError,
@@ -18,7 +17,6 @@ import { loginSchema } from "@/lib/validations/auth";
 
 function AdminLoginFormContent() {
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const rawNext = searchParams.get("next");
   const nextPath =
@@ -31,7 +29,10 @@ function AdminLoginFormContent() {
 
   const errorParam = searchParams.get("error");
   const detailParam = searchParams.get("detail");
-  const initialBanner = getOAuthErrorBanner(errorParam, detailParam, "admin");
+  const initialBanner =
+    errorParam === "bukan_admin"
+      ? "Akun ini bukan akun Admin PCNU."
+      : getOAuthErrorBanner(errorParam, detailParam, "admin");
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -42,38 +43,6 @@ function AdminLoginFormContent() {
   const [formSuccess, setFormSuccess] = React.useState<string | null>(null);
   const [sendingReset, setSendingReset] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
-  const [activeSessionEmail, setActiveSessionEmail] = React.useState<string | null>(
-    null
-  );
-  const [signingOutSession, setSigningOutSession] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    let mounted = true;
-    const supabase = createSupabaseBrowserClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (mounted && data.user?.email) {
-        setActiveSessionEmail(data.user.email);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const handleSignOutExisting = async () => {
-    setSigningOutSession(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      setActiveSessionEmail(null);
-      setFormSuccess("Sesi sebelumnya telah keluar. Silakan masuk sebagai Admin PCNU.");
-    } catch {
-      setFormError("Gagal keluar dari sesi sebelumnya.");
-    } finally {
-      setSigningOutSession(false);
-    }
-  };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,21 +57,16 @@ function AdminLoginFormContent() {
     }
 
     if (!isSupabaseConfigured()) {
-      showToast({
-        title: "Supabase belum dikonfigurasi",
-        description:
-          "Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY pada file .env terlebih dahulu.",
-        variant: "info",
-      });
+      setFormError("Konfigurasi Supabase belum tersedia.");
       return;
     }
 
     setSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      if (activeSessionEmail) {
+      const { data: currentSession } = await supabase.auth.getSession();
+      if (currentSession.session) {
         await supabase.auth.signOut();
-        setActiveSessionEmail(null);
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -111,13 +75,7 @@ function AdminLoginFormContent() {
       });
 
       if (error || !data.user) {
-        const parsedErr = parseSupabaseAuthError(error);
-        setFormError(parsedErr.message);
-        showToast({
-          title: "Gagal masuk Admin",
-          description: parsedErr.message,
-          variant: "error",
-        });
+        setFormError(parseSupabaseAuthError(error).message);
         return;
       }
 
@@ -156,27 +114,14 @@ function AdminLoginFormContent() {
 
       if (profile.role !== "ADMIN") {
         await supabase.auth.signOut();
-        const denyMsg =
-          "Akun ini terdaftar sebagai Pemilik Usaha / Warga, bukan Admin PCNU. Silakan masuk melalui Portal Pemilik Usaha.";
         setIsNotAdminHint(true);
-        setFormError(denyMsg);
-        showToast({
-          title: "Bukan Akun Admin PCNU",
-          description: denyMsg,
-          variant: "error",
-        });
+        setFormError("Akun ini bukan akun Admin PCNU.");
         return;
       }
 
-      showToast({
-        title: "Berhasil masuk Portal Admin PCNU",
-        description: "Selamat bertugas di Peta Perekonomian NU Sidoarjo.",
-        variant: "success",
-      });
-
       window.location.assign(nextPath);
     } catch {
-      setFormError("Terjadi gangguan saat menghubungi layanan autentikasi.");
+      setFormError("Terjadi gangguan saat menghubungi server.");
     } finally {
       setSubmitting(false);
     }
@@ -189,17 +134,12 @@ function AdminLoginFormContent() {
 
     const targetEmail = email.trim();
     if (!targetEmail || !targetEmail.includes("@")) {
-      setFormError(
-        "Isi Email Pengurus terlebih dahulu sebelum menekan Lupa sandi."
-      );
+      setFormError("Isi email terlebih dahulu sebelum menekan Lupa sandi.");
       return;
     }
 
     if (!isSupabaseConfigured()) {
-      showToast({
-        title: "Supabase belum dikonfigurasi",
-        variant: "info",
-      });
+      setFormError("Konfigurasi Supabase belum tersedia.");
       return;
     }
 
@@ -215,9 +155,7 @@ function AdminLoginFormContent() {
         return;
       }
 
-      setFormSuccess(
-        `Tautan atur ulang kata sandi telah dikirim ke ${targetEmail}. Silakan cek kotak masuk/spam Anda.`
-      );
+      setFormSuccess(`Tautan reset kata sandi telah dikirim ke ${targetEmail}.`);
     } catch {
       setFormError("Gagal mengirim tautan atur ulang kata sandi.");
     } finally {
@@ -226,59 +164,22 @@ function AdminLoginFormContent() {
   };
 
   return (
-    <AdminAuthLayout
-      title="Login Admin PCNU"
-      subtitle="Khusus pengurus verifikator PCNU & LPNU Kabupaten Sidoarjo."
-    >
+    <AdminAuthLayout title="Login Admin PCNU">
       <div className="space-y-4">
-        {activeSessionEmail && (
-          <div className="space-y-2 rounded-xl border border-emerald-200/90 bg-[#edf5f1] px-3.5 py-2.5 text-xs text-[#134435]">
-            <div className="flex items-start gap-2">
-              <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1f6e55]" />
-              <p>
-                Saat ini Anda masuk sebagai{" "}
-                <strong className="font-semibold">{activeSessionEmail}</strong> (Pemilik
-                Usaha). Mengirim formulir di bawah akan langsung mengganti sesi ke akun
-                Admin.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 pl-6">
-              <button
-                type="button"
-                disabled={signingOutSession}
-                onClick={handleSignOutExisting}
-                className="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-700 hover:underline disabled:opacity-50"
-              >
-                <LogOut className="h-3 w-3" aria-hidden="true" />
-                {signingOutSession ? "Keluar..." : "Keluar Sesi"}
-              </button>
-              <Link
-                href="/dashboard"
-                className="font-semibold text-[#1f6e55] hover:underline"
-              >
-                Kembali ke Dashboard Pemilik &rarr;
-              </Link>
-            </div>
-          </div>
-        )}
-
         {formError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            className="rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700"
           >
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div className="space-y-1.5">
-              <p>{formError}</p>
-              {isNotAdminHint && (
-                <Link
-                  href="/login"
-                  className="inline-flex items-center font-bold text-[var(--color-primary)] underline-offset-2 hover:underline"
-                >
-                  Masuk ke Portal Pemilik Usaha &rarr;
-                </Link>
-              )}
-            </div>
+            <p>{formError}</p>
+            {isNotAdminHint && (
+              <Link
+                href="/login"
+                className="mt-1 inline-flex items-center font-bold text-[#1f6e55] underline-offset-2 hover:underline"
+              >
+                Buka Login Pemilik Usaha &rarr;
+              </Link>
+            )}
           </div>
         )}
 
@@ -293,14 +194,17 @@ function AdminLoginFormContent() {
         )}
 
         <form onSubmit={handleAdminLogin} className="space-y-3.5">
-          <FormField label="Email Admin" htmlFor="admin-email" required>
+          <FormField label="Email" htmlFor="admin-email" required>
             <Input
               id="admin-email"
               type="email"
               autoComplete="email"
-              placeholder="admin@pcnusidoarjo.or.id"
+              placeholder="email@pcnusidoarjo.or.id"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (formError) setFormError(null);
+              }}
               required
             />
           </FormField>
@@ -323,15 +227,18 @@ function AdminLoginFormContent() {
                 suppressHydrationWarning
                 className="cursor-pointer text-[11px] font-semibold text-[var(--color-primary)] hover:underline disabled:opacity-50 sm:text-xs"
               >
-                {sendingReset ? "Mengirim tautan..." : "Lupa sandi?"}
+                {sendingReset ? "Mengirim..." : "Lupa sandi?"}
               </button>
             </div>
             <PasswordInput
               id="admin-password"
               autoComplete="current-password"
-              placeholder="Masukkan kata sandi Admin"
+              placeholder="Masukkan kata sandi"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (formError) setFormError(null);
+              }}
               required
             />
           </div>
@@ -342,7 +249,7 @@ function AdminLoginFormContent() {
             isLoading={submitting}
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Masuk Admin PCNU
+            Masuk
           </Button>
         </form>
       </div>

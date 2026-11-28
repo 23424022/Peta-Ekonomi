@@ -14,6 +14,7 @@ import {
   Tags,
   UserCog,
 } from "lucide-react";
+import { ChatNotificationButton } from "@/components/chat/ChatNotificationCenter";
 import {
   CollapsibleGlassSidebar,
   DashboardMobileTrigger,
@@ -55,6 +56,12 @@ export function DashboardShell({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [liveUnreadMessages, setLiveUnreadMessages] =
+    React.useState(unreadMessagesCount);
+
+  React.useEffect(() => {
+    setLiveUnreadMessages(unreadMessagesCount);
+  }, [unreadMessagesCount]);
 
   const handleCloseMobile = React.useCallback(() => {
     setMobileOpen(false);
@@ -79,7 +86,7 @@ export function DashboardShell({
       href: "/dashboard/pesan",
       label: "Pesan",
       icon: MessageSquare,
-      badge: unreadMessagesCount,
+      badge: liveUnreadMessages,
       exact: false,
     },
     { href: "/dashboard/profil", label: "Profil", icon: UserCog, exact: false },
@@ -104,7 +111,7 @@ export function DashboardShell({
     <div className="flex min-h-dvh w-full">
       <CollapsibleGlassSidebar
         role={role}
-        unreadMessagesCount={unreadMessagesCount}
+        unreadMessagesCount={liveUnreadMessages}
         pendingVerificationCount={pendingVerificationCount}
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -129,14 +136,22 @@ export function DashboardShell({
               </h1>
             </div>
 
-            <Link
-              href="/peta"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)]/90 px-2.5 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8] sm:h-9 sm:px-3.5 sm:text-xs"
-            >
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Lihat Peta Publik</span>
-              <span className="sm:hidden">Peta</span>
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              {role === "owner" && (
+                <ChatNotificationButton
+                  variant="dashboard"
+                  onUnreadCountChange={setLiveUnreadMessages}
+                />
+              )}
+              <Link
+                href="/peta"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)]/90 px-2.5 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8] sm:h-9 sm:px-3.5 sm:text-xs"
+              >
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Lihat Peta Publik</span>
+                <span className="sm:hidden">Peta</span>
+              </Link>
+            </div>
           </div>
         </header>
 

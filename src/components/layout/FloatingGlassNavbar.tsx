@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Workflow,
 } from "lucide-react";
+import { ChatNotificationButton } from "@/components/chat/ChatNotificationCenter";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database";
@@ -44,17 +45,22 @@ export function FloatingGlassNavbar({
           <div className="flex h-14 items-center justify-between gap-2 px-3.5">
             <BrandLogo href="/" />
             {user ? (
-              <Link
-                href={dashboardHref}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)] px-3 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8]"
-              >
-                {user.role === "ADMIN" ? (
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                {user.role !== "ADMIN" && (
+                  <ChatNotificationButton variant="navbar" />
                 )}
-                <span>{user.role === "ADMIN" ? "Admin" : "Dashboard"}</span>
-              </Link>
+                <Link
+                  href={dashboardHref}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)] px-3 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8]"
+                >
+                  {user.role === "ADMIN" ? (
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{user.role === "ADMIN" ? "Admin" : "Dashboard"}</span>
+                </Link>
+              </div>
             ) : (
               <Link
                 href="/login"
@@ -118,13 +124,16 @@ export function FloatingGlassNavbar({
             ) : (
               <>
                 {user ? (
-                  <Link
-                    href={dashboardHref}
-                    className="glass-btn-clear inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-[var(--color-primary)] transition-all hover:bg-white/80"
-                  >
-                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                    Dashboard Saya
-                  </Link>
+                  <>
+                    <ChatNotificationButton variant="navbar" />
+                    <Link
+                      href={dashboardHref}
+                      className="glass-btn-clear inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-[var(--color-primary)] transition-all hover:bg-white/80"
+                    >
+                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                      Dashboard Saya
+                    </Link>
+                  </>
                 ) : (
                   <Link
                     href="/login"

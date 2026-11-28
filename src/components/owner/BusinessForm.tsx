@@ -117,12 +117,14 @@ export function BusinessForm({
   const [addressStreet, setAddressStreet] = React.useState(
     initialData?.address_street ?? ""
   );
-  const [latitude, setLatitude] = React.useState<number | null>(
-    initialData ? Number(initialData.latitude) : -7.4478
-  );
-  const [longitude, setLongitude] = React.useState<number | null>(
-    initialData ? Number(initialData.longitude) : 112.7183
-  );
+  const [latitude, setLatitude] = React.useState<number | null>(() => {
+    const n = Number(initialData?.latitude);
+    return initialData && Number.isFinite(n) ? n : -7.4478;
+  });
+  const [longitude, setLongitude] = React.useState<number | null>(() => {
+    const n = Number(initialData?.longitude);
+    return initialData && Number.isFinite(n) ? n : 112.7183;
+  });
   const [whatsappNumber, setWhatsappNumber] = React.useState(
     initialData?.whatsapp_number ?? ""
   );
@@ -238,8 +240,12 @@ export function BusinessForm({
     setVillageId("");
     const found = districts.find((d) => d.id === nextDistrictId);
     if (found && mode === "create") {
-      setLatitude(Number(found.center_lat));
-      setLongitude(Number(found.center_lng));
+      const nextLat = Number(found.center_lat);
+      const nextLng = Number(found.center_lng);
+      if (Number.isFinite(nextLat) && Number.isFinite(nextLng)) {
+        setLatitude(nextLat);
+        setLongitude(nextLng);
+      }
     }
   }
 
@@ -527,7 +533,10 @@ export function BusinessForm({
       };
     }
 
-    if (mode === "edit" && initialData?.status === "REVISION") {
+    if (
+      mode === "edit" &&
+      (initialData?.status === "REVISION" || initialData?.status === "INACTIVE")
+    ) {
       payload.resubmit = true;
     }
 
@@ -594,6 +603,12 @@ export function BusinessForm({
             <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-[11px] font-medium text-[#144334] sm:text-xs">
               <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
               Mengubah nama, kategori, alamat, koordinat, WhatsApp, deskripsi, atau foto akan mengembalikan status ke Menunggu Verifikasi.
+            </p>
+          )}
+          {initialData.status === "INACTIVE" && (
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-[11px] font-medium text-[#144334] sm:text-xs">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
+              Usaha ini sedang nonaktif. Menyimpan perubahan di sini akan mengajukan aktivasi ulang, atau aktifkan langsung lewat Daftar Usaha Saya.
             </p>
           )}
         </div>
@@ -854,12 +869,14 @@ export function BusinessForm({
             <LocationPinPickerClient
               latitude={latitude}
               longitude={longitude}
-              focusCenter={
-                selectedDistrict
-                  ? [
-                      Number(selectedDistrict.center_lat),
-                      Number(selectedDistrict.center_lng),
-                    ]
+              focusLat={
+                selectedDistrict && Number.isFinite(Number(selectedDistrict.center_lat))
+                  ? Number(selectedDistrict.center_lat)
+                  : null
+              }
+              focusLng={
+                selectedDistrict && Number.isFinite(Number(selectedDistrict.center_lng))
+                  ? Number(selectedDistrict.center_lng)
                   : null
               }
               iconName={selectedCategory?.icon_name}
@@ -1299,6 +1316,8 @@ export function BusinessForm({
             ? "Kirim Pengajuan Usaha"
             : initialData?.status === "REVISION"
             ? "Simpan & Ajukan Ulang Verifikasi"
+            : initialData?.status === "INACTIVE"
+            ? "Simpan & Ajukan Aktivasi Ulang"
             : "Simpan Perubahan Usaha"}
         </Button>
       </div>

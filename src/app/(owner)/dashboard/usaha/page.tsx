@@ -8,6 +8,7 @@ import {
   MapPin,
   Pencil,
   PlusCircle,
+  Power,
   PowerOff,
   Store,
   Trash2,
@@ -56,7 +57,7 @@ export default function OwnerBusinessesPage() {
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [confirmAction, setConfirmAction] = React.useState<{
-    type: "deactivate" | "delete";
+    type: "deactivate" | "reactivate" | "delete";
     business: OwnerBusinessItem;
   } | null>(null);
   const [actionLoading, setActionLoading] = React.useState(false);
@@ -101,7 +102,9 @@ export default function OwnerBusinessesPage() {
           : await fetch(`/api/businesses/${business.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ deactivate: true }),
+              body: JSON.stringify(
+                type === "reactivate" ? { reactivate: true } : { deactivate: true }
+              ),
             });
 
       const json = await res.json();
@@ -114,17 +117,32 @@ export default function OwnerBusinessesPage() {
         return;
       }
 
-      showToast({
-        title:
-          type === "delete"
-            ? "Usaha berhasil dihapus"
-            : "Usaha berhasil dinonaktifkan",
-        description:
-          type === "delete"
-            ? `"${business.name}" telah dihapus permanen.`
-            : `"${business.name}" disembunyikan dari peta publik.`,
-        variant: "success",
-      });
+      if (type === "delete") {
+        showToast({
+          title: "Usaha berhasil dihapus",
+          description: `"${business.name}" telah dihapus permanen.`,
+          variant: "success",
+        });
+      } else if (type === "reactivate") {
+        const nextStatus = json?.data?.status;
+        showToast({
+          title:
+            nextStatus === "APPROVED"
+              ? "Usaha diaktifkan kembali"
+              : "Aktivasi ulang diajukan",
+          description:
+            nextStatus === "APPROVED"
+              ? `"${business.name}" kembali tayang di peta publik Sidoarjo.`
+              : `"${business.name}" menunggu persetujuan ulang Admin PCNU.`,
+          variant: "success",
+        });
+      } else {
+        showToast({
+          title: "Usaha berhasil dinonaktifkan",
+          description: `"${business.name}" disembunyikan dari peta publik.`,
+          variant: "success",
+        });
+      }
       setConfirmAction(null);
       await loadBusinesses();
     } catch {
@@ -242,9 +260,9 @@ export default function OwnerBusinessesPage() {
                       </div>
 
                       {biz.status === "REVISION" && biz.revision_note && (
-                        <div className="rounded-xl border border-orange-200 bg-orange-50/90 p-2.5 text-xs text-orange-900">
+                        <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-2.5 text-xs text-rose-900">
                           <p className="flex items-center gap-1.5 font-semibold">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
                             Catatan Perbaikan dari Admin:
                           </p>
                           <p className="mt-1">{biz.revision_note}</p>
@@ -298,6 +316,21 @@ export default function OwnerBusinessesPage() {
                               Nonaktifkan
                             </Button>
                           )}
+                          {biz.status === "INACTIVE" && (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              onClick={() =>
+                                setConfirmAction({
+                                  type: "reactivate",
+                                  business: biz,
+                                })
+                              }
+                            >
+                              <Power className="h-3.5 w-3.5" />
+                              Aktifkan Lagi
+                            </Button>
+                          )}
                           <Button
                             variant="danger"
                             size="sm"
@@ -327,15 +360,23 @@ export default function OwnerBusinessesPage() {
         title={
           confirmAction?.type === "delete"
             ? "Hapus Usaha Permanen?"
+            : confirmAction?.type === "reactivate"
+            ? "Aktifkan Kembali Penayangan Usaha?"
             : "Nonaktifkan Penayangan Usaha?"
         }
         description={
           confirmAction?.type === "delete"
             ? `Usaha "${confirmAction?.business.name}" beserta seluruh foto dan dokumen privatnya akan dihapus permanen.`
+            : confirmAction?.type === "reactivate"
+            ? `Usaha "${confirmAction?.business.name}" akan diaktifkan kembali agar dapat tampil di peta publik Sidoarjo.`
             : `Usaha "${confirmAction?.business.name}" akan disembunyikan sementara dari peta publik Sidoarjo.`
         }
         confirmLabel={
-          confirmAction?.type === "delete" ? "Ya, Hapus Usaha" : "Ya, Nonaktifkan"
+          confirmAction?.type === "delete"
+            ? "Ya, Hapus Usaha"
+            : confirmAction?.type === "reactivate"
+            ? "Ya, Aktifkan Lagi"
+            : "Ya, Nonaktifkan"
         }
         tone={confirmAction?.type === "delete" ? "danger" : "primary"}
         isLoading={actionLoading}

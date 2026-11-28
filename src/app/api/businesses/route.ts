@@ -4,6 +4,7 @@ import {
   jsonSuccess,
   requireAuth,
 } from "@/lib/auth/guards";
+import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import {
   dispatchUserNotification,
   notifyAdminsNewSubmission,
@@ -206,6 +207,8 @@ export async function POST(request: Request) {
       ownerName: profile.full_name,
     }),
   ]);
+
+  revalidatePublicBusinessData(createdBusiness.id);
 
   return jsonSuccess(createdBusiness, undefined, 201);
 }

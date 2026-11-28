@@ -5,6 +5,7 @@ import {
   jsonSuccess,
   requireAuth,
 } from "@/lib/auth/guards";
+import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { notifyAdminsNewSubmission } from "@/lib/notifications/dispatch";
 import {
   PRIVATE_DOCS_BUCKET,
@@ -118,7 +119,7 @@ export async function PATCH(
 
   const { data: existing, error: fetchError } = await supabase
     .from("businesses")
-    .select("id, owner_id, name, status")
+    .select("id, owner_id, name, status, verified_at")
     .eq("id", id)
     .single();
 
@@ -162,24 +163,47 @@ export async function PATCH(
     }
   }
 
+  let useAdminDirectReactivate = false;
+
   if (profile.role !== "ADMIN") {
     if (input.deactivate) {
       updateFields.status = "INACTIVE";
+    } else if (input.reactivate && existing.status === "INACTIVE") {
+      if (
+        Boolean(existing.verified_at) &&
+        Object.keys(updateFields).length === 0 &&
+        isSupabaseServiceRoleConfigured()
+      ) {
+        updateFields.status = "APPROVED";
+        useAdminDirectReactivate = true;
+      } else {
+        updateFields.status = "PENDING";
+      }
     } else if (
       input.resubmit &&
       (existing.status === "REVISION" || existing.status === "INACTIVE")
     ) {
       updateFields.status = "PENDING";
     }
+  } else {
+    if (input.deactivate) {
+      updateFields.status = "INACTIVE";
+    } else if (input.reactivate && existing.status === "INACTIVE") {
+      updateFields.status = "APPROVED";
+      updateFields.verified_at = new Date().toISOString();
+    }
   }
 
   let updatedRow = existing;
   if (Object.keys(updateFields).length > 0) {
-    const { data, error: updateError } = await supabase
+    const writeClient = useAdminDirectReactivate
+      ? createSupabaseAdminClient()
+      : supabase;
+    const { data, error: updateError } = await writeClient
       .from("businesses")
       .update(updateFields)
       .eq("id", id)
-      .select("id, owner_id, name, status")
+      .select("id, owner_id, name, status, verified_at")
       .single();
 
     if (updateError || !data) {
@@ -190,6 +214,16 @@ export async function PATCH(
       );
     }
     updatedRow = data;
+
+    if (useAdminDirectReactivate) {
+      await writeClient.from("verification_logs").insert({
+        business_id: id,
+        actor_id: user.id,
+        old_status: existing.status,
+        new_status: "APPROVED",
+        note: "Usaha diaktifkan kembali oleh pemilik.",
+      });
+    }
   }
 
   // Perbarui galeri foto jika dikirim (sisipkan dulu baru hapus yang lama agar minimal 1 foto terjaga)
@@ -244,7 +278,7 @@ export async function PATCH(
     .single();
 
   if (
-    existing.status === "APPROVED" &&
+    (existing.status === "APPROVED" || existing.status === "INACTIVE") &&
     finalRow?.status === "PENDING" &&
     profile.role !== "ADMIN"
   ) {
@@ -255,6 +289,8 @@ export async function PATCH(
       isReverification: true,
     });
   }
+
+  revalidatePublicBusinessData(id);
 
   return jsonSuccess(finalRow ?? updatedRow);
 }
@@ -341,6 +377,8 @@ export async function DELETE(
       // Abaikan jika logging gagal
     }
   }
+
+  revalidatePublicBusinessData(id);
 
   return jsonSuccess({ deleted: true, id });
 }

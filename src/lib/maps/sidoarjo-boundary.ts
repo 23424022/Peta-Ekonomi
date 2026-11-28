@@ -119,10 +119,10 @@ export function getSidoarjoSvgPath(
   return `${commands.join(" ")} Z`;
 }
 
-/** Batas pandang & geser peta agar terkunci rapat di Kabupaten Sidoarjo */
+/** Batas pandang & geser peta agar tetap berpusat di Kab. Sidoarjo namun nyaman digeser di layar kecil */
 export const SIDOARJO_MAP_BOUNDS: [[number, number], [number, number]] = [
-  [-7.60, 112.44],
-  [-7.31, 112.90],
+  [-7.66, 112.38],
+  [-7.26, 112.96],
 ];
 
 /** Cincin luar dunia untuk masker redup area di luar Kabupaten Sidoarjo pada Leaflet */

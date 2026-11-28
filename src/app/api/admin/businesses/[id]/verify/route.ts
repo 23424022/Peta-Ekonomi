@@ -5,6 +5,7 @@ import {
   jsonSuccess,
   requireAdmin,
 } from "@/lib/auth/guards";
+import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { dispatchUserNotification } from "@/lib/notifications/dispatch";
 import { buildVerificationStatusEmail } from "@/lib/notifications/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -148,6 +149,8 @@ export async function POST(
         : undefined,
     });
   }
+
+  revalidatePublicBusinessData(id);
 
   return jsonSuccess(updated);
 }

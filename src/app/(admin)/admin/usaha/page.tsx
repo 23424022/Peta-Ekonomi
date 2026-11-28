@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ExternalLink, MapPin, Search, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  MapPin,
+  Power,
+  PowerOff,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { BusinessStatusBadge, NuAffiliationBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -38,6 +45,7 @@ export default function AdminAllBusinessesPage() {
   const [deleteTarget, setDeleteTarget] =
     React.useState<AdminBusinessRow | null>(null);
   const [deleting, setDeleting] = React.useState(false);
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -81,6 +89,51 @@ export default function AdminAllBusinessesPage() {
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  async function handleToggleStatus(
+    biz: AdminBusinessRow,
+    decision: "APPROVED" | "INACTIVE"
+  ) {
+    setTogglingId(biz.id);
+    try {
+      const res = await fetch(`/api/admin/businesses/${biz.id}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          decision,
+          note:
+            decision === "APPROVED"
+              ? "Usaha diaktifkan kembali oleh Admin PCNU."
+              : "Usaha dinonaktifkan sementara oleh Admin PCNU.",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal mengubah status usaha",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        return;
+      }
+      showToast({
+        title:
+          decision === "APPROVED"
+            ? "Usaha diaktifkan kembali"
+            : "Usaha dinonaktifkan",
+        description:
+          decision === "APPROVED"
+            ? `"${biz.name}" kembali tayang di peta publik.`
+            : `"${biz.name}" disembunyikan dari peta publik.`,
+        variant: "success",
+      });
+      await loadData();
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
@@ -207,6 +260,28 @@ export default function AdminAllBusinessesPage() {
                         Kelola
                       </Button>
                     </Link>
+                    {biz.status === "APPROVED" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        isLoading={togglingId === biz.id}
+                        onClick={() => handleToggleStatus(biz, "INACTIVE")}
+                      >
+                        <PowerOff className="h-3.5 w-3.5" />
+                        Nonaktifkan
+                      </Button>
+                    )}
+                    {biz.status === "INACTIVE" && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        isLoading={togglingId === biz.id}
+                        onClick={() => handleToggleStatus(biz, "APPROVED")}
+                      >
+                        <Power className="h-3.5 w-3.5" />
+                        Aktifkan
+                      </Button>
+                    )}
                     <Button
                       variant="danger"
                       size="sm"

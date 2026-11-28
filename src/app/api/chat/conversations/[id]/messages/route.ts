@@ -55,7 +55,7 @@ export async function GET(
     );
   }
 
-  // Tandai pesan lawan bicara yang belum dibaca sebagai sudah dibaca
+  // Tandai pesan lawan bicara & notifikasi chat terkait sebagai sudah dibaca
   const nowIso = new Date().toISOString();
   await db
     .from("messages")
@@ -63,6 +63,18 @@ export async function GET(
     .eq("conversation_id", id)
     .neq("sender_id", userId)
     .eq("is_read", false);
+
+  try {
+    await db
+      .from("notifications")
+      .update({ is_read: true, read_at: nowIso })
+      .eq("user_id", userId)
+      .eq("type", "CHAT_MESSAGE")
+      .eq("is_read", false)
+      .contains("metadata", { conversation_id: id });
+  } catch {
+    // Abaikan jika metadata query tidak didukung atau gagal ringan
+  }
 
   const { data: messages, error: msgErr } = await db
     .from("messages")

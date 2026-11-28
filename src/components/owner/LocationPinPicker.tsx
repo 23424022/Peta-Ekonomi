@@ -23,6 +23,8 @@ export interface LocationPinPickerProps {
   latitude: number | null;
   longitude: number | null;
   focusCenter?: [number, number] | null;
+  focusLat?: number | null;
+  focusLng?: number | null;
   iconName?: string | null;
   markerColor?: string | null;
   onChange: (lat: number, lng: number) => void;
@@ -32,12 +34,27 @@ export interface LocationPinPickerProps {
 function MapInteraction({
   latitude,
   longitude,
-  focusCenter,
+  resolvedFocusLat,
+  resolvedFocusLng,
   iconName,
   markerColor,
   onChange,
   onOutOfBounds,
-}: LocationPinPickerProps) {
+}: {
+  latitude: number | null;
+  longitude: number | null;
+  resolvedFocusLat: number | null;
+  resolvedFocusLng: number | null;
+  iconName?: string | null;
+  markerColor?: string | null;
+  onChange: (lat: number, lng: number) => void;
+  onOutOfBounds?: () => void;
+}) {
+  const lastInternalPinRef = React.useRef<{ lat: number; lng: number } | null>(
+    null
+  );
+  const lastAppliedViewRef = React.useRef<string>("");
+
   const pinIcon = React.useMemo(
     () =>
       createLucideMapPinIcon({
@@ -56,15 +73,19 @@ function MapInteraction({
         onOutOfBounds?.();
         return;
       }
+      lastInternalPinRef.current = { lat, lng };
       onChange(lat, lng);
     },
   });
 
   React.useEffect(() => {
-    map.invalidateSize();
+    map.invalidateSize({ animate: false });
+    const rafId = window.requestAnimationFrame(() => {
+      map.invalidateSize({ animate: false });
+    });
     const timer = window.setTimeout(() => {
-      map.invalidateSize();
-    }, 180);
+      map.invalidateSize({ animate: false });
+    }, 250);
 
     const container = map.getContainer();
     let observer: ResizeObserver | null = null;
@@ -76,6 +97,7 @@ function MapInteraction({
     }
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(timer);
       observer?.disconnect();
     };
@@ -88,20 +110,39 @@ function MapInteraction({
       Number.isFinite(latitude) &&
       Number.isFinite(longitude)
     ) {
-      map.setView([latitude, longitude], Math.max(map.getZoom(), 15), {
-        animate: true,
-      });
+      const pinKey = `pin:${latitude},${longitude}`;
+      if (
+        lastInternalPinRef.current &&
+        Math.abs(lastInternalPinRef.current.lat - latitude) < 1e-6 &&
+        Math.abs(lastInternalPinRef.current.lng - longitude) < 1e-6
+      ) {
+        lastInternalPinRef.current = null;
+        lastAppliedViewRef.current = pinKey;
+        return;
+      }
+
+      if (lastAppliedViewRef.current !== pinKey) {
+        lastAppliedViewRef.current = pinKey;
+        map.setView([latitude, longitude], Math.max(map.getZoom(), 15), {
+          animate: true,
+        });
+      }
       return;
     }
 
     if (
-      focusCenter &&
-      Number.isFinite(focusCenter[0]) &&
-      Number.isFinite(focusCenter[1])
+      resolvedFocusLat !== null &&
+      resolvedFocusLng !== null &&
+      Number.isFinite(resolvedFocusLat) &&
+      Number.isFinite(resolvedFocusLng)
     ) {
-      map.setView(focusCenter, 13, { animate: true });
+      const focusKey = `focus:${resolvedFocusLat},${resolvedFocusLng}`;
+      if (lastAppliedViewRef.current !== focusKey) {
+        lastAppliedViewRef.current = focusKey;
+        map.setView([resolvedFocusLat, resolvedFocusLng], 13, { animate: true });
+      }
     }
-  }, [latitude, longitude, focusCenter, map]);
+  }, [latitude, longitude, resolvedFocusLat, resolvedFocusLng, map]);
 
   if (
     latitude === null ||
@@ -128,6 +169,7 @@ function MapInteraction({
             onOutOfBounds?.();
             return;
           }
+          lastInternalPinRef.current = { lat, lng };
           onChange(lat, lng);
         },
       }}
@@ -139,34 +181,65 @@ export function LocationPinPicker({
   latitude,
   longitude,
   focusCenter = null,
+  focusLat = null,
+  focusLng = null,
   iconName,
   markerColor,
   onChange,
   onOutOfBounds,
 }: LocationPinPickerProps) {
-  const center: [number, number] =
-    latitude !== null &&
-    longitude !== null &&
-    Number.isFinite(latitude) &&
-    Number.isFinite(longitude)
-      ? [latitude, longitude]
-      : focusCenter &&
-        Number.isFinite(focusCenter[0]) &&
-        Number.isFinite(focusCenter[1])
-      ? focusCenter
-      : SIDOARJO_CENTER;
+  const resolvedFocusLat =
+    typeof focusLat === "number" && Number.isFinite(focusLat)
+      ? focusLat
+      : focusCenter && Number.isFinite(focusCenter[0])
+      ? focusCenter[0]
+      : null;
+
+  const resolvedFocusLng =
+    typeof focusLng === "number" && Number.isFinite(focusLng)
+      ? focusLng
+      : focusCenter && Number.isFinite(focusCenter[1])
+      ? focusCenter[1]
+      : null;
+
+  const initialCenter = React.useMemo<[number, number]>(() => {
+    if (
+      latitude !== null &&
+      longitude !== null &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude)
+    ) {
+      return [latitude, longitude];
+    }
+    if (resolvedFocusLat !== null && resolvedFocusLng !== null) {
+      return [resolvedFocusLat, resolvedFocusLng];
+    }
+    return SIDOARJO_CENTER;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const initialZoom = React.useMemo(
+    () =>
+      latitude !== null && longitude !== null
+        ? 15
+        : resolvedFocusLat !== null
+        ? 13
+        : 12,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   return (
-    <div className="isolate relative h-64 w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-72">
+    <div className="isolate relative h-[280px] w-full overflow-hidden rounded-2xl border border-slate-200/80 sm:h-[320px]">
       <MapContainer
-        center={center}
-        zoom={latitude !== null ? 15 : focusCenter ? 13 : 12}
+        center={initialCenter}
+        zoom={initialZoom}
         minZoom={11}
         maxZoom={18}
         maxBounds={SIDOARJO_MAP_BOUNDS}
-        maxBoundsViscosity={1.0}
-        style={{ height: "100%", width: "100%" }}
-        className="h-full w-full z-0"
+        maxBoundsViscosity={0.85}
+        style={{ height: "100%", width: "100%", minHeight: "280px" }}
+        className="z-0 h-full w-full"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -195,7 +268,8 @@ export function LocationPinPicker({
         <MapInteraction
           latitude={latitude}
           longitude={longitude}
-          focusCenter={focusCenter}
+          resolvedFocusLat={resolvedFocusLat}
+          resolvedFocusLng={resolvedFocusLng}
           iconName={iconName}
           markerColor={markerColor}
           onChange={onChange}

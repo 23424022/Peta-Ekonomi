@@ -1,10 +1,13 @@
-import { jsonError, jsonSuccess } from "@/lib/auth/guards";
+import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   isSupabaseConfigured,
   isSupabaseServiceRoleConfigured,
 } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -119,5 +122,16 @@ export async function GET(request: Request) {
     };
   });
 
-  return jsonSuccess(items, { total: items.length, limit });
+  return NextResponse.json(
+    {
+      success: true,
+      data: items,
+      meta: { total: items.length, limit },
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      },
+    }
+  );
 }

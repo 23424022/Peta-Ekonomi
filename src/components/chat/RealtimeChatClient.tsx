@@ -13,6 +13,7 @@ import {
   Send,
   Store,
 } from "lucide-react";
+import { emitChatUnreadRefresh } from "@/components/chat/ChatNotificationCenter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -167,6 +168,7 @@ export function RealtimeChatClient() {
         setConversations((prev) =>
           prev.map((c) => (c.id === convId ? { ...c, unread_count: 0 } : c))
         );
+        emitChatUnreadRefresh();
       } catch {
         showToast({ title: "Gangguan koneksi saat membuka pesan", variant: "error" });
       } finally {

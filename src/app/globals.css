@@ -268,6 +268,11 @@
   background: #e8f1ec;
 }
 
+.leaflet-container img {
+  max-width: none !important;
+  max-height: none !important;
+}
+
 .leaflet-popup-content-wrapper {
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(20px) saturate(190%);

@@ -154,6 +154,7 @@ export const updateBusinessSchema = baseBusinessSchema
       .optional(),
     resubmit: z.boolean().optional(),
     deactivate: z.boolean().optional(),
+    reactivate: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (

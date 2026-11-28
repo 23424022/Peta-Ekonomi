@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, LogIn, LogOut, MailCheck, ShieldCheck } from "lucide-react";
+import { CheckCircle2, LogIn, MailCheck } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "@/components/ui/google-icon";
@@ -46,47 +46,6 @@ function LoginFormContent() {
   const [sendingReset, setSendingReset] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [googleLoading, setGoogleLoading] = React.useState(false);
-  const [activeAdminEmail, setActiveAdminEmail] = React.useState<string | null>(
-    null
-  );
-  const [signingOutAdmin, setSigningOutAdmin] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    let mounted = true;
-    const supabase = createSupabaseBrowserClient();
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!mounted || !data.user) return;
-      try {
-        const profRes = await fetch("/api/profile");
-        if (profRes.ok) {
-          const profJson = await profRes.json();
-          if (mounted && profJson?.success && profJson.data?.role === "ADMIN") {
-            setActiveAdminEmail(data.user.email ?? profJson.data.email ?? "Admin PCNU");
-          }
-        }
-      } catch {
-        // abaikan jika gagal memeriksa sesi admin
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const handleSignOutAdmin = async () => {
-    setSigningOutAdmin(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      setActiveAdminEmail(null);
-      setFormSuccess("Sesi Admin telah keluar. Silakan masuk sebagai Pemilik Usaha.");
-    } catch {
-      setFormError("Gagal keluar dari sesi Admin.");
-    } finally {
-      setSigningOutAdmin(false);
-    }
-  };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,9 +73,9 @@ function LoginFormContent() {
     setSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      if (activeAdminEmail) {
+      const { data: currentSession } = await supabase.auth.getSession();
+      if (currentSession.session) {
         await supabase.auth.signOut();
-        setActiveAdminEmail(null);
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -128,11 +87,6 @@ function LoginFormContent() {
         const parsedErr = parseSupabaseAuthError(error);
         setEmailUnconfirmed(parsedErr.isEmailUnconfirmed);
         setFormError(parsedErr.message);
-        showToast({
-          title: "Gagal masuk",
-          description: parsedErr.message,
-          variant: "error",
-        });
         return;
       }
 
@@ -175,11 +129,6 @@ function LoginFormContent() {
           "Akun ini terdaftar sebagai Admin PCNU/LPNU dan tidak bisa masuk di halaman Pemilik Usaha. Silakan masuk melalui Portal Khusus Admin PCNU.";
         setIsAdminRedirectHint(true);
         setFormError(adminErr);
-        showToast({
-          title: "Gunakan Portal Admin PCNU",
-          description: adminErr,
-          variant: "error",
-        });
         return;
       }
 
@@ -352,36 +301,6 @@ function LoginFormContent() {
       subtitle="Kelola profil usaha atau hubungi pelaku usaha warga NU Sidoarjo."
     >
       <div className="space-y-4">
-        {activeAdminEmail && (
-          <div className="space-y-2 rounded-xl border border-emerald-200/90 bg-[#edf5f1] px-3.5 py-2.5 text-xs text-[#134435]">
-            <div className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1f6e55]" />
-              <p>
-                Saat ini Anda aktif masuk sebagai Admin PCNU (
-                <strong className="font-semibold">{activeAdminEmail}</strong>). Mengirim
-                formulir di bawah akan mengganti sesi ke akun Pemilik Usaha.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 pl-6">
-              <Link
-                href="/admin"
-                className="font-semibold text-[#1f6e55] hover:underline"
-              >
-                Kembali ke Portal Admin &rarr;
-              </Link>
-              <button
-                type="button"
-                disabled={signingOutAdmin}
-                onClick={handleSignOutAdmin}
-                className="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-700 hover:underline disabled:opacity-50"
-              >
-                <LogOut className="h-3 w-3" aria-hidden="true" />
-                {signingOutAdmin ? "Keluar..." : "Keluar dari Sesi Admin"}
-              </button>
-            </div>
-          </div>
-        )}
-
         {formError && (
           <div
             role="alert"

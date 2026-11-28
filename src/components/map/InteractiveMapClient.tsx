@@ -249,11 +249,16 @@ export function InteractiveMapClient({
 
     fetch(`/api/businesses/public?${params.toString()}`, {
       signal: controller.signal,
+      cache: "no-store",
     })
       .then((res) => res.json())
       .then((json) => {
         if (json?.success && Array.isArray(json.data)) {
-          setBusinesses(json.data);
+          const nextItems = json.data as PublicBusinessMapItem[];
+          setBusinesses(nextItems);
+          setSelectedBusinessId((prev) =>
+            prev && !nextItems.some((b) => b.id === prev) ? null : prev
+          );
         }
       })
       .catch(() => {

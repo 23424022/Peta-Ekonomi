@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -48,6 +48,21 @@ export interface PublicHomepageData {
   categories: HomepageCategoryItem[];
   recommendedBusinesses: PublicBusinessMapItem[];
   heroMapBusinesses: PublicBusinessMapItem[];
+}
+
+export const PUBLIC_BUSINESSES_CACHE_TAG = "public-businesses";
+
+export function revalidatePublicBusinessData(businessId?: string) {
+  try {
+    revalidateTag(PUBLIC_BUSINESSES_CACHE_TAG);
+    revalidatePath("/");
+    revalidatePath("/peta");
+    if (businessId) {
+      revalidatePath(`/usaha/${businessId}`);
+    }
+  } catch {
+    // Abaikan jika dipanggil di luar konteks request Next.js
+  }
 }
 
 function createSupabasePublicReadClient() {
@@ -156,6 +171,7 @@ const getCachedHomepageData = unstable_cache(
       const supabase = createSupabasePublicReadClient();
 
       const [
+        totalAnyStatusRes,
         bizCountRes,
         distCountRes,
         vilCountRes,
@@ -165,6 +181,7 @@ const getCachedHomepageData = unstable_cache(
         approvedCategoryIdsRes,
         recommendedRes,
       ] = await Promise.all([
+        supabase.from("businesses").select("id", { count: "exact", head: true }),
         supabase
           .from("businesses")
           .select("id", { count: "exact", head: true })
@@ -248,7 +265,12 @@ const getCachedHomepageData = unstable_cache(
         };
       });
 
-      if ((bizCountRes.count ?? 0) === 0 || recommendedBusinesses.length === 0) {
+      const hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
+
+      if (
+        !hasAnyDatabaseRecords &&
+        ((bizCountRes.count ?? 0) === 0 || recommendedBusinesses.length === 0)
+      ) {
         const baseCategories =
           categoriesRes.data && categoriesRes.data.length > 0
             ? categoriesRes.data
@@ -298,7 +320,7 @@ const getCachedHomepageData = unstable_cache(
     }
   },
   ["public-homepage-data"],
-  { revalidate: 60 }
+  { revalidate: 30, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
 );
 
 export async function getPublicHomepageData(): Promise<PublicHomepageData> {
@@ -321,20 +343,22 @@ const getCachedMapBootstrapData = unstable_cache(
     try {
       const supabase = createSupabasePublicReadClient();
 
-      const [districtsRes, categoriesRes, businessesRes] = await Promise.all([
-        supabase
-          .from("districts")
-          .select("id, code, name, center_lat, center_lng")
-          .order("code", { ascending: true }),
-        supabase
-          .from("categories")
-          .select("id, name, slug, icon_name, marker_color, sort_order, is_active")
-          .eq("is_active", true)
-          .order("sort_order", { ascending: true }),
-        supabase
-          .from("businesses")
-          .select(
-            `
+      const [totalAnyStatusRes, districtsRes, categoriesRes, businessesRes] =
+        await Promise.all([
+          supabase.from("businesses").select("id", { count: "exact", head: true }),
+          supabase
+            .from("districts")
+            .select("id, code, name, center_lat, center_lng")
+            .order("code", { ascending: true }),
+          supabase
+            .from("categories")
+            .select("id, name, slug, icon_name, marker_color, sort_order, is_active")
+            .eq("is_active", true)
+            .order("sort_order", { ascending: true }),
+          supabase
+            .from("businesses")
+            .select(
+              `
             id,
             name,
             latitude,
@@ -346,11 +370,11 @@ const getCachedMapBootstrapData = unstable_cache(
             village:villages!inner(id, name, type),
             photos:business_photos(public_url, sort_order)
             `
-          )
-          .eq("status", "APPROVED")
-          .order("verified_at", { ascending: false, nullsFirst: false })
-          .limit(200),
-      ]);
+            )
+            .eq("status", "APPROVED")
+            .order("verified_at", { ascending: false, nullsFirst: false })
+            .limit(200),
+        ]);
 
       const initialBusinesses: PublicBusinessMapItem[] = (
         businessesRes.data ?? []
@@ -376,7 +400,9 @@ const getCachedMapBootstrapData = unstable_cache(
         };
       });
 
-      if (initialBusinesses.length === 0) {
+      const hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
+
+      if (!hasAnyDatabaseRecords && initialBusinesses.length === 0) {
         return {
           districts: PROTOTYPE_DISTRICTS,
           categories: PROTOTYPE_CATEGORIES,
@@ -405,7 +431,7 @@ const getCachedMapBootstrapData = unstable_cache(
     }
   },
   ["public-map-bootstrap-data"],
-  { revalidate: 60 }
+  { revalidate: 30, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
 );
 
 export async function getPublicMapBootstrapData(): Promise<PublicMapBootstrapData> {
@@ -486,7 +512,7 @@ const getCachedBusinessDetailByUuid = unstable_cache(
     }
   },
   ["public-business-detail"],
-  { revalidate: 60 }
+  { revalidate: 30, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
 );
 
 export async function getPublicBusinessDetail(
