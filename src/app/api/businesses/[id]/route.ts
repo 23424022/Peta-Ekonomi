@@ -226,19 +226,44 @@ export async function PATCH(
     }
   }
 
-  // Perbarui galeri foto jika dikirim (sisipkan dulu baru hapus yang lama agar minimal 1 foto terjaga)
+  // Sinkronisasi galeri foto secara diff-based agar tidak melanggar unique (business_id, storage_path)
   if (input.photos && input.photos.length > 0) {
-    const { data: currentPhotos } = await supabase
+    const { data: currentPhotos, error: fetchPhotosErr } = await supabase
       .from("business_photos")
-      .select("id, storage_path")
+      .select("id, storage_path, sort_order")
       .eq("business_id", id);
 
-    const oldIds = (currentPhotos ?? []).map((p) => p.id);
+    if (fetchPhotosErr) {
+      return jsonError(
+        "INTERNAL_ERROR",
+        "Gagal memeriksa daftar foto usaha saat ini.",
+        500
+      );
+    }
 
-    const { error: insertPhotoErr } = await supabase
-      .from("business_photos")
-      .insert(
-        input.photos.map((p) => ({
+    const existingList = currentPhotos ?? [];
+    const incomingByPath = new Map(
+      input.photos.map((p) => [p.storage_path, p])
+    );
+    const existingByPath = new Map(
+      existingList.map((p) => [p.storage_path, p])
+    );
+
+    const toAdd = input.photos.filter(
+      (p) => !existingByPath.has(p.storage_path)
+    );
+    const toRemove = existingList.filter(
+      (p) => !incomingByPath.has(p.storage_path)
+    );
+    const toReorder = existingList.filter((p) => {
+      const next = incomingByPath.get(p.storage_path);
+      return Boolean(next && next.sort_order !== p.sort_order);
+    });
+
+    const insertPhotos = async (rows: typeof toAdd) => {
+      if (rows.length === 0) return null;
+      const { error } = await supabase.from("business_photos").insert(
+        rows.map((p) => ({
           business_id: id,
           storage_path: p.storage_path,
           public_url: p.public_url,
@@ -247,17 +272,101 @@ export async function PATCH(
           mime_type: p.mime_type,
         }))
       );
+      return error;
+    };
 
-    if (insertPhotoErr) {
-      return jsonError(
-        "VALIDATION_ERROR",
-        insertPhotoErr.message ?? "Gagal memperbarui foto usaha.",
-        400
-      );
+    const deletePhotoIds = async (ids: string[]) => {
+      if (ids.length === 0) return null;
+      const { error } = await supabase
+        .from("business_photos")
+        .delete()
+        .in("id", ids);
+      return error;
+    };
+
+    if (toAdd.length > 0 || toRemove.length > 0) {
+      const keptCount = existingList.length - toRemove.length;
+
+      if (keptCount >= 1) {
+        const delErr = await deletePhotoIds(toRemove.map((p) => p.id));
+        if (delErr) {
+          return jsonError(
+            "VALIDATION_ERROR",
+            delErr.message ?? "Gagal menghapus foto lama.",
+            400
+          );
+        }
+        const addErr = await insertPhotos(toAdd);
+        if (addErr) {
+          return jsonError(
+            "VALIDATION_ERROR",
+            addErr.message ?? "Gagal menyimpan foto baru.",
+            400
+          );
+        }
+      } else {
+        // Seluruh foto lama diganti baru: sisakan 1 dulu agar tidak melanggar trigger minimal 1 foto
+        if (toRemove.length > 1) {
+          const delPartialErr = await deletePhotoIds(
+            toRemove.slice(1).map((p) => p.id)
+          );
+          if (delPartialErr) {
+            return jsonError(
+              "VALIDATION_ERROR",
+              delPartialErr.message ?? "Gagal menghapus foto lama.",
+              400
+            );
+          }
+        }
+
+        if (toAdd.length > 0) {
+          const addFirstErr = await insertPhotos([toAdd[0]]);
+          if (addFirstErr) {
+            return jsonError(
+              "VALIDATION_ERROR",
+              addFirstErr.message ?? "Gagal menyimpan foto baru.",
+              400
+            );
+          }
+        }
+
+        if (toRemove.length > 0) {
+          const delLastErr = await deletePhotoIds([toRemove[0].id]);
+          if (delLastErr) {
+            return jsonError(
+              "VALIDATION_ERROR",
+              delLastErr.message ?? "Gagal menghapus foto lama terakhir.",
+              400
+            );
+          }
+        }
+
+        if (toAdd.length > 1) {
+          const addRestErr = await insertPhotos(toAdd.slice(1));
+          if (addRestErr) {
+            return jsonError(
+              "VALIDATION_ERROR",
+              addRestErr.message ?? "Gagal menyimpan sisa foto baru.",
+              400
+            );
+          }
+        }
+      }
     }
 
-    if (oldIds.length > 0) {
-      await supabase.from("business_photos").delete().in("id", oldIds);
+    for (const existingPhoto of toReorder) {
+      const nextSort = incomingByPath.get(existingPhoto.storage_path)!.sort_order;
+      const { error: reorderErr } = await supabase
+        .from("business_photos")
+        .update({ sort_order: nextSort })
+        .eq("id", existingPhoto.id);
+      if (reorderErr) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          reorderErr.message ?? "Gagal memperbarui urutan foto.",
+          400
+        );
+      }
     }
   }
 

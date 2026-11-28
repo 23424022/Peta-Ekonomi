@@ -46,7 +46,7 @@ export function AuthSplitLayout({
       : "Portal Warga & Pemilik Usaha NU";
 
   return (
-    <div className="flex min-h-dvh w-full items-start justify-center px-3.5 py-5 pt-safe pb-safe sm:items-center sm:px-6 sm:py-8">
+    <div className="flex min-h-dvh w-full items-center justify-center px-3.5 py-8 pt-safe pb-safe sm:px-6 sm:py-10">
       <div className="glass-surface w-full max-w-4xl overflow-hidden rounded-2xl sm:rounded-3xl lg:grid lg:grid-cols-12">
         {/* Panel Kiri Desktop: Showcase Zamrud Tenang */}
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#134435] via-[#1f6e55] to-[#27785d] p-8 text-white lg:col-span-5 lg:flex">

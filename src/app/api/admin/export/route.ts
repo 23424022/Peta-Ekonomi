@@ -136,8 +136,8 @@ export async function GET(request: Request) {
       village ? `${villagePrefix}${village.name}` : "-",
       district?.name ?? "-",
       item.regency,
-      Number(item.latitude),
-      Number(item.longitude),
+      Number(Number(item.latitude).toFixed(6)),
+      Number(Number(item.longitude).toFixed(6)),
       item.price_range ?? "-",
       item.operational_hours ?? "-",
       eventsText || "-",
@@ -165,7 +165,44 @@ export async function GET(request: Request) {
   const stamp = new Date().toISOString().slice(0, 10);
 
   if (format === "xlsx") {
-    const buffer = buildSimpleXlsx("Usaha NU Sidoarjo", EXPORT_HEADERS, rows);
+    const statusFilterLabel =
+      status && VALID_STATUSES.has(status)
+        ? BUSINESS_STATUS_LABELS[status as BusinessStatus] ?? status
+        : "Semua Status";
+    const buffer = buildSimpleXlsx("Peta Perekonomian NU", EXPORT_HEADERS, rows, {
+      title: "LAPORAN DATA USAHA — PETA PEREKONOMIAN NU SIDOARJO",
+      subtitle: `Diekspor: ${formatIndonesianDate(new Date().toISOString())} • Total Data: ${rows.length} usaha • Filter Status: ${statusFilterLabel} • Dokumen NIB privat dikecualikan`,
+      centerColumns: [0, 4, 5, 16, 17],
+      rightColumns: [11, 12],
+      minColWidths: {
+        0: 6,
+        1: 24,
+        2: 18,
+        3: 20,
+        4: 17,
+        5: 16,
+        6: 16,
+        7: 30,
+        8: 18,
+        9: 15,
+        10: 19,
+        11: 14,
+        12: 14,
+        13: 22,
+        14: 26,
+        15: 20,
+        16: 16,
+        17: 16,
+      },
+      maxColWidths: {
+        0: 8,
+        1: 32,
+        7: 40,
+        11: 16,
+        12: 16,
+        14: 34,
+      },
+    });
     return new Response(new Uint8Array(buffer), {
       status: 200,
       headers: {

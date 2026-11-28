@@ -2,6 +2,15 @@ import { deflateRawSync } from "node:zlib";
 
 export type TabularCell = string | number | boolean | null | undefined;
 
+export interface XlsxExportOptions {
+  title?: string;
+  subtitle?: string;
+  centerColumns?: number[];
+  rightColumns?: number[];
+  minColWidths?: Record<number, number>;
+  maxColWidths?: Record<number, number>;
+}
+
 function stringifyCell(value: TabularCell): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "Ya" : "Tidak";
@@ -33,6 +42,7 @@ export function buildCsvWithBom(
 
 function escapeXml(text: string): string {
   return text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -139,36 +149,158 @@ function createZipArchive(entries: readonly ZipEntryInput[]): Buffer {
   return Buffer.concat([...localParts, centralDirectory, endRecord]);
 }
 
+function buildInlineStringCell(ref: string, value: string, styleIdx: number): string {
+  const escaped = escapeXml(value);
+  return `<c r="${ref}" t="inlineStr" s="${styleIdx}"><is><t xml:space="preserve">${escaped}</t></is></c>`;
+}
+
 /**
- * Membangun file Excel (.xlsx) OOXML standar tanpa ketergantungan npm tambahan.
+ * Membangun file Excel (.xlsx) OOXML rapi lengkap dengan kop laporan, auto-fit lebar kolom,
+ * border halus, zebra striping, wrap text, filter otomatis, dan header beku.
  */
 export function buildSimpleXlsx(
   sheetName: string,
   headers: readonly string[],
-  rows: readonly (readonly TabularCell[])[]
+  rows: readonly (readonly TabularCell[])[],
+  options?: XlsxExportOptions
 ): Buffer {
   const safeSheetName = escapeXml(
     (sheetName.trim() || "Data").replace(/[\\/?*[\]:]/g, "").slice(0, 31)
   );
 
-  const allRows: (readonly TabularCell[])[] = [headers, ...rows];
-  const xmlRows = allRows
-    .map((cells, rIdx) => {
-      const rowNumber = rIdx + 1;
-      const cellXml = cells
-        .map((val, cIdx) => {
-          const ref = `${toExcelColName(cIdx)}${rowNumber}`;
-          const styleAttr = rIdx === 0 ? ' s="1"' : "";
-          if (typeof val === "number" && Number.isFinite(val)) {
-            return `<c r="${ref}"${styleAttr}><v>${val}</v></c>`;
-          }
-          const text = escapeXml(stringifyCell(val));
-          return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${text}</t></is></c>`;
-        })
-        .join("");
-      return `<row r="${rowNumber}">${cellXml}</row>`;
-    })
+  const colCount = Math.max(headers.length, 1);
+  const lastColName = toExcelColName(colCount - 1);
+  const hasTitleBlock = Boolean(options?.title?.trim());
+  const centerSet = new Set(options?.centerColumns ?? []);
+  const rightSet = new Set(options?.rightColumns ?? []);
+
+  // Hitung lebar kolom otomatis yang proporsional
+  const colWidths: number[] = [];
+  for (let c = 0; c < headers.length; c++) {
+    const headerLen = headers[c].length + 5; // sisakan ruang panah AutoFilter
+    let maxDataLen = 0;
+    for (const row of rows) {
+      const text = stringifyCell(row[c]);
+      const longestLine = text
+        .split(/\r?\n/)
+        .reduce((acc, part) => Math.max(acc, part.length), 0);
+      if (longestLine > maxDataLen) {
+        maxDataLen = longestLine;
+      }
+    }
+    const minW = options?.minColWidths?.[c] ?? 10;
+    const maxW = options?.maxColWidths?.[c] ?? 38;
+    const computed = Math.max(headerLen, maxDataLen + 3, minW);
+    colWidths.push(Math.min(maxW, computed));
+  }
+
+  const colsXml =
+    colWidths.length > 0
+      ? `<cols>${colWidths
+          .map(
+            (w, idx) =>
+              `<col min="${idx + 1}" max="${idx + 1}" width="${w.toFixed(1)}" customWidth="1"/>`
+          )
+          .join("")}</cols>`
+      : "";
+
+  const rowXmlParts: string[] = [];
+  const mergeRefs: string[] = [];
+  let rowCursor = 1;
+
+  if (hasTitleBlock) {
+    const titleCells = Array.from({ length: colCount }, (_, c) => {
+      const ref = `${toExcelColName(c)}${rowCursor}`;
+      return c === 0
+        ? buildInlineStringCell(ref, options!.title!.trim(), 8)
+        : `<c r="${ref}" s="8"/>`;
+    }).join("");
+    rowXmlParts.push(
+      `<row r="${rowCursor}" ht="28" customHeight="1">${titleCells}</row>`
+    );
+    if (colCount > 1) {
+      mergeRefs.push(`A${rowCursor}:${lastColName}${rowCursor}`);
+    }
+    rowCursor++;
+
+    const subtitleText =
+      options?.subtitle?.trim() || "Laporan Peta Perekonomian NU Sidoarjo";
+    const subCells = Array.from({ length: colCount }, (_, c) => {
+      const ref = `${toExcelColName(c)}${rowCursor}`;
+      return c === 0
+        ? buildInlineStringCell(ref, subtitleText, 9)
+        : `<c r="${ref}" s="9"/>`;
+    }).join("");
+    rowXmlParts.push(
+      `<row r="${rowCursor}" ht="20" customHeight="1">${subCells}</row>`
+    );
+    if (colCount > 1) {
+      mergeRefs.push(`A${rowCursor}:${lastColName}${rowCursor}`);
+    }
+    rowCursor++;
+
+    // Baris pemisah tipis antara kop dan tabel
+    rowXmlParts.push(`<row r="${rowCursor}" ht="10" customHeight="1"/>`);
+    rowCursor++;
+  }
+
+  const headerRowNumber = rowCursor;
+  const headerCellsXml = headers
+    .map((label, cIdx) =>
+      buildInlineStringCell(`${toExcelColName(cIdx)}${headerRowNumber}`, label, 1)
+    )
     .join("");
+  rowXmlParts.push(
+    `<row r="${headerRowNumber}" ht="28" customHeight="1">${headerCellsXml}</row>`
+  );
+  rowCursor++;
+
+  rows.forEach((cells, rIdx) => {
+    const currentRowNum = rowCursor;
+    const isOdd = rIdx % 2 === 1;
+    let maxLines = 1;
+
+    const cellXml = headers
+      .map((_, cIdx) => {
+        const val = cells[cIdx];
+        const ref = `${toExcelColName(cIdx)}${currentRowNum}`;
+
+        let styleIdx = isOdd ? 3 : 2;
+        if (centerSet.has(cIdx)) {
+          styleIdx = isOdd ? 5 : 4;
+        } else if (rightSet.has(cIdx)) {
+          styleIdx = isOdd ? 7 : 6;
+        }
+
+        if (typeof val === "number" && Number.isFinite(val)) {
+          return `<c r="${ref}" s="${styleIdx}"><v>${val}</v></c>`;
+        }
+
+        const text = stringifyCell(val);
+        const colW = colWidths[cIdx] ?? 18;
+        const effectiveCharsPerLine = Math.max(8, Math.floor(colW - 3));
+        const wrappedLines = text
+          .split(/\r?\n/)
+          .reduce(
+            (sum, part) =>
+              sum + Math.max(1, Math.ceil(part.length / effectiveCharsPerLine)),
+            0
+          );
+        if (wrappedLines > maxLines) maxLines = wrappedLines;
+
+        return buildInlineStringCell(ref, text, styleIdx);
+      })
+      .join("");
+
+    const rowHeight = Math.max(22, Math.min(96, maxLines * 15 + 7));
+    rowXmlParts.push(
+      `<row r="${currentRowNum}" ht="${rowHeight}" customHeight="1">${cellXml}</row>`
+    );
+    rowCursor++;
+  });
+
+  const lastDataRowNumber =
+    rows.length > 0 ? headerRowNumber + rows.length : headerRowNumber;
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -199,35 +331,69 @@ export function buildSimpleXlsx(
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="2">
-    <font><sz val="11"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  <fonts count="4">
+    <font><sz val="10.5"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FF143E31"/><name val="Calibri"/></font>
+    <font><i/><sz val="9.5"/><color rgb="FF475569"/><name val="Calibri"/></font>
   </fonts>
-  <fills count="3">
+  <fills count="5">
     <fill><patternFill patternType="none"/></fill>
     <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FF1F6E55"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF143E31"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4F9F6"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEDF5F1"/><bgColor indexed="64"/></patternFill></fill>
   </fills>
-  <borders count="1">
+  <borders count="4">
     <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left style="thin"><color rgb="FFD5E2DC"/></left><right style="thin"><color rgb="FFD5E2DC"/></right><top style="thin"><color rgb="FFD5E2DC"/></top><bottom style="thin"><color rgb="FFD5E2DC"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF0E2D23"/></left><right style="thin"><color rgb="FF0E2D23"/></right><top style="thin"><color rgb="FF0E2D23"/></top><bottom style="thin"><color rgb="FF0E2D23"/></bottom><diagonal/></border>
+    <border><left/><right/><top/><bottom style="medium"><color rgb="FF1F6E55"/></bottom><diagonal/></border>
   </borders>
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="2">
+  <cellXfs count="10">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
   </cellXfs>
 </styleSheet>`;
 
+  const mergeCellsXml =
+    mergeRefs.length > 0
+      ? `<mergeCells count="${mergeRefs.length}">${mergeRefs
+          .map((ref) => `<mergeCell ref="${ref}"/>`)
+          .join("")}</mergeCells>`
+      : "";
+
+  const autoFilterXml =
+    headers.length > 0
+      ? `<autoFilter ref="A${headerRowNumber}:${lastColName}${lastDataRowNumber}"/>`
+      : "";
+
+  const freezeTopCell = `A${headerRowNumber + 1}`;
   const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
   <sheetViews>
     <sheetView workbookViewId="0">
-      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+      <pane ySplit="${headerRowNumber}" topLeftCell="${freezeTopCell}" activePane="bottomLeft" state="frozen"/>
     </sheetView>
   </sheetViews>
-  <sheetData>${xmlRows}</sheetData>
+  <sheetFormatPr defaultRowHeight="22"/>
+  ${colsXml}
+  <sheetData>${rowXmlParts.join("")}</sheetData>
+  ${mergeCellsXml}
+  ${autoFilterXml}
+  <pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
 
   return createZipArchive([

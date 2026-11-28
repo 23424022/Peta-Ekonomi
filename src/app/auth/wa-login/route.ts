@@ -29,17 +29,137 @@ function resolveOrigin(request: NextRequest, requestUrl: URL): string {
   return requestUrl.origin;
 }
 
-/** Masuk sekali klik dari tautan WhatsApp (magic link berbasis token_hash). */
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Halaman konfirmasi GET agar crawler link-preview WhatsApp tidak mengonsumsi
+ * token magic-link sekali pakai sebelum pengguna benar-benar menekan tombol masuk.
+ */
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = resolveOrigin(request, requestUrl);
-  const tokenHash = requestUrl.searchParams.get("token_hash");
+  const tokenHash = requestUrl.searchParams.get("token_hash")?.trim();
+
+  if (!isSupabaseConfigured()) {
+    return NextResponse.redirect(new URL("/login?error=konfigurasi", origin));
+  }
+
+  if (!tokenHash) {
+    return NextResponse.redirect(
+      new URL("/login?error=tautan_tidak_valid", origin)
+    );
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Masuk — Peta Perekonomian NU Sidoarjo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: #edf5f1;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1e293b;
+    }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border: 1px solid rgba(31, 110, 85, 0.14);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 16px 36px -14px rgba(14, 45, 35, 0.18);
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #143e31;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.3;
+      color: #143e31;
+    }
+    p {
+      margin: 0 0 22px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #475569;
+    }
+    button {
+      width: 100%;
+      height: 44px;
+      border: 0;
+      border-radius: 12px;
+      background: #1f6e55;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #143e31;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge" aria-hidden="true">NU</div>
+    <h1>Peta Perekonomian NU Sidoarjo</h1>
+    <p>Klik tombol di bawah untuk melanjutkan masuk ke Dashboard Pemilik Usaha Anda.</p>
+    <form method="POST" action="/auth/wa-login">
+      <input type="hidden" name="token_hash" value="${escapeHtml(tokenHash)}" />
+      <button type="submit">Masuk ke Dashboard</button>
+    </form>
+  </main>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+    },
+  });
+}
+
+/** Verifikasi token magic-link hanya lewat POST dari interaksi pengguna. */
+export async function POST(request: NextRequest) {
+  const requestUrl = new URL(request.url);
+  const origin = resolveOrigin(request, requestUrl);
 
   const redirectWithCookies = (
     targetPath: string,
     cookiesToApply: PendingCookie[]
   ) => {
-    const response = NextResponse.redirect(new URL(targetPath, origin));
+    const response = NextResponse.redirect(new URL(targetPath, origin), 303);
     for (const { name, value, options } of cookiesToApply) {
       response.cookies.set(name, value, options);
     }
@@ -48,6 +168,14 @@ export async function GET(request: NextRequest) {
 
   if (!isSupabaseConfigured()) {
     return redirectWithCookies("/login?error=konfigurasi", []);
+  }
+
+  let tokenHash = "";
+  try {
+    const formData = await request.formData();
+    tokenHash = String(formData.get("token_hash") ?? "").trim();
+  } catch {
+    tokenHash = "";
   }
 
   if (!tokenHash) {

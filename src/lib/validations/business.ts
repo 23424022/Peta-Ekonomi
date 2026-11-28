@@ -42,8 +42,10 @@ export const privateDocInputSchema = z.object({
   nib_number: z
     .string()
     .trim()
-    .min(10, "Nomor NIB minimal 10 karakter.")
-    .max(30, "Nomor NIB maksimal 30 karakter.")
+    .regex(
+      /^\d{13}$/,
+      "Nomor NIB wajib berupa 13 digit angka (tanpa huruf atau simbol)."
+    )
     .nullable()
     .optional(),
   nib_document_path: z

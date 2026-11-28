@@ -496,6 +496,11 @@ export function BusinessForm({
       return;
     }
 
+    if (nibNumber.trim().length > 0 && !/^\d{13}$/.test(nibNumber.trim())) {
+      setFormError("Nomor NIB wajib berupa 13 digit angka.");
+      return;
+    }
+
     const formattedHours = formatOperationalHours(hoursDraft);
     const formattedPrice = formatPriceRange(minPrice, maxPrice);
 
@@ -656,7 +661,7 @@ export function BusinessForm({
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
           <Input
-            label="Nama Usaha *"
+            label="Nama Usaha"
             placeholder="Contoh: Warung Soto Cak Har"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -665,7 +670,7 @@ export function BusinessForm({
           />
 
           <Input
-            label="Nama Pemilik / Pengelola *"
+            label="Nama Pemilik / Pengelola"
             placeholder="Nama lengkap pemilik usaha"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
@@ -719,7 +724,7 @@ export function BusinessForm({
           </div>
 
           <Input
-            label="Nomor WhatsApp Usaha *"
+            label="Nomor WhatsApp Usaha"
             placeholder="Masukkan nomor WhatsApp aktif"
             value={whatsappNumber}
             onChange={(e) => setWhatsappNumber(e.target.value)}
@@ -730,7 +735,7 @@ export function BusinessForm({
 
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Afiliasi Komunitas NU *
+              Afiliasi Komunitas NU <span className="text-rose-600">*</span>
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {AFFILIATION_OPTIONS.map((aff) => (
@@ -752,7 +757,7 @@ export function BusinessForm({
 
           <div className="sm:col-span-2">
             <Textarea
-              label="Deskripsi Singkat Usaha (Maks. 300 karakter) *"
+              label="Deskripsi Singkat Usaha (Maks. 300 karakter)"
               placeholder="Jelaskan produk/jasa unggulan usaha Anda..."
               maxLength={300}
               rows={3}
@@ -832,7 +837,7 @@ export function BusinessForm({
 
           <div className="sm:col-span-2">
             <Input
-              label="Alamat Jalan / Dusun / RT-RW *"
+              label="Alamat Jalan / Dusun / RT-RW"
               placeholder="Contoh: Jl. Majapahit No. 45, RT 03/RW 02"
               value={addressStreet}
               onChange={(e) => setAddressStreet(e.target.value)}
@@ -1264,10 +1269,16 @@ export function BusinessForm({
 
           <Input
             label="Nomor NIB (Privat — Opsional)"
-            placeholder="13 digit Nomor Induk Berusaha"
+            inputMode="numeric"
+            maxLength={13}
+            pattern="[0-9]{13}"
+            placeholder="13 digit angka Nomor Induk Berusaha"
             value={nibNumber}
-            onChange={(e) => setNibNumber(e.target.value)}
-            hint="Hanya dapat dilihat oleh pemilik usaha dan Admin LPNU."
+            onChange={(e) =>
+              setNibNumber(e.target.value.replace(/\D/g, "").slice(0, 13))
+            }
+            hint="Hanya angka (13 digit). Hanya dapat dilihat pemilik & Admin LPNU."
+            error={fieldErrors["private_doc.nib_number"]?.[0]}
           />
 
           <div className="flex flex-col justify-end gap-1.5">
@@ -1303,7 +1314,7 @@ export function BusinessForm({
         </div>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 pb-4">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 pb-8 sm:pb-4">
         <Button
           type="button"
           variant="outline"
