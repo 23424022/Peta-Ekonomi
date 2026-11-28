@@ -100,7 +100,7 @@ function resolveAppBaseUrl(req: NextRequest): string {
 
 function buildInfoPanduan(baseUrl: string): string {
   return (
-    "*Info Peta Perekonomian NU Kab. Sidoarjo* 🗺️\n" +
+    "*Info Peta Perekonomian NU Sidoarjo* 🗺️\n" +
     "• Cakupan: 18 Kecamatan, 318 Desa, dan 28 Kelurahan khusus di dalam Kabupaten Sidoarjo.\n" +
     "• Pin peta wajib berada di dalam batas Kabupaten Sidoarjo.\n" +
     "• Berkas/nomor NIB bersifat 100% privat (hanya untuk verifikator PCNU/LPNU).\n" +
@@ -146,7 +146,7 @@ async function handleMagicLinkLogin(
   if (!account) {
     await sendWa(
       phone,
-      "Nomor WhatsApp ini belum terdaftar di Peta Usaha NU Sidoarjo.\nBalas *1* atau *daftar* untuk mendaftarkan usaha baru, atau *menu* untuk pilihan lain."
+      "Nomor WhatsApp ini belum terdaftar di Peta Perekonomian NU Sidoarjo.\nBalas *1* atau *daftar* untuk mendaftarkan usaha baru, atau *menu* untuk pilihan lain."
     );
     return false;
   }
@@ -308,7 +308,7 @@ export async function POST(req: NextRequest) {
     const freshDraft: Draft = { current: {} };
     await say(
       "owner",
-      "Siap, mari kita daftarkan usaha Bapak/Ibu ke Peta Ekonomi NU Sidoarjo.\nSiapa nama lengkap pemilik usaha?\n(ketik *batal* atau *menu* kapan saja untuk berhenti)",
+      "Siap, mari kita daftarkan usaha Bapak/Ibu ke Peta Perekonomian NU Sidoarjo.\nSiapa nama lengkap pemilik usaha?\n(ketik *batal* atau *menu* kapan saja untuk berhenti)",
       freshDraft
     );
   };

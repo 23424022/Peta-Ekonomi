@@ -67,7 +67,7 @@ export default function AdminExportPage() {
       const a = document.createElement("a");
       const stamp = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `peta-usaha-nu-sidoarjo-${stamp}.${format}`;
+      a.download = `peta-perekonomian-nu-sidoarjo-${stamp}.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();

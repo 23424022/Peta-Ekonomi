@@ -1,4 +1,4 @@
-const CACHE_NAME = "peta-usaha-nu-sidoarjo-v1";
+const CACHE_NAME = "peta-perekonomian-nu-sidoarjo-v1";
 const OFFLINE_URL = "/offline";
 const PRECACHE_ASSETS = ["/", "/offline", "/manifest.json", "/icons/icon-192.png"];
 

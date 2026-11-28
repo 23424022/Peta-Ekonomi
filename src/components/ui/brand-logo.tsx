@@ -22,12 +22,12 @@ export function BrandLogo({
         <MapPin className="h-4 w-4 md:h-5 md:w-5" />
       </span>
       {!compact && (
-        <span className="flex flex-col leading-tight">
-          <span className="text-xs font-bold tracking-tight text-[var(--color-ink)] md:text-sm">
-            Peta Perekonomian NU
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="truncate text-[11px] font-bold tracking-tight text-[var(--color-ink)] sm:text-xs md:text-sm">
+            Peta Perekonomian NU Sidoarjo
           </span>
           <span className="text-[10px] font-medium text-[var(--color-secondary)] md:text-xs">
-            Kabupaten Sidoarjo
+            PCNU &amp; LPNU
           </span>
         </span>
       )}

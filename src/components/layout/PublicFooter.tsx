@@ -25,7 +25,7 @@ export function PublicFooter() {
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-[var(--color-ink-muted)] md:grid-cols-1 md:text-sm">
               <li>
                 <Link href="/peta" className="hover:text-[var(--color-primary)]">
-                  Peta Usaha Sidoarjo
+                  Peta Perekonomian NU Sidoarjo
                 </Link>
               </li>
               <li>

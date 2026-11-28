@@ -19,7 +19,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Peta Perekonomian NU Sidoarjo — Direktori & Pemetaan Ekonomi Warga NU",
+    default: "Peta Perekonomian NU Sidoarjo",
     template: "%s | Peta Perekonomian NU Sidoarjo",
   },
   description:
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Peta Perekonomian NU",
+    title: "Peta Perekonomian NU Sidoarjo",
   },
   icons: {
     icon: "/icons/icon-192.png",

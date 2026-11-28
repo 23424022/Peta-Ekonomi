@@ -19,7 +19,7 @@ export default function NotFoundPage() {
           </h1>
           <p className="text-sm leading-relaxed text-[var(--color-ink-muted)]">
             Tautan yang Anda buka tidak tersedia atau telah dipindahkan.
-            Silakan kembali ke beranda atau jelajahi peta usaha Sidoarjo.
+            Silakan kembali ke beranda atau jelajahi Peta Perekonomian NU Sidoarjo.
           </p>
           <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
             <Link

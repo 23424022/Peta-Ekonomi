@@ -171,7 +171,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="peta-usaha-nu-sidoarjo-${stamp}.xlsx"`,
+        "Content-Disposition": `attachment; filename="peta-perekonomian-nu-sidoarjo-${stamp}.xlsx"`,
         "Cache-Control": "no-store",
       },
     });
@@ -182,7 +182,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="peta-usaha-nu-sidoarjo-${stamp}.csv"`,
+      "Content-Disposition": `attachment; filename="peta-perekonomian-nu-sidoarjo-${stamp}.csv"`,
       "Cache-Control": "no-store",
     },
   });

@@ -71,7 +71,7 @@ export default async function BusinessDetailPage({
           className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--color-ink-muted)] hover:bg-white/70 hover:text-[var(--color-primary)] sm:min-h-11 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali ke Peta Usaha Sidoarjo
+          Kembali ke Peta Perekonomian NU Sidoarjo
         </Link>
       </div>
 

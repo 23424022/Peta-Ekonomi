@@ -211,7 +211,7 @@ export async function generateChatbotReply(
     )
   ) {
     return {
-      reply: `Peta Perekonomian NU mencakup seluruh Kabupaten Sidoarjo: 18 Kecamatan, ${SIDOARJO_DESA_COUNT} Desa, dan ${SIDOARJO_KELURAHAN_COUNT} Kelurahan (${SIDOARJO_VILLAGES_MASTER.length} wilayah administratif). Penentuan titik pin usaha dikunci ketat hanya di dalam batas Kabupaten Sidoarjo.`,
+      reply: `Peta Perekonomian NU Sidoarjo mencakup seluruh Kabupaten Sidoarjo: 18 Kecamatan, ${SIDOARJO_DESA_COUNT} Desa, dan ${SIDOARJO_KELURAHAN_COUNT} Kelurahan (${SIDOARJO_VILLAGES_MASTER.length} wilayah administratif). Penentuan titik pin usaha dikunci ketat hanya di dalam batas Kabupaten Sidoarjo.`,
       businesses: [],
       quickReplies: [
         "Cari UNUSIDA / RSI",

@@ -1,6 +1,6 @@
 {
   "name": "Peta Perekonomian NU Sidoarjo",
-  "short_name": "Peta Ekonomi NU",
+  "short_name": "Peta Perekonomian NU",
   "description": "Platform direktori dan pemetaan interaktif usaha warga Nahdlatul Ulama Kabupaten Sidoarjo.",
   "lang": "id-ID",
   "start_url": "/peta",
@@ -32,8 +32,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Jelajahi Peta Usaha",
-      "short_name": "Peta Usaha",
+      "name": "Jelajahi Peta Perekonomian NU",
+      "short_name": "Peta NU",
       "description": "Cari usaha warga NU di sekitar Kabupaten Sidoarjo",
       "url": "/peta",
       "icons": [

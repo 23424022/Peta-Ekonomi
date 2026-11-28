@@ -83,16 +83,16 @@ export function AuthSplitLayout({
             </span>
             <div className="leading-tight">
               <p className="text-sm font-bold tracking-tight text-white">
-                Peta Perekonomian NU
+                Peta Perekonomian NU Sidoarjo
               </p>
-              <p className="text-xs text-emerald-100/90">Kabupaten Sidoarjo</p>
+              <p className="text-xs text-emerald-100/90">PCNU &amp; LPNU</p>
             </div>
           </div>
 
           <div className="relative z-10 my-8 space-y-5">
             <div className="space-y-2">
               <h2 className="text-xl font-extrabold leading-snug tracking-tight text-white">
-                Satu Peta Ekonomi Warga NU Sidoarjo
+                Peta Perekonomian NU Sidoarjo
               </h2>
               <p className="text-xs leading-relaxed text-emerald-50/85">
                 Daftarkan unit usaha Anda, dapatkan verifikasi resmi LPNU, dan
@@ -142,10 +142,10 @@ export function AuthSplitLayout({
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-xs font-bold text-white">
-                Peta Perekonomian NU
+                Peta Perekonomian NU Sidoarjo
               </p>
               <p className="truncate text-[10px] text-emerald-100/90">
-                Kabupaten Sidoarjo
+                PCNU &amp; LPNU
               </p>
             </div>
           </div>
