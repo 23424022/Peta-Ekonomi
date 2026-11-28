@@ -268,6 +268,58 @@ FORMAT OUTPUT WAJIB JSON MURNI (tanpa teks tambahan di luar JSON):
 }`;
 }
 
+const GEMINI_FALLBACK_MODEL = "gemini-2.5-flash-lite";
+const GEMINI_RETRY_STATUSES = new Set([404, 429, 503]);
+
+async function callGeminiModel(
+  model: string,
+  apiKey: string,
+  systemPrompt: string,
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>
+): Promise<{ ok: boolean; status: number; text: string }> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.45,
+    maxOutputTokens: 1024,
+    responseMimeType: "application/json",
+  };
+  if (/2\.5/i.test(model)) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: systemPrompt }],
+      },
+      contents,
+      generationConfig,
+    }),
+    signal: AbortSignal.timeout(9500),
+  });
+
+  if (!res.ok) {
+    return { ok: false, status: res.status, text: "" };
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+  };
+  const text =
+    data?.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("\n") ?? "";
+
+  return { ok: true, status: res.status, text };
+}
+
 export async function generateLlmChatbotReply(
   params: LlmGenerateParams
 ): Promise<LlmStructuredReply | null> {
@@ -290,39 +342,32 @@ export async function generateLlmChatbotReply(
         },
       ];
 
-      const res = await fetch(provider.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }],
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.45,
-            maxOutputTokens: 700,
-            responseMimeType: "application/json",
-          },
-        }),
-        signal: AbortSignal.timeout(9500),
-      });
+      let geminiRes = await callGeminiModel(
+        provider.model,
+        provider.apiKey,
+        systemPrompt,
+        contents
+      );
 
-      if (!res.ok) {
-        console.error("[chatbot-llm] Gemini HTTP error:", res.status);
+      if (
+        !geminiRes.ok &&
+        GEMINI_RETRY_STATUSES.has(geminiRes.status) &&
+        provider.model !== GEMINI_FALLBACK_MODEL
+      ) {
+        geminiRes = await callGeminiModel(
+          GEMINI_FALLBACK_MODEL,
+          provider.apiKey,
+          systemPrompt,
+          contents
+        );
+      }
+
+      if (!geminiRes.ok) {
+        console.error("[chatbot-llm] Gemini HTTP error:", geminiRes.status);
         return null;
       }
 
-      const data = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-      const rawText =
-        data?.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text ?? "")
-          .join("\n") ?? "";
-
-      return parseLlmJsonReply(rawText, params.businesses.length > 0);
+      return parseLlmJsonReply(geminiRes.text, params.businesses.length > 0);
     }
 
     const messages = [
