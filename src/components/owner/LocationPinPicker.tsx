@@ -237,7 +237,7 @@ export function LocationPinPicker({
         minZoom={11}
         maxZoom={18}
         maxBounds={SIDOARJO_MAP_BOUNDS}
-        maxBoundsViscosity={0.85}
+        maxBoundsViscosity={1.0}
         style={{ height: "100%", width: "100%", minHeight: "280px" }}
         className="z-0 h-full w-full"
       >
@@ -249,8 +249,9 @@ export function LocationPinPicker({
           positions={[WORLD_MASK_OUTER_RING, SIDOARJO_BOUNDARY_LATLNG]}
           pathOptions={{
             stroke: false,
-            fillColor: "#0e2d23",
-            fillOpacity: 0.16,
+            fillColor: "#e6efe9",
+            fillOpacity: 0.94,
+            fillRule: "evenodd",
           }}
           interactive={false}
         />
@@ -258,10 +259,9 @@ export function LocationPinPicker({
           positions={SIDOARJO_BOUNDARY_LATLNG}
           pathOptions={{
             color: "#1F6E55",
-            weight: 2,
-            opacity: 0.85,
+            weight: 2.4,
+            opacity: 0.92,
             fillOpacity: 0,
-            dashArray: "6 4",
           }}
           interactive={false}
         />

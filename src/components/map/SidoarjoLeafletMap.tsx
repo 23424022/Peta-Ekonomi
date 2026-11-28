@@ -299,13 +299,14 @@ export function SidoarjoLeafletMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* Masker halus di luar wilayah Kabupaten Sidoarjo */}
+        {/* Masker area di luar batas Kabupaten Sidoarjo */}
         <Polygon
           positions={[WORLD_MASK_OUTER_RING, SIDOARJO_BOUNDARY_LATLNG]}
           pathOptions={{
             stroke: false,
-            fillColor: "#0e2d23",
-            fillOpacity: 0.14,
+            fillColor: "#e6efe9",
+            fillOpacity: 0.94,
+            fillRule: "evenodd",
           }}
           interactive={false}
         />
@@ -314,11 +315,9 @@ export function SidoarjoLeafletMap({
           positions={SIDOARJO_BOUNDARY_LATLNG}
           pathOptions={{
             color: "#1F6E55",
-            weight: 2.2,
-            opacity: 0.85,
-            fillColor: "#4A8B71",
-            fillOpacity: 0.05,
-            dashArray: "6 4",
+            weight: 2.4,
+            opacity: 0.92,
+            fillOpacity: 0,
           }}
           interactive={false}
         />

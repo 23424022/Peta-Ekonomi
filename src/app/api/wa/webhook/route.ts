@@ -45,11 +45,17 @@ type BizDraft = {
 
 type Draft = {
   owner_name?: string;
+  owner_email?: string;
+  owner_password?: string;
+  existing_user_id?: string;
+  upgrade_synthetic_user_id?: string;
   total?: number;
   index?: number;
   current?: BizDraft;
   list?: WaOption[];
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const NU_OPTIONS: WaOption[] = [
   { id: "WARGA_NU", name: "Warga NU" },
@@ -306,9 +312,70 @@ export async function POST(req: NextRequest) {
 
   const startRegistration = async () => {
     const freshDraft: Draft = { current: {} };
+    const variants = phoneVariants(phone);
+
+    const { data: existingByPhone } = await db
+      .from("users")
+      .select("id, email, full_name, role, is_active")
+      .in("whatsapp_number", variants)
+      .limit(1)
+      .maybeSingle<{
+        id: string;
+        email: string;
+        full_name: string;
+        role: string;
+        is_active: boolean;
+      }>();
+
+    let existingUser = existingByPhone;
+    if (!existingUser) {
+      const { data: syntheticRow } = await db
+        .from("users")
+        .select("id, email, full_name, role, is_active")
+        .eq("email", `${phone}@wa.petausaha.local`)
+        .limit(1)
+        .maybeSingle<{
+          id: string;
+          email: string;
+          full_name: string;
+          role: string;
+          is_active: boolean;
+        }>();
+      existingUser = syntheticRow;
+    }
+
+    if (existingUser) {
+      if (existingUser.is_active === false) {
+        await stay(
+          "Maaf, akun Anda sedang dinonaktifkan oleh Admin PCNU Sidoarjo."
+        );
+        return;
+      }
+      if (existingUser.role === "ADMIN") {
+        await stay(
+          `Nomor ini terdaftar sebagai Pengurus/Admin PCNU. Silakan kelola data melalui portal web${baseUrl ? `: ${baseUrl}/admin` : ""}.`
+        );
+        return;
+      }
+
+      if (!existingUser.email.endsWith("@wa.petausaha.local")) {
+        freshDraft.existing_user_id = existingUser.id;
+        freshDraft.owner_name = existingUser.full_name || "Pemilik Usaha";
+        freshDraft.owner_email = existingUser.email;
+        await say(
+          "count",
+          `Selamat datang kembali Bapak/Ibu *${freshDraft.owner_name}* 🙏\nUsaha baru akan ditautkan ke akun *${existingUser.email}*.\n\nAda berapa usaha yang ingin didaftarkan? (balas angka *1* sampai *5*)`,
+          freshDraft
+        );
+        return;
+      }
+
+      freshDraft.upgrade_synthetic_user_id = existingUser.id;
+    }
+
     await say(
       "owner",
-      "Siap, mari kita daftarkan usaha Bapak/Ibu ke Peta Perekonomian NU Sidoarjo.\nSiapa nama lengkap pemilik usaha?\n(ketik *batal* atau *menu* kapan saja untuk berhenti)",
+      "Siap, mari kita daftarkan usaha Bapak/Ibu ke Peta Perekonomian NU Sidoarjo.\nSiapa *nama lengkap* pemilik usaha?\n(ketik *batal* atau *menu* kapan saja untuk berhenti)",
       freshDraft
     );
   };
@@ -438,8 +505,56 @@ export async function POST(req: NextRequest) {
       }
       d.owner_name = text;
       await say(
+        "email",
+        `Terima kasih Bapak/Ibu *${text}*.\nMasukkan alamat *Gmail / Email aktif* Bapak/Ibu untuk pembuatan akun login website.\nContoh: *namabapak@gmail.com*`
+      );
+      break;
+
+    case "email": {
+      const candidateEmail = text.trim().toLowerCase();
+      if (
+        !EMAIL_RE.test(candidateEmail) ||
+        candidateEmail.endsWith("@wa.petausaha.local")
+      ) {
+        await stay(
+          "Format email belum valid. Mohon masukkan alamat Gmail/email aktif (contoh: *namabapak@gmail.com*)."
+        );
+        break;
+      }
+
+      const { data: emailOwner } = await db
+        .from("users")
+        .select("id")
+        .ilike("email", candidateEmail)
+        .limit(1)
+        .maybeSingle<{ id: string }>();
+
+      if (emailOwner && emailOwner.id !== d.upgrade_synthetic_user_id) {
+        await stay(
+          "Alamat email tersebut sudah terdaftar pada akun lain. Mohon gunakan alamat Gmail/email lain, atau masuk langsung di website dengan akun tersebut."
+        );
+        break;
+      }
+
+      d.owner_email = candidateEmail;
+      await say(
+        "password",
+        "Buat *kata sandi baru* untuk login ke website nanti (minimal 6 karakter).\nContoh: *Sidoarjo2026*\n_(Demi keamanan, Anda dapat menghapus pesan sandi di chat ini setelah terkirim)_"
+      );
+      break;
+    }
+
+    case "password":
+      if (text.length < 6 || text.length > 72) {
+        await stay(
+          "Kata sandi harus antara 6 sampai 72 karakter. Silakan buat kata sandi baru."
+        );
+        break;
+      }
+      d.owner_password = text;
+      await say(
         "count",
-        `Terima kasih Bapak/Ibu *${text}*. Ada berapa usaha yang ingin didaftarkan sekaligus? (balas angka *1* sampai *5*)`
+        `Siap, akun untuk *${d.owner_email}* siap dibuat ✅\nAda berapa usaha yang ingin didaftarkan sekaligus? (balas angka *1* sampai *5*)`
       );
       break;
 
@@ -666,7 +781,8 @@ export async function POST(req: NextRequest) {
 
       const summaryLines = [
         "*Cek Ulang Data Usaha:*",
-        `• Nama: ${cur.name}`,
+        `• Pemilik & Akun Login: ${d.owner_name} (${d.owner_email ?? "-"})`,
+        `• Nama Usaha: ${cur.name}`,
         `• Kategori: ${cur.category_name ?? "-"}`,
         `• Wilayah: ${cur.village_name ?? "-"}, Kec. ${cur.district_name ?? "-"}`,
         `• Alamat: ${cur.address_street}`,
@@ -687,34 +803,58 @@ export async function POST(req: NextRequest) {
         break;
       }
 
-      // Cari / buat akun pemilik berdasarkan nomor WA (cek semua variasi format nomor)
-      const variants = phoneVariants(phone);
+      // Gunakan akun existing atau buat / upgrade akun Gmail + sandi pemilik
       let userAccount: { id: string; email: string } | null = null;
 
-      const { data: foundByPhone } = await db
-        .from("users")
-        .select("id, email")
-        .in("whatsapp_number", variants)
-        .limit(1)
-        .maybeSingle<{ id: string; email: string }>();
-      userAccount = foundByPhone;
-
-      if (!userAccount) {
-        const syntheticEmail = `${phone}@wa.petausaha.local`;
-        const { data: foundByEmail } = await db
+      if (d.existing_user_id && d.owner_email) {
+        userAccount = { id: d.existing_user_id, email: d.owner_email };
+      } else if (d.upgrade_synthetic_user_id && d.owner_email && d.owner_password) {
+        const { error: updAuthErr } = await db.auth.admin.updateUserById(
+          d.upgrade_synthetic_user_id,
+          {
+            email: d.owner_email,
+            password: d.owner_password,
+            email_confirm: true,
+            user_metadata: {
+              full_name: d.owner_name,
+              whatsapp_number: phone,
+            },
+          }
+        );
+        if (updAuthErr) {
+          console.error("[wa] Gagal upgrade akun WA ke Gmail:", updAuthErr);
+          const isDup = /already|exists|registered/i.test(
+            updAuthErr.message ?? ""
+          );
+          if (isDup) {
+            d.owner_email = undefined;
+            d.owner_password = undefined;
+            await say(
+              "email",
+              "Alamat email tersebut sudah digunakan akun lain. Mohon masukkan alamat Gmail/email lain:"
+            );
+          } else {
+            await stay("Maaf, gagal menautkan akun email. Coba lagi sebentar.");
+          }
+          break;
+        }
+        await db
           .from("users")
-          .select("id, email")
-          .eq("email", syntheticEmail)
-          .limit(1)
-          .maybeSingle<{ id: string; email: string }>();
-        userAccount = foundByEmail;
-      }
+          .update({
+            email: d.owner_email,
+            full_name: d.owner_name,
+            whatsapp_number: phone,
+          })
+          .eq("id", d.upgrade_synthetic_user_id);
 
-      if (!userAccount) {
-        const syntheticEmail = `${phone}@wa.petausaha.local`;
+        d.owner_password = undefined;
+        d.existing_user_id = d.upgrade_synthetic_user_id;
+        userAccount = { id: d.upgrade_synthetic_user_id, email: d.owner_email };
+      } else if (d.owner_email && d.owner_password) {
         const { data: created, error: createErr } =
           await db.auth.admin.createUser({
-            email: syntheticEmail,
+            email: d.owner_email,
+            password: d.owner_password,
             email_confirm: true,
             user_metadata: {
               full_name: d.owner_name,
@@ -723,7 +863,21 @@ export async function POST(req: NextRequest) {
           });
         if (createErr || !created.user) {
           console.error("[wa] Gagal buat akun WA:", createErr);
-          await stay("Maaf, terjadi gangguan saat membuat akun. Coba lagi sebentar.");
+          const isDup = /already|exists|registered/i.test(
+            createErr?.message ?? ""
+          );
+          if (isDup) {
+            d.owner_email = undefined;
+            d.owner_password = undefined;
+            await say(
+              "email",
+              "Alamat email tersebut sudah terdaftar di sistem. Mohon gunakan alamat Gmail/email lain:"
+            );
+          } else {
+            await stay(
+              "Maaf, terjadi gangguan saat membuat akun. Coba lagi sebentar."
+            );
+          }
           break;
         }
         await db
@@ -733,7 +887,16 @@ export async function POST(req: NextRequest) {
             whatsapp_number: phone,
           })
           .eq("id", created.user.id);
-        userAccount = { id: created.user.id, email: syntheticEmail };
+
+        d.owner_password = undefined;
+        d.existing_user_id = created.user.id;
+        userAccount = { id: created.user.id, email: d.owner_email };
+      } else {
+        await say(
+          "email",
+          "Data email akun belum lengkap. Mohon masukkan alamat *Gmail / Email aktif* Bapak/Ibu:"
+        );
+        break;
       }
 
       const { count: existingCount } = await db
@@ -803,11 +966,13 @@ export async function POST(req: NextRequest) {
       await db.from("wa_sessions").delete().eq("phone", phone);
       await sendWa(
         phone,
-        "Alhamdulillah, semua usaha sudah tercatat dan menunggu verifikasi Admin PCNU/LPNU Sidoarjo 🙏\n\n" +
+        "Alhamdulillah, akun & data usaha Bapak/Ibu sudah tercatat dan menunggu verifikasi Admin PCNU/LPNU Sidoarjo 🙏\n\n" +
+          `📧 Email Login: *${userAccount.email}*\n` +
+          (baseUrl ? `🌐 Login Website: ${baseUrl}/login\n\n` : "\n") +
           (hashed
-            ? `Lihat status, tambah foto, & ubah data usaha di Dashboard (tautan sekali pakai):\n${baseUrl}/auth/wa-login?token_hash=${encodeURIComponent(hashed)}\n\n`
+            ? `Atau masuk langsung tanpa sandi (sekali pakai, otomatis diarahkan ke Dashboard):\n${baseUrl}/auth/wa-login?token_hash=${encodeURIComponent(hashed)}\n\n`
             : "") +
-          "Untuk masuk kembali nanti, ketik *masuk*. Untuk membuka panduan/pencarian usaha, ketik *menu*."
+          "Untuk meminta tautan masuk cepat lagi nanti, ketik *masuk*. Ketik *menu* untuk membuka pencarian usaha."
       );
       break;
     }

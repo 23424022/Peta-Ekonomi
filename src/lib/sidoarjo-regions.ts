@@ -17,8 +17,8 @@ export interface SidoarjoCategorySeed {
 export const SIDOARJO_CENTER: [number, number] = [-7.4478, 112.7183];
 
 export const SIDOARJO_BOUNDS: [[number, number], [number, number]] = [
-  [-7.65, 112.42],
-  [-7.28, 112.9],
+  [-7.585, 112.45],
+  [-7.325, 112.885],
 ];
 
 export const SIDOARJO_DISTRICTS: SidoarjoDistrictSeed[] = [

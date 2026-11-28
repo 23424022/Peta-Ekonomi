@@ -132,12 +132,18 @@ export async function GET(request: NextRequest) {
   <main class="card">
     <div class="badge" aria-hidden="true">NU</div>
     <h1>Peta Perekonomian NU Sidoarjo</h1>
-    <p>Klik tombol di bawah untuk melanjutkan masuk ke Dashboard Pemilik Usaha Anda.</p>
-    <form method="POST" action="/auth/wa-login">
+    <p>Mengalihkan otomatis ke Dashboard Pemilik Usaha...</p>
+    <form id="wa-login-form" method="POST" action="/auth/wa-login">
       <input type="hidden" name="token_hash" value="${escapeHtml(tokenHash)}" />
       <button type="submit">Masuk ke Dashboard</button>
     </form>
   </main>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      var form = document.getElementById("wa-login-form");
+      if (form) form.submit();
+    });
+  </script>
 </body>
 </html>`;
 
