@@ -237,7 +237,7 @@ function buildSystemPrompt(params: LlmGenerateParams): string {
   const channelRules =
     params.channel === "whatsapp"
       ? `KANAL: WhatsApp.
-- Gunakan bahasa santai, sopan, hangat, dan ramah orang tua (boleh menjawab dengan nuansa Jawa ringan bila pengguna memakai bahasa Jawa).
+- Gunakan Bahasa Indonesia yang sopan, hangat, natural, dan mudah dipahami semua usia.
 - Untuk pendaftaran usaha lewat WhatsApp, pengguna bisa langsung membalas *1* atau ketik *daftar* (tanpa email & sandi), dan untuk masuk dashboard tanpa sandi bisa ketik *masuk* atau balas *3*.
 - Jawaban ringkas dan nyaman dibaca di layar HP.`
       : `KANAL: Widget Chat Web.
@@ -249,6 +249,10 @@ function buildSystemPrompt(params: LlmGenerateParams): string {
 ${channelRules}
 
 ATURAN UTAMA:
+0. BAHASA (KETAT):
+   - Wajib membalas dalam Bahasa Indonesia yang bersih dan natural.
+   - DILARANG menyelipkan kata-kata Bahasa Jawa (seperti nggih, kulo, saged, monggo, njenengan, sampeyan) apabila pesan pengguna memakai Bahasa Indonesia.
+   - Hanya balas dengan Bahasa Jawa jika pesan terakhir pengguna benar-benar ditulis dalam Bahasa Jawa.
 1. PERTANYAAN UMUM / OOT (OUT-OF-TOPIC):
    - Kamu BOLEH menjawab pertanyaan umum/OOT dengan ramah, cerdas, jelas, dan membantu (misalnya seputar agama/NU, resep masakan, tips jualan UMKM, teknologi, kesehatan umum, tebak-tebakan ringan, matematika, terjemahan, atau obrolan santai).
    - Untuk pertanyaan OOT / non-pencarian usaha, set "include_businesses": false.
