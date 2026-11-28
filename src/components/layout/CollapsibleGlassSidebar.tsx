@@ -195,19 +195,23 @@ export function CollapsibleGlassSidebar({
       >
         <div
           className={cn(
-            "flex items-center border-b border-white/70 px-4 py-3.5",
+            "flex items-center gap-2 border-b border-white/70 px-3.5 py-3",
             collapsed ? "justify-center" : "justify-between"
           )}
         >
-          <BrandLogo href="/" compact={collapsed} />
+          <BrandLogo
+            href="/"
+            compact={collapsed}
+            className={collapsed ? undefined : "min-w-0 flex-1"}
+          />
           {!collapsed && (
             <button
               type="button"
               onClick={onToggleCollapse}
               aria-label="Perkecil sidebar"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-ink-muted)] hover:bg-white/70 hover:text-[var(--color-primary)] cursor-pointer"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--color-ink-muted)] hover:bg-white/70 hover:text-[var(--color-primary)]"
             >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -258,13 +262,13 @@ export function CollapsibleGlassSidebar({
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm"
           />
           <aside className="glass-sidebar relative z-10 flex h-full w-72 max-w-[84vw] flex-col rounded-3xl pt-safe pb-safe">
-            <div className="flex items-center justify-between border-b border-white/70 px-4 py-3">
-              <BrandLogo href="/" />
+            <div className="flex items-center justify-between gap-2 border-b border-white/70 px-3.5 py-3">
+              <BrandLogo href="/" className="min-w-0 flex-1" />
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Tutup menu sidebar"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--color-ink)] hover:bg-white/70 cursor-pointer"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--color-ink)] hover:bg-white/70"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
