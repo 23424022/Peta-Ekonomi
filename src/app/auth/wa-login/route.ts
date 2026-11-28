@@ -201,18 +201,32 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  const { error } = await supabase.auth.verifyOtp({
-    type: "magiclink",
+  let verifyResult = await supabase.auth.verifyOtp({
+    type: "email",
     token_hash: tokenHash,
   });
 
-  if (error) {
+  if (verifyResult.error) {
+    verifyResult = await supabase.auth.verifyOtp({
+      type: "magiclink",
+      token_hash: tokenHash,
+    });
+  }
+
+  if (verifyResult.error) {
+    console.error("[wa-login] verifyOtp gagal:", verifyResult.error.message);
     return redirectWithCookies("/login?error=tautan_kadaluarsa", pendingCookies);
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  if (pendingCookies.length === 0 && verifyResult.data?.session) {
+    await supabase.auth.setSession({
+      access_token: verifyResult.data.session.access_token,
+      refresh_token: verifyResult.data.session.refresh_token,
+    });
+  }
+
+  const user =
+    verifyResult.data?.user ?? (await supabase.auth.getUser()).data.user;
 
   if (!user) {
     return redirectWithCookies("/login?error=tautan_kadaluarsa", pendingCookies);
