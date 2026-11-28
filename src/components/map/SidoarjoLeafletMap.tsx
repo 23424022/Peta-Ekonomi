@@ -13,7 +13,11 @@ import {
   useMap,
   ZoomControl,
 } from "react-leaflet";
-import { SIDOARJO_BOUNDARY_LATLNG } from "@/lib/maps/sidoarjo-boundary";
+import {
+  SIDOARJO_BOUNDARY_LATLNG,
+  SIDOARJO_MAP_BOUNDS,
+  WORLD_MASK_OUTER_RING,
+} from "@/lib/maps/sidoarjo-boundary";
 import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
@@ -281,8 +285,10 @@ export function SidoarjoLeafletMap({
       <MapContainer
         center={[focusTarget.lat, focusTarget.lng]}
         zoom={focusTarget.zoom}
-        minZoom={10}
+        minZoom={11}
         maxZoom={18}
+        maxBounds={SIDOARJO_MAP_BOUNDS}
+        maxBoundsViscosity={1.0}
         zoomControl={false}
         style={{ height: "100%", width: "100%" }}
         className="h-full w-full"
@@ -293,16 +299,28 @@ export function SidoarjoLeafletMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
+        {/* Masker halus di luar wilayah Kabupaten Sidoarjo */}
+        <Polygon
+          positions={[WORLD_MASK_OUTER_RING, SIDOARJO_BOUNDARY_LATLNG]}
+          pathOptions={{
+            stroke: false,
+            fillColor: "#0e2d23",
+            fillOpacity: 0.14,
+          }}
+          interactive={false}
+        />
+
         <Polygon
           positions={SIDOARJO_BOUNDARY_LATLNG}
           pathOptions={{
             color: "#1F6E55",
             weight: 2.2,
-            opacity: 0.78,
+            opacity: 0.85,
             fillColor: "#4A8B71",
-            fillOpacity: 0.08,
+            fillOpacity: 0.05,
             dashArray: "6 4",
           }}
+          interactive={false}
         />
 
         <ZoomControl position="topright" />

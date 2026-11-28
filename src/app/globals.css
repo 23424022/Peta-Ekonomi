@@ -29,18 +29,18 @@
   --color-ink: var(--palette-slate-800);
   --color-ink-muted: var(--palette-slate-600);
 
-  /* Warna Status Verifikasi Lembut */
-  --status-pending-bg: rgba(254, 243, 199, 0.8);
-  --status-pending-fg: #92400e;
-  --status-pending-border: rgba(253, 230, 138, 0.9);
+  /* Warna Status Verifikasi Lembut (Palet Zamrud & Slate Tenang) */
+  --status-pending-bg: rgba(237, 245, 241, 0.92);
+  --status-pending-fg: #144334;
+  --status-pending-border: rgba(74, 139, 113, 0.35);
 
-  --status-approved-bg: rgba(220, 252, 231, 0.8);
+  --status-approved-bg: rgba(220, 252, 231, 0.85);
   --status-approved-fg: #166534;
   --status-approved-border: rgba(187, 247, 208, 0.9);
 
-  --status-revision-bg: rgba(255, 237, 213, 0.82);
-  --status-revision-fg: #9a3412;
-  --status-revision-border: rgba(254, 215, 170, 0.9);
+  --status-revision-bg: rgba(255, 241, 242, 0.9);
+  --status-revision-fg: #9f1239;
+  --status-revision-border: rgba(254, 205, 211, 0.9);
 
   --status-rejected-bg: rgba(255, 228, 230, 0.82);
   --status-rejected-fg: #9f1239;

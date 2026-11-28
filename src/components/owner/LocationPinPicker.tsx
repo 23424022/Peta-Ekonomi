@@ -3,13 +3,19 @@
 import "leaflet/dist/leaflet.css";
 import * as React from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import {
-  SIDOARJO_LAT_MAX,
-  SIDOARJO_LAT_MIN,
-  SIDOARJO_LNG_MAX,
-  SIDOARJO_LNG_MIN,
-} from "@/lib/validations/business";
+  MapContainer,
+  Marker,
+  Polygon,
+  TileLayer,
+  useMapEvents,
+} from "react-leaflet";
+import {
+  SIDOARJO_BOUNDARY_LATLNG,
+  SIDOARJO_MAP_BOUNDS,
+  WORLD_MASK_OUTER_RING,
+  isPointInsideSidoarjoPolygon,
+} from "@/lib/maps/sidoarjo-boundary";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
 import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 
@@ -21,15 +27,6 @@ export interface LocationPinPickerProps {
   markerColor?: string | null;
   onChange: (lat: number, lng: number) => void;
   onOutOfBounds?: () => void;
-}
-
-function isWithinSidoarjo(lat: number, lng: number): boolean {
-  return (
-    lat >= SIDOARJO_LAT_MIN &&
-    lat <= SIDOARJO_LAT_MAX &&
-    lng >= SIDOARJO_LNG_MIN &&
-    lng <= SIDOARJO_LNG_MAX
-  );
 }
 
 function MapInteraction({
@@ -55,7 +52,7 @@ function MapInteraction({
     click(e) {
       const lat = Number(e.latlng.lat.toFixed(6));
       const lng = Number(e.latlng.lng.toFixed(6));
-      if (!isWithinSidoarjo(lat, lng)) {
+      if (!isPointInsideSidoarjoPolygon(lat, lng)) {
         onOutOfBounds?.();
         return;
       }
@@ -126,7 +123,7 @@ function MapInteraction({
           const pos = marker.getLatLng();
           const lat = Number(pos.lat.toFixed(6));
           const lng = Number(pos.lng.toFixed(6));
-          if (!isWithinSidoarjo(lat, lng)) {
+          if (!isPointInsideSidoarjoPolygon(lat, lng)) {
             marker.setLatLng([latitude, longitude]);
             onOutOfBounds?.();
             return;
@@ -166,16 +163,34 @@ export function LocationPinPicker({
         zoom={latitude !== null ? 15 : focusCenter ? 13 : 12}
         minZoom={11}
         maxZoom={18}
-        maxBounds={[
-          [SIDOARJO_LAT_MIN - 0.05, SIDOARJO_LNG_MIN - 0.05],
-          [SIDOARJO_LAT_MAX + 0.05, SIDOARJO_LNG_MAX + 0.05],
-        ]}
+        maxBounds={SIDOARJO_MAP_BOUNDS}
+        maxBoundsViscosity={1.0}
         style={{ height: "100%", width: "100%" }}
         className="h-full w-full z-0"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <Polygon
+          positions={[WORLD_MASK_OUTER_RING, SIDOARJO_BOUNDARY_LATLNG]}
+          pathOptions={{
+            stroke: false,
+            fillColor: "#0e2d23",
+            fillOpacity: 0.16,
+          }}
+          interactive={false}
+        />
+        <Polygon
+          positions={SIDOARJO_BOUNDARY_LATLNG}
+          pathOptions={{
+            color: "#1F6E55",
+            weight: 2,
+            opacity: 0.85,
+            fillOpacity: 0,
+            dashArray: "6 4",
+          }}
+          interactive={false}
         />
         <MapInteraction
           latitude={latitude}

@@ -23,13 +23,18 @@ import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
 import { useToast } from "@/components/ui/toast";
+import { isPointInsideSidoarjoPolygon } from "@/lib/maps/sidoarjo-boundary";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
 import {
-  SIDOARJO_LAT_MAX,
-  SIDOARJO_LAT_MIN,
-  SIDOARJO_LNG_MAX,
-  SIDOARJO_LNG_MIN,
-} from "@/lib/validations/business";
+  DAY_OPTIONS,
+  formatOperationalHours,
+  formatPriceRange,
+  formatRupiahDigits,
+  parseOperationalHours,
+  parsePriceRange,
+  sanitizeDigits,
+  type OperationalHoursDraft,
+} from "@/lib/utils/business-formatters";
 import type {
   BusinessStatus,
   Category,
@@ -128,13 +133,16 @@ export function BusinessForm({
     initialData?.nu_affiliation ?? "WARGA_NU"
   );
 
-  // Opsional
-  const [operationalHours, setOperationalHours] = React.useState(
-    initialData?.operational_hours ?? ""
+  // Opsional (terstruktur: Hari & Jam Operasional + Rentang Harga 2 kolom)
+  const [hoursDraft, setHoursDraft] = React.useState<OperationalHoursDraft>(() =>
+    parseOperationalHours(initialData?.operational_hours)
   );
-  const [priceRange, setPriceRange] = React.useState(
-    initialData?.price_range ?? ""
+  const initialPrices = React.useMemo(
+    () => parsePriceRange(initialData?.price_range),
+    [initialData?.price_range]
   );
+  const [minPrice, setMinPrice] = React.useState(initialPrices.minPrice);
+  const [maxPrice, setMaxPrice] = React.useState(initialPrices.maxPrice);
   const [instagramUrl, setInstagramUrl] = React.useState(
     initialData?.social_media_links?.instagram ?? ""
   );
@@ -254,11 +262,7 @@ export function BusinessForm({
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
 
-        const insideSidoarjo =
-          lat >= SIDOARJO_LAT_MIN &&
-          lat <= SIDOARJO_LAT_MAX &&
-          lng >= SIDOARJO_LNG_MIN &&
-          lng <= SIDOARJO_LNG_MAX;
+        const insideSidoarjo = isPointInsideSidoarjoPolygon(lat, lng);
 
         if (!insideSidoarjo) {
           setLocatingUser(false);
@@ -466,13 +470,17 @@ export function BusinessForm({
     if (
       latitude === null ||
       longitude === null ||
-      latitude < SIDOARJO_LAT_MIN ||
-      latitude > SIDOARJO_LAT_MAX ||
-      longitude < SIDOARJO_LNG_MIN ||
-      longitude > SIDOARJO_LNG_MAX
+      !isPointInsideSidoarjoPolygon(latitude, longitude)
     ) {
       setFormError(
         "Koordinat peta wajib berada di dalam wilayah Kabupaten Sidoarjo."
+      );
+      return;
+    }
+
+    if (minPrice && maxPrice && Number(maxPrice) < Number(minPrice)) {
+      setFormError(
+        "Harga maksimal harus lebih besar atau sama dengan harga minimal."
       );
       return;
     }
@@ -481,6 +489,9 @@ export function BusinessForm({
       setFormError("Unggah minimal 1 foto usaha (maksimal 3 foto).");
       return;
     }
+
+    const formattedHours = formatOperationalHours(hoursDraft);
+    const formattedPrice = formatPriceRange(minPrice, maxPrice);
 
     const socialLinks: Record<string, string> = {};
     if (instagramUrl.trim()) socialLinks.instagram = instagramUrl.trim();
@@ -498,8 +509,8 @@ export function BusinessForm({
       whatsapp_number: whatsappNumber.trim(),
       description: description.trim(),
       nu_affiliation: nuAffiliation,
-      operational_hours: operationalHours.trim() || null,
-      price_range: priceRange.trim() || null,
+      operational_hours: formattedHours,
+      price_range: formattedPrice,
       social_media_links: socialLinks,
       google_maps_url: initialData?.google_maps_url ?? null,
       served_events: servedEvents,
@@ -580,8 +591,8 @@ export function BusinessForm({
             <BusinessStatusBadge status={initialData.status} />
           </div>
           {initialData.status === "APPROVED" && (
-            <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-800 sm:text-xs">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-[11px] font-medium text-[#144334] sm:text-xs">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
               Mengubah nama, kategori, alamat, koordinat, WhatsApp, deskripsi, atau foto akan mengembalikan status ke Menunggu Verifikasi.
             </p>
           )}
@@ -591,13 +602,13 @@ export function BusinessForm({
       {mode === "edit" &&
         initialData?.status === "REVISION" &&
         initialData.revision_note && (
-          <div className="rounded-2xl border border-orange-300 bg-orange-50/95 p-3.5 text-xs text-orange-950 sm:p-4 sm:text-sm">
+          <div className="rounded-2xl border border-rose-300 bg-rose-50/95 p-3.5 text-xs text-rose-950 sm:p-4 sm:text-sm">
             <p className="flex items-center gap-2 font-bold">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-orange-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
               Catatan Revisi dari Admin LPNU:
             </p>
             <p className="mt-1">{initialData.revision_note}</p>
-            <p className="mt-1.5 text-[11px] text-orange-800">
+            <p className="mt-1.5 text-[11px] text-rose-800">
               Setelah diperbaiki, tombol simpan di bawah akan otomatis mengajukan ulang verifikasi.
             </p>
           </div>
@@ -613,14 +624,19 @@ export function BusinessForm({
       )}
 
       {/* Bagian 1: Identitas Wajib */}
-      <Card className="p-4 sm:p-6">
-        <div className="mb-4 border-b border-slate-200/70 pb-3">
-          <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-            1. Identitas Pokok Usaha (Wajib)
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-            Informasi ini tampil pada peta publik Peta Perekonomian NU Sidoarjo.
-          </p>
+      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+            1
+          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Identitas Pokok Usaha (Wajib)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Informasi ini tampil pada peta publik Peta Perekonomian NU Sidoarjo.
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
@@ -736,14 +752,19 @@ export function BusinessForm({
       </Card>
 
       {/* Bagian 2: Lokasi & Peta Sidoarjo */}
-      <Card className="p-4 sm:p-6">
-        <div className="mb-4 border-b border-slate-200/70 pb-3">
-          <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-            2. Lokasi Kabupaten Sidoarjo &amp; Titik Peta (Wajib)
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-            Tempel tautan Google Maps untuk isi koordinat otomatis, atau klik/geser pin langsung pada peta di bawah.
-          </p>
+      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+            2
+          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Lokasi Kabupaten Sidoarjo &amp; Titik Peta (Wajib)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Pilih kecamatan &amp; desa, lalu klik peta, geser pin, atau gunakan GPS lokasi saat ini (dibatasi khusus wilayah Kab. Sidoarjo).
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
@@ -952,30 +973,238 @@ export function BusinessForm({
       </Card>
 
       {/* Bagian 4: Informasi Tambahan & NIB Privat (Opsional) */}
-      <Card className="p-4 sm:p-6">
-        <div className="mb-4 border-b border-slate-200/70 pb-3">
-          <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-            4. Informasi Pelengkap &amp; Dokumen NIB Privat (Opsional)
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-            Nomor dan berkas NIB bersifat 100% rahasia untuk verifikasi Admin LPNU dan tidak pernah ditampilkan ke publik.
-          </p>
+      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+            4
+          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Informasi Pelengkap &amp; Dokumen NIB Privat (Opsional)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Nomor dan berkas NIB bersifat 100% rahasia untuk verifikasi Admin LPNU dan tidak pernah ditampilkan ke publik.
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
-          <Input
-            label="Jam Operasional"
-            placeholder="Contoh: Senin - Sabtu, 08.00 - 21.00 WIB"
-            value={operationalHours}
-            onChange={(e) => setOperationalHours(e.target.value)}
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Hari & Jam Operasional Terstruktur */}
+          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-[#f8fbf9] p-3.5 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+                Hari &amp; Jam Operasional
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHoursDraft((prev) => ({
+                      ...prev,
+                      days: DAY_OPTIONS.map((d) => d.key),
+                    }))
+                  }
+                  className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#1f6e55] hover:bg-[#edf5f1]"
+                >
+                  Setiap Hari
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHoursDraft((prev) => ({
+                      ...prev,
+                      days: ["Sen", "Sel", "Rab", "Kam", "Jum"],
+                    }))
+                  }
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Sen–Jum
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHoursDraft((prev) => ({
+                      ...prev,
+                      days: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab"],
+                    }))
+                  }
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Sen–Sab
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHoursDraft((prev) => ({ ...prev, days: [] }))
+                  }
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500 hover:text-rose-600"
+                >
+                  Kosongkan
+                </button>
+              </div>
+            </div>
 
-          <Input
-            label="Rentang Harga"
-            placeholder="Contoh: Rp 15.000 - Rp 45.000"
-            value={priceRange}
-            onChange={(e) => setPriceRange(e.target.value)}
-          />
+            <div className="flex flex-wrap gap-1.5">
+              {DAY_OPTIONS.map((d) => {
+                const selected = hoursDraft.days.includes(d.key);
+                return (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() =>
+                      setHoursDraft((prev) => ({
+                        ...prev,
+                        days: selected
+                          ? prev.days.filter((k) => k !== d.key)
+                          : DAY_OPTIONS.filter(
+                              (opt) =>
+                                prev.days.includes(opt.key) || opt.key === d.key
+                            ).map((opt) => opt.key),
+                      }))
+                    }
+                    className={`min-w-11 cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                      selected
+                        ? "border-[#1f6e55] bg-[#1f6e55] text-white shadow-2xs"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-[#1f6e55]/40"
+                    }`}
+                  >
+                    {d.key}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3 sm:items-end">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="biz-open-time"
+                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                >
+                  Jam Buka
+                </label>
+                <input
+                  id="biz-open-time"
+                  type="time"
+                  disabled={hoursDraft.is24Hours}
+                  value={hoursDraft.openTime}
+                  onChange={(e) =>
+                    setHoursDraft((prev) => ({ ...prev, openTime: e.target.value }))
+                  }
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#1f6e55] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="biz-close-time"
+                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                >
+                  Jam Tutup
+                </label>
+                <input
+                  id="biz-close-time"
+                  type="time"
+                  disabled={hoursDraft.is24Hours}
+                  value={hoursDraft.closeTime}
+                  onChange={(e) =>
+                    setHoursDraft((prev) => ({
+                      ...prev,
+                      closeTime: e.target.value,
+                    }))
+                  }
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#1f6e55] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
+                />
+              </div>
+
+              <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[var(--color-ink)] select-none">
+                <input
+                  type="checkbox"
+                  checked={hoursDraft.is24Hours}
+                  onChange={(e) =>
+                    setHoursDraft((prev) => ({
+                      ...prev,
+                      is24Hours: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-[#1f6e55]"
+                />
+                Buka 24 Jam
+              </label>
+            </div>
+
+            <p className="text-[11px] text-[#144334]">
+              Tampilan publik:{" "}
+              <strong className="font-semibold">
+                {formatOperationalHours(hoursDraft) ?? "Tidak ditampilkan"}
+              </strong>
+            </p>
+          </div>
+
+          {/* Rentang Harga 2 Kolom Angka (Rupiah) */}
+          <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-[#f8fbf9] p-3.5 sm:col-span-2">
+            <label className="block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Rentang Harga Produk / Jasa (Rupiah)
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="biz-min-price"
+                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                >
+                  Harga Mulai (Minimal)
+                </label>
+                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#1f6e55]">
+                  <span className="border-r border-slate-200 bg-[#edf5f1] px-3 py-2 text-xs font-bold text-[#144334]">
+                    Rp
+                  </span>
+                  <input
+                    id="biz-min-price"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Contoh: 15.000"
+                    value={formatRupiahDigits(minPrice)}
+                    onChange={(e) => setMinPrice(sanitizeDigits(e.target.value))}
+                    className="h-full w-full px-3 text-xs font-semibold tabular-nums text-[var(--color-ink)] outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="biz-max-price"
+                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                >
+                  Harga Sampai (Maksimal)
+                </label>
+                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#1f6e55]">
+                  <span className="border-r border-slate-200 bg-[#edf5f1] px-3 py-2 text-xs font-bold text-[#144334]">
+                    Rp
+                  </span>
+                  <input
+                    id="biz-max-price"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Contoh: 50.000"
+                    value={formatRupiahDigits(maxPrice)}
+                    onChange={(e) => setMaxPrice(sanitizeDigits(e.target.value))}
+                    className="h-full w-full px-3 text-xs font-semibold tabular-nums text-[var(--color-ink)] outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+            {minPrice && maxPrice && Number(maxPrice) < Number(minPrice) ? (
+              <p className="text-[11px] font-medium text-rose-600">
+                Harga maksimal harus lebih besar atau sama dengan harga minimal.
+              </p>
+            ) : (
+              <p className="text-[11px] text-[#144334]">
+                Tampilan publik:{" "}
+                <strong className="font-semibold">
+                  {formatPriceRange(minPrice, maxPrice) ?? "Tidak ditampilkan"}
+                </strong>
+              </p>
+            )}
+          </div>
 
           <Input
             label="Tautan Instagram"

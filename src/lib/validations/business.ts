@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPointInsideSidoarjoPolygon } from "@/lib/maps/sidoarjo-boundary";
 import { whatsappSchema } from "@/lib/validations/auth";
 
 export const SIDOARJO_LAT_MIN = -7.7;
@@ -58,7 +59,7 @@ const socialMediaLinksSchema = z
   .optional()
   .default({});
 
-export const createBusinessSchema = z.object({
+const baseBusinessSchema = z.object({
   name: z
     .string()
     .trim()
@@ -132,7 +133,17 @@ export const createBusinessSchema = z.object({
   private_doc: privateDocInputSchema.optional(),
 });
 
-export const updateBusinessSchema = createBusinessSchema
+export const createBusinessSchema = baseBusinessSchema.superRefine((data, ctx) => {
+  if (!isPointInsideSidoarjoPolygon(data.latitude, data.longitude)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["latitude"],
+      message: "Titik koordinat wajib berada di dalam batas wilayah Kabupaten Sidoarjo.",
+    });
+  }
+});
+
+export const updateBusinessSchema = baseBusinessSchema
   .omit({ photos: true })
   .partial()
   .extend({
@@ -143,6 +154,19 @@ export const updateBusinessSchema = createBusinessSchema
       .optional(),
     resubmit: z.boolean().optional(),
     deactivate: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      typeof data.latitude === "number" &&
+      typeof data.longitude === "number" &&
+      !isPointInsideSidoarjoPolygon(data.latitude, data.longitude)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["latitude"],
+        message: "Titik koordinat wajib berada di dalam batas wilayah Kabupaten Sidoarjo.",
+      });
+    }
   });
 
 export const verifyBusinessSchema = z

@@ -118,3 +118,85 @@ export function getSidoarjoSvgPath(
   });
   return `${commands.join(" ")} Z`;
 }
+
+/** Batas pandang & geser peta agar terkunci rapat di Kabupaten Sidoarjo */
+export const SIDOARJO_MAP_BOUNDS: [[number, number], [number, number]] = [
+  [-7.60, 112.44],
+  [-7.31, 112.90],
+];
+
+/** Cincin luar dunia untuk masker redup area di luar Kabupaten Sidoarjo pada Leaflet */
+export const WORLD_MASK_OUTER_RING: [number, number][] = [
+  [-90, -180],
+  [-90, 180],
+  [90, 180],
+  [90, -180],
+];
+
+function pointToSegmentDistance(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) {
+    return Math.hypot(px - ax, py - ay);
+  }
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  const projX = ax + t * dx;
+  const projY = ay + t * dy;
+  return Math.hypot(px - projX, py - projY);
+}
+
+/**
+ * Memastikan titik koordinat benar-benar berada di dalam poligon wilayah
+ * Kabupaten Sidoarjo (dengan toleransi tipis tepi sungai/desa perbatasan).
+ * Menolak Surabaya, Gresik, Mojokerto, Pasuruan, maupun perairan Selat Madura.
+ */
+export function isPointInsideSidoarjoPolygon(lat: number, lng: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+
+  // Tolak cepat di luar kotak batas ketat Kabupaten Sidoarjo
+  if (lat < -7.595 || lat > -7.315 || lng < 112.445 || lng > 112.895) {
+    return false;
+  }
+
+  let inside = false;
+  const poly = SIDOARJO_BOUNDARY_LATLNG;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+
+    const intersects =
+      yi > lng !== yj > lng &&
+      lat < ((xj - xi) * (lng - yi)) / (yj - yi) + xi;
+    if (intersects) inside = !inside;
+  }
+
+  if (inside) return true;
+
+  // Toleransi ~850m untuk desa perbatasan yang persis di tepi garis poligon sederhana
+  const BORDER_TOLERANCE_DEG = 0.008;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const d = pointToSegmentDistance(
+      lat,
+      lng,
+      poly[i][0],
+      poly[i][1],
+      poly[i + 1][0],
+      poly[i + 1][1]
+    );
+    if (d <= BORDER_TOLERANCE_DEG) {
+      return true;
+    }
+  }
+
+  return false;
+}

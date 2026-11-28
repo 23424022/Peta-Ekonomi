@@ -167,9 +167,9 @@ export default function OwnerDashboardPage() {
                   <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Menunggu Review
                   </span>
-                  <Clock3 className="h-4 w-4 text-amber-600" />
+                  <Clock3 className="h-4 w-4 text-[#1f6e55]" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
+                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
                   {counts.pending}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
@@ -182,9 +182,9 @@ export default function OwnerDashboardPage() {
                   <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Perlu Perbaikan
                   </span>
-                  <AlertCircle className="h-4 w-4 text-orange-600" />
+                  <AlertCircle className="h-4 w-4 text-rose-600" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-orange-700 sm:text-2xl">
+                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
                   {counts.revision}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
@@ -194,14 +194,14 @@ export default function OwnerDashboardPage() {
             </div>
 
             {counts.revision > 0 && (
-              <div className="rounded-2xl border border-orange-300/80 bg-orange-50/90 p-3.5 text-xs text-orange-900 sm:p-4 sm:text-sm">
+              <div className="rounded-2xl border border-rose-200/90 bg-rose-50/90 p-3.5 text-xs text-rose-900 sm:p-4 sm:text-sm">
                 <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
                   <div>
                     <p className="font-semibold">
                       Ada {counts.revision} pengajuan usaha yang membutuhkan revisi.
                     </p>
-                    <p className="mt-0.5 text-orange-800/90">
+                    <p className="mt-0.5 text-rose-800/90">
                       Silakan buka menu Daftar Usaha Saya untuk membaca catatan admin dan mengirim ulang perbaikan.
                     </p>
                   </div>

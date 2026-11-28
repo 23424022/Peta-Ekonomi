@@ -508,8 +508,8 @@ export function RealtimeChatClient() {
                 </div>
 
                 {rateLimitedNotice && (
-                  <div className="mx-3.5 mb-2 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <div className="mx-3.5 mb-2 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-700">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1f6e55]" />
                     <span>{rateLimitedNotice}</span>
                   </div>
                 )}

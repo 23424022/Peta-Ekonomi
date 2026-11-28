@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isPointInsideSidoarjoPolygon } from "@/lib/maps/sidoarjo-boundary";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone, sendWa } from "@/lib/wa/fonnte";
 
@@ -186,6 +187,12 @@ export async function POST(req: NextRequest) {
 
     case "location": {
       if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) {
+        if (!isPointInsideSidoarjoPolygon(lat, lng)) {
+          await stay(
+            "Titik lokasi yang dikirim berada di luar wilayah Kabupaten Sidoarjo. Mohon kirim lokasi di dalam Kab. Sidoarjo atau balas *lewati*."
+          );
+          break;
+        }
         cur.latitude = lat;
         cur.longitude = lng;
       } else if (/^lewati$/i.test(text)) {

@@ -240,7 +240,7 @@ export function CollapsibleGlassSidebar({
               ) : (
                 <Store className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {role === "admin" ? "Portal Admin PCNU & LPNU" : "Panel Pemilik Usaha"}
+              {role === "admin" ? "Admin PCNU Sidoarjo" : "Panel Pemilik Usaha"}
             </span>
           </div>
         )}
@@ -283,7 +283,7 @@ export function CollapsibleGlassSidebar({
                 ) : (
                   <Store className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {role === "admin" ? "Portal Admin PCNU & LPNU" : "Panel Pemilik Usaha"}
+                {role === "admin" ? "Admin PCNU Sidoarjo" : "Panel Pemilik Usaha"}
               </span>
             </div>
             {renderNavLinks(false)}
