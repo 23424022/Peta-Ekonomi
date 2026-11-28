@@ -512,8 +512,10 @@ export async function POST(req: NextRequest) {
       });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
       appendWaChatHistory(d, text, formatted);
-      await stay(
-        `${formatted}\n\nBalas *1* untuk daftar usaha, *3* untuk masuk dashboard, atau ketik *menu*.`
+      await say(
+        "menu",
+        `${formatted}\n\nBalas *1* untuk daftar usaha, *3* untuk masuk dashboard, atau ketik *menu*.`,
+        d
       );
       break;
     }
@@ -531,8 +533,10 @@ export async function POST(req: NextRequest) {
       });
       const formatted = formatChatbotReplyForWhatsApp(replyPayload, baseUrl);
       appendWaChatHistory(d, text, formatted);
-      await stay(
-        `${formatted}\n\nKetik kata kunci lain untuk mencari, atau *menu* untuk kembali.`
+      await say(
+        "search",
+        `${formatted}\n\nKetik kata kunci lain untuk mencari, atau *menu* untuk kembali.`,
+        d
       );
       break;
     }
