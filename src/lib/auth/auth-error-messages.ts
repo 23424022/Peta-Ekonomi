@@ -154,6 +154,14 @@ export function getOAuthErrorBanner(
     return "Layanan autentikasi Supabase belum dikonfigurasi pada environment server.";
   }
 
+  if (errorParam === "tautan_tidak_valid") {
+    return "Tautan masuk dari WhatsApp tidak valid. Kirim kata 'masuk' ke chatbot WhatsApp NU Sidoarjo untuk mendapatkan tautan baru.";
+  }
+
+  if (errorParam === "tautan_kadaluarsa") {
+    return "Tautan masuk dari WhatsApp sudah kedaluwarsa atau pernah digunakan. Kirim kata 'masuk' ke chatbot WhatsApp NU Sidoarjo untuk meminta tautan baru.";
+  }
+
   if (errorParam === "kode_oauth_kosong") {
     if (detailParam && detailParam.trim()) {
       return parseSupabaseAuthError({ message: detailParam.trim() }).message;

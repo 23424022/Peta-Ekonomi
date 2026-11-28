@@ -40,6 +40,18 @@ const INITIAL_TURN: ChatTurn = {
   ],
 };
 
+function buildWaBotHref(): string | null {
+  const raw = process.env.NEXT_PUBLIC_WA_BOT_NUMBER?.trim();
+  if (!raw) return null;
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+  else if (digits.startsWith("8")) digits = "62" + digits;
+  if (!/^628[1-9][0-9]{6,11}$/.test(digits)) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent("menu")}`;
+}
+
+const WA_BOT_HREF = buildWaBotHref();
+
 export function NuChatbotWidget({
   desktopOnly = false,
 }: {
@@ -228,6 +240,22 @@ export function NuChatbotWidget({
             )}
             <div ref={endRef} />
           </div>
+
+          {/* Lanjut di WhatsApp (opsional jika NEXT_PUBLIC_WA_BOT_NUMBER terisi) */}
+          {WA_BOT_HREF && (
+            <div className="flex items-center justify-between border-t border-[#1f6e55]/10 bg-[#edf5f1] px-3 py-1.5 text-[11px] text-[#144334]">
+              <span className="font-medium">Ingin daftar atau tanya via WA?</span>
+              <a
+                href={WA_BOT_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full bg-[#143e31] px-2.5 py-0.5 font-semibold text-white transition hover:bg-[#0e2d23]"
+              >
+                Chat WhatsApp
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          )}
 
           {/* Form Input */}
           <form

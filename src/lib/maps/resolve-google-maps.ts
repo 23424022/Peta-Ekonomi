@@ -1,3 +1,4 @@
+import { isPointInsideSidoarjoPolygon } from "@/lib/maps/sidoarjo-boundary";
 import {
   SIDOARJO_LAT_MAX,
   SIDOARJO_LAT_MIN,
@@ -25,7 +26,8 @@ export function isInsideSidoarjoBounds(lat: number, lng: number): boolean {
     lat >= SIDOARJO_LAT_MIN &&
     lat <= SIDOARJO_LAT_MAX &&
     lng >= SIDOARJO_LNG_MIN &&
-    lng <= SIDOARJO_LNG_MAX
+    lng <= SIDOARJO_LNG_MAX &&
+    isPointInsideSidoarjoPolygon(lat, lng)
   );
 }
 
