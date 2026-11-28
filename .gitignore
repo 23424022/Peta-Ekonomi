@@ -24,3 +24,6 @@ yarn-error.log*
 /.vercel
 /android-twa/*.keystore
 /android-twa/*.apk
+
+# temporary paste file buat set env Vercel (jangan di-commit)
+vercel-env.txt
