@@ -13,7 +13,6 @@ import {
 import {
   SIDOARJO_BOUNDARY_LATLNG,
   SIDOARJO_MAP_BOUNDS,
-  WORLD_MASK_OUTER_RING,
   isPointInsideSidoarjoPolygon,
 } from "@/lib/maps/sidoarjo-boundary";
 import { createLucideMapPinIcon } from "@/lib/maps/category-pin-icon";
@@ -246,20 +245,10 @@ export function LocationPinPicker({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <Polygon
-          positions={[WORLD_MASK_OUTER_RING, SIDOARJO_BOUNDARY_LATLNG]}
-          pathOptions={{
-            stroke: false,
-            fillColor: "#e6efe9",
-            fillOpacity: 0.94,
-            fillRule: "evenodd",
-          }}
-          interactive={false}
-        />
-        <Polygon
           positions={SIDOARJO_BOUNDARY_LATLNG}
           pathOptions={{
             color: "#1F6E55",
-            weight: 2.4,
+            weight: 2.5,
             opacity: 0.92,
             fillOpacity: 0,
           }}
