@@ -17,7 +17,7 @@ export function parseSupabaseAuthError(
     return {
       isEmailUnconfirmed: true,
       message:
-        "Email akun ini belum dikonfirmasi. Cek kotak masuk/spam email Anda, atau klik tombol Kirim Ulang Verifikasi di bawah.",
+        "Email akun ini belum dikonfirmasi dengan kode OTP 6 digit. Periksa kotak masuk/spam email Anda atau klik Kirim Ulang Kode OTP di bawah.",
     };
   }
 
@@ -105,12 +105,13 @@ export function parseSupabaseAuthError(
     code === "otp_expired" ||
     lower.includes("token has expired") ||
     lower.includes("otp_expired") ||
-    lower.includes("invalid otp")
+    lower.includes("invalid otp") ||
+    lower.includes("token is invalid")
   ) {
     return {
       isEmailUnconfirmed: true,
       message:
-        "Tautan verifikasi email sudah kedaluwarsa atau sudah digunakan. Silakan kirim ulang email verifikasi di halaman login.",
+        "Kode OTP tidak valid atau sudah kedaluwarsa. Periksa kembali 6 angka di email Anda atau klik Kirim Ulang Kode.",
     };
   }
 

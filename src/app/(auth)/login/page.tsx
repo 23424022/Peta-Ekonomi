@@ -235,7 +235,7 @@ function LoginFormContent() {
       setFormError(null);
       setEmailUnconfirmed(false);
       setFormSuccess(
-        `Email konfirmasi baru telah dikirim ke ${targetEmail}. Silakan periksa kotak masuk atau folder spam.`
+        `Kode OTP verifikasi baru telah dikirim ke ${targetEmail}. Silakan periksa kotak masuk atau folder spam.`
       );
     } catch {
       setFormError("Gagal mengirim ulang email verifikasi.");
@@ -397,17 +397,29 @@ function LoginFormContent() {
               </Link>
             )}
             {emailUnconfirmed && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                isLoading={resendingVerification}
-                onClick={handleResendVerification}
-                className="w-full border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
-              >
-                <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Kirim Ulang Email Verifikasi
-              </Button>
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={resendingVerification}
+                  onClick={handleResendVerification}
+                  className="w-full border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+                >
+                  <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Kirim Ulang Kode OTP
+                </Button>
+                {email.trim().includes("@") && (
+                  <Link
+                    href={`/register?verify_email=${encodeURIComponent(
+                      email.trim().toLowerCase()
+                    )}&next=${encodeURIComponent(nextPath)}`}
+                    className="inline-flex items-center font-bold text-[var(--color-primary)] underline-offset-2 hover:underline"
+                  >
+                    Masukkan Kode OTP 6 Digit &rarr;
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -418,7 +430,20 @@ function LoginFormContent() {
             className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>{formSuccess}</span>
+            <div className="space-y-1">
+              <p>{formSuccess}</p>
+              {email.trim().includes("@") &&
+                formSuccess.includes("Kode OTP verifikasi") && (
+                  <Link
+                    href={`/register?verify_email=${encodeURIComponent(
+                      email.trim().toLowerCase()
+                    )}&next=${encodeURIComponent(nextPath)}`}
+                    className="inline-flex items-center font-bold text-[#1f6e55] underline-offset-2 hover:underline"
+                  >
+                    Masukkan Kode OTP 6 Digit &rarr;
+                  </Link>
+                )}
+            </div>
           </div>
         )}
 
