@@ -60,16 +60,26 @@ const VALID_ACTIONS = new Set<string>([
   "dashboard",
 ]);
 
+export function resolveGeminiEndpoint(
+  model: string,
+  useVertexExpress = false
+): string {
+  const encodedModel = encodeURIComponent(model);
+  if (useVertexExpress) {
+    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodedModel}:generateContent`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent`;
+}
+
 function resolveLlmProvider(): ProviderConfig | null {
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (geminiKey) {
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-flash-lite-latest";
+    const useVertex = process.env.GEMINI_USE_VERTEX_EXPRESS?.trim() === "true";
     return {
       kind: "gemini",
       apiKey: geminiKey,
-      endpoint: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      endpoint: resolveGeminiEndpoint(model, useVertex),
       model,
     };
   }
@@ -268,18 +278,21 @@ FORMAT OUTPUT WAJIB JSON MURNI (tanpa teks tambahan di luar JSON):
 }`;
 }
 
-const GEMINI_FALLBACK_MODEL = "gemini-2.5-flash-lite";
-const GEMINI_RETRY_STATUSES = new Set([404, 429, 503]);
+const GEMINI_FALLBACK_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+];
+const GEMINI_RETRY_STATUSES = new Set([404, 408, 429, 503]);
 
 async function callGeminiModel(
   model: string,
   apiKey: string,
+  useVertexExpress: boolean,
   systemPrompt: string,
   contents: Array<{ role: string; parts: Array<{ text: string }> }>
 ): Promise<{ ok: boolean; status: number; text: string }> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = resolveGeminiEndpoint(model, useVertexExpress);
 
   const generationConfig: Record<string, unknown> = {
     temperature: 0.45,
@@ -290,34 +303,42 @@ async function callGeminiModel(
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemPrompt }],
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
       },
-      contents,
-      generationConfig,
-    }),
-    signal: AbortSignal.timeout(9500),
-  });
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
+        contents,
+        generationConfig,
+      }),
+      signal: AbortSignal.timeout(8500),
+    });
 
-  if (!res.ok) {
-    return { ok: false, status: res.status, text: "" };
+    if (!res.ok) {
+      return { ok: false, status: res.status, text: "" };
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+    const text =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text ?? "")
+        .join("\n") ?? "";
+
+    return { ok: true, status: res.status, text };
+  } catch (err) {
+    console.error("[chatbot-llm] Gemini request error:", err);
+    return { ok: false, status: 408, text: "" };
   }
-
-  const data = (await res.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  const text =
-    data?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text ?? "")
-      .join("\n") ?? "";
-
-  return { ok: true, status: res.status, text };
 }
 
 export async function generateLlmChatbotReply(
@@ -331,6 +352,7 @@ export async function generateLlmChatbotReply(
 
   try {
     if (provider.kind === "gemini") {
+      const useVertex = process.env.GEMINI_USE_VERTEX_EXPRESS?.trim() === "true";
       const contents = [
         ...trimmedHistory.map((turn) => ({
           role: turn.role === "assistant" ? "model" : "user",
@@ -345,21 +367,24 @@ export async function generateLlmChatbotReply(
       let geminiRes = await callGeminiModel(
         provider.model,
         provider.apiKey,
+        useVertex,
         systemPrompt,
         contents
       );
 
-      if (
-        !geminiRes.ok &&
-        GEMINI_RETRY_STATUSES.has(geminiRes.status) &&
-        provider.model !== GEMINI_FALLBACK_MODEL
-      ) {
-        geminiRes = await callGeminiModel(
-          GEMINI_FALLBACK_MODEL,
-          provider.apiKey,
-          systemPrompt,
-          contents
+      if (!geminiRes.ok && GEMINI_RETRY_STATUSES.has(geminiRes.status)) {
+        const fallbackModel = GEMINI_FALLBACK_MODELS.find(
+          (m) => m !== provider.model
         );
+        if (fallbackModel) {
+          geminiRes = await callGeminiModel(
+            fallbackModel,
+            provider.apiKey,
+            useVertex,
+            systemPrompt,
+            contents
+          );
+        }
       }
 
       if (!geminiRes.ok) {
