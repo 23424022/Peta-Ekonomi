@@ -118,35 +118,87 @@ function RegisterFormContent() {
 
     setSubmitting(true);
     try {
-      const checkRes = await fetch("/api/auth/check-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: parsed.data.email }),
-      });
-
-      if (checkRes.ok) {
-        const checkPayload = (await checkRes.json()) as {
-          success?: boolean;
-          data?: { exists?: boolean };
-        };
-        if (checkPayload.success && checkPayload.data?.exists) {
-          setIsDuplicateEmail(true);
-          setFormError(DUPLICATE_EMAIL_MESSAGE);
-          showToast({
-            title: "Email sudah terdaftar",
-            description: DUPLICATE_EMAIL_MESSAGE,
-            variant: "error",
-          });
-          return;
-        }
-      }
-
       const supabase = createSupabaseBrowserClient();
       const { data: currentSession } = await supabase.auth.getSession();
       if (currentSession.session) {
         await supabase.auth.signOut();
       }
 
+      const regRes = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: parsed.data.full_name,
+          email: parsed.data.email,
+          whatsapp_number: parsed.data.whatsapp_number ?? "",
+          password: parsed.data.password,
+        }),
+      });
+
+      const regPayload = (await regRes.json().catch(() => null)) as {
+        success?: boolean;
+        data?: { mode?: string; email?: string };
+        error?: { code?: string; message?: string };
+      } | null;
+
+      if (regRes.status === 409) {
+        setIsDuplicateEmail(true);
+        const dupMsg = regPayload?.error?.message ?? DUPLICATE_EMAIL_MESSAGE;
+        setFormError(dupMsg);
+        showToast({
+          title: "Email sudah terdaftar",
+          description: dupMsg,
+          variant: "error",
+        });
+        return;
+      }
+
+      if (
+        regRes.ok &&
+        regPayload?.success &&
+        regPayload.data?.mode === "instant_login"
+      ) {
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: parsed.data.email,
+          password: parsed.data.password,
+        });
+
+        if (signInErr) {
+          setIsDuplicateEmail(true);
+          const msg =
+            "Akun berhasil dibuat, namun gagal masuk otomatis. Silakan masuk lewat halaman Masuk.";
+          setFormError(msg);
+          showToast({
+            title: "Akun dibuat",
+            description: msg,
+            variant: "info",
+          });
+          return;
+        }
+
+        showToast({
+          title: "Akun berhasil dibuat",
+          description: "Selamat bergabung di Peta Perekonomian NU Sidoarjo.",
+          variant: "success",
+        });
+        redirectAfterAuth(parsed.data.whatsapp_number ?? "");
+        return;
+      }
+
+      if (regRes.status !== 503) {
+        const errMsg =
+          regPayload?.error?.message ??
+          "Pendaftaran gagal. Silakan periksa kembali data Anda atau coba lagi.";
+        setFormError(errMsg);
+        showToast({
+          title: "Pendaftaran gagal",
+          description: errMsg,
+          variant: "error",
+        });
+        return;
+      }
+
+      // Fallback ke signUp standar hanya jika server belum dikonfigurasi service role (503)
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
