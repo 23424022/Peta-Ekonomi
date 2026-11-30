@@ -15,6 +15,7 @@ import {
   phoneVariants,
   sendWa,
 } from "@/lib/wa/fonnte";
+import { createWaLoginToken } from "@/lib/wa/login-token";
 import {
   extractFirstHttpsUrl,
   parseWaOperationalHours,
@@ -182,6 +183,15 @@ async function handleMagicLinkLogin(
     return true;
   }
 
+  const signedToken = createWaLoginToken(account.id);
+  if (signedToken) {
+    await sendWa(
+      phone,
+      `Cukup sentuh tautan di bawah ini untuk langsung masuk ke Dashboard Pemilik Usaha (otomatis, tanpa perlu sandi — berlaku 60 menit):\n${baseUrl}/auth/wa-login?t=${encodeURIComponent(signedToken)}\n\nJangan bagikan tautan ini kepada orang lain.`
+    );
+    return true;
+  }
+
   const { data: link, error: linkErr } = await db.auth.admin.generateLink({
     type: "magiclink",
     email: account.email,
@@ -207,23 +217,47 @@ async function handleMagicLinkLogin(
 async function sendCompletionWithMagicLink(
   db: ReturnType<typeof createSupabaseAdminClient>,
   phone: string,
+  userId: string | undefined,
   email: string,
   baseUrl: string,
   savedCount: number
 ) {
-  const { data: link } = await db.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-  });
-  const hashed = link?.properties?.hashed_token;
+  let loginPath = "";
+  let resolvedUserId = userId;
+  if (!resolvedUserId) {
+    const { data: userRow } = await db
+      .from("users")
+      .select("id")
+      .eq("email", email)
+      .limit(1)
+      .maybeSingle<{ id: string }>();
+    resolvedUserId = userRow?.id;
+  }
+
+  const signedToken = resolvedUserId
+    ? createWaLoginToken(resolvedUserId)
+    : null;
+  if (signedToken) {
+    loginPath = `${baseUrl}/auth/wa-login?t=${encodeURIComponent(signedToken)}`;
+  } else {
+    const { data: link } = await db.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+    });
+    const hashed = link?.properties?.hashed_token;
+    if (hashed) {
+      loginPath = `${baseUrl}/auth/wa-login?token_hash=${encodeURIComponent(hashed)}`;
+    }
+  }
+
   await db.from("wa_sessions").delete().eq("phone", phone);
 
   const countLabel = savedCount > 1 ? `${savedCount} usaha` : "usaha";
   await sendWa(
     phone,
     `Alhamdulillah, semua data ${countLabel} Bapak/Ibu sudah tercatat dan menunggu verifikasi Admin PCNU/LPNU Sidoarjo 🙏\n\n` +
-      (hashed
-        ? `Cukup sentuh tautan ini untuk langsung masuk ke Dashboard (otomatis, tanpa perlu sandi):\n${baseUrl}/auth/wa-login?token_hash=${encodeURIComponent(hashed)}\n\n`
+      (loginPath
+        ? `Cukup sentuh tautan ini untuk langsung masuk ke Dashboard (otomatis, tanpa perlu sandi — berlaku 60 menit):\n${loginPath}\n\n`
         : "") +
       "Kalau suatu saat ingin membuka Dashboard lagi, cukup ketik *masuk* di chat ini. Ketik *menu* untuk kembali ke menu utama."
   );
@@ -905,6 +939,7 @@ export async function POST(req: NextRequest) {
         await sendCompletionWithMagicLink(
           db,
           phone,
+          userAccount.id,
           userAccount.email,
           baseUrl,
           d.saved_count
@@ -935,6 +970,7 @@ export async function POST(req: NextRequest) {
         await sendCompletionWithMagicLink(
           db,
           phone,
+          d.existing_user_id,
           emailToUse,
           baseUrl,
           d.saved_count ?? 1

@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
   isSupabaseServiceRoleConfigured,
 } from "@/lib/supabase/env";
+import { verifyWaLoginToken } from "@/lib/wa/login-token";
 
 type PendingCookie = {
   name: string;
@@ -39,23 +40,34 @@ function escapeHtml(raw: string): string {
 }
 
 /**
- * Halaman konfirmasi GET agar crawler link-preview WhatsApp tidak mengonsumsi
- * token magic-link sekali pakai sebelum pengguna benar-benar menekan tombol masuk.
+ * Halaman konfirmasi GET agar preview WhatsApp / prefetch browser tidak memicu login,
+ * lalu langsung men-submit form POST saat halaman benar-benar terlihat di browser pengguna.
  */
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = resolveOrigin(request, requestUrl);
-  const tokenHash = requestUrl.searchParams.get("token_hash")?.trim();
+  const signedToken = requestUrl.searchParams.get("t")?.trim() ?? "";
+  const tokenHash = requestUrl.searchParams.get("token_hash")?.trim() ?? "";
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(new URL("/login?error=konfigurasi", origin));
   }
 
-  if (!tokenHash) {
+  if (signedToken) {
+    if (!verifyWaLoginToken(signedToken)) {
+      return NextResponse.redirect(
+        new URL("/login?error=tautan_kadaluarsa", origin)
+      );
+    }
+  } else if (!tokenHash) {
     return NextResponse.redirect(
       new URL("/login?error=tautan_tidak_valid", origin)
     );
   }
+
+  const hiddenField = signedToken
+    ? `<input type="hidden" name="t" value="${escapeHtml(signedToken)}" />`
+    : `<input type="hidden" name="token_hash" value="${escapeHtml(tokenHash)}" />`;
 
   const html = `<!DOCTYPE html>
 <html lang="id">
@@ -134,15 +146,30 @@ export async function GET(request: NextRequest) {
     <h1>Peta Perekonomian NU Sidoarjo</h1>
     <p>Mengalihkan otomatis ke Dashboard Pemilik Usaha...</p>
     <form id="wa-login-form" method="POST" action="/auth/wa-login">
-      <input type="hidden" name="token_hash" value="${escapeHtml(tokenHash)}" />
+      ${hiddenField}
       <button type="submit">Masuk ke Dashboard</button>
     </form>
   </main>
   <script>
-    window.addEventListener("DOMContentLoaded", function () {
-      var form = document.getElementById("wa-login-form");
-      if (form) form.submit();
-    });
+    (function () {
+      var submitted = false;
+      function tryAutoSubmit() {
+        if (submitted) return;
+        if (document.prerendering) return;
+        if (document.visibilityState && document.visibilityState !== "visible") return;
+        var form = document.getElementById("wa-login-form");
+        if (!form) return;
+        submitted = true;
+        form.submit();
+      }
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", tryAutoSubmit);
+      } else {
+        tryAutoSubmit();
+      }
+      document.addEventListener("visibilitychange", tryAutoSubmit);
+      document.addEventListener("prerenderingchange", tryAutoSubmit);
+    })();
   </script>
 </body>
 </html>`;
@@ -156,7 +183,10 @@ export async function GET(request: NextRequest) {
   });
 }
 
-/** Verifikasi token magic-link hanya lewat POST dari interaksi pengguna. */
+/**
+ * Tukar token WA bertanda-tangan HMAC (`t`) dengan magic-link baru secara on-demand,
+ * atau verifikasi legacy `token_hash` lewat POST.
+ */
 export async function POST(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = resolveOrigin(request, requestUrl);
@@ -176,15 +206,18 @@ export async function POST(request: NextRequest) {
     return redirectWithCookies("/login?error=konfigurasi", []);
   }
 
+  let signedToken = "";
   let tokenHash = "";
   try {
     const formData = await request.formData();
+    signedToken = String(formData.get("t") ?? "").trim();
     tokenHash = String(formData.get("token_hash") ?? "").trim();
   } catch {
+    signedToken = "";
     tokenHash = "";
   }
 
-  if (!tokenHash) {
+  if (!signedToken && !tokenHash) {
     return redirectWithCookies("/login?error=tautan_tidak_valid", []);
   }
 
@@ -201,6 +234,83 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  if (signedToken) {
+    const verified = verifyWaLoginToken(signedToken);
+    if (!verified) {
+      return redirectWithCookies("/login?error=tautan_kadaluarsa", []);
+    }
+
+    if (!isSupabaseServiceRoleConfigured()) {
+      return redirectWithCookies("/login?error=konfigurasi", []);
+    }
+
+    const adminClient = createSupabaseAdminClient();
+    const [{ data: profile }, { data: authData, error: authUserErr }] =
+      await Promise.all([
+        adminClient
+          .from("users")
+          .select("role, is_active, email")
+          .eq("id", verified.userId)
+          .maybeSingle<{ role?: string; is_active?: boolean; email?: string }>(),
+        adminClient.auth.admin.getUserById(verified.userId),
+      ]);
+
+    const authEmail = authData?.user?.email || profile?.email;
+    if (authUserErr || !authEmail) {
+      console.error("[wa-login] user tidak ditemukan:", authUserErr?.message);
+      return redirectWithCookies("/login?error=tautan_kadaluarsa", []);
+    }
+
+    if (profile?.is_active === false) {
+      return redirectWithCookies("/login?error=akun_nonaktif", []);
+    }
+
+    if (profile?.role === "ADMIN") {
+      return redirectWithCookies("/login?error=gunakan_portal_admin", []);
+    }
+
+    const { data: minted, error: mintErr } =
+      await adminClient.auth.admin.generateLink({
+        type: "magiclink",
+        email: authEmail,
+      });
+    const freshHash = minted?.properties?.hashed_token;
+
+    if (mintErr || !freshHash) {
+      console.error("[wa-login] gagal mint on-demand:", mintErr?.message);
+      return redirectWithCookies("/login?error=tautan_kadaluarsa", []);
+    }
+
+    let verifyResult = await supabase.auth.verifyOtp({
+      type: "email",
+      token_hash: freshHash,
+    });
+    if (verifyResult.error) {
+      verifyResult = await supabase.auth.verifyOtp({
+        type: "magiclink",
+        token_hash: freshHash,
+      });
+    }
+
+    if (verifyResult.error) {
+      console.error("[wa-login] verifyOtp gagal:", verifyResult.error.message);
+      return redirectWithCookies(
+        "/login?error=tautan_kadaluarsa",
+        pendingCookies
+      );
+    }
+
+    if (pendingCookies.length === 0 && verifyResult.data?.session) {
+      await supabase.auth.setSession({
+        access_token: verifyResult.data.session.access_token,
+        refresh_token: verifyResult.data.session.refresh_token,
+      });
+    }
+
+    return redirectWithCookies("/dashboard", pendingCookies);
+  }
+
+  // Fallback untuk tautan lama (?token_hash=...)
   let verifyResult = await supabase.auth.verifyOtp({
     type: "email",
     token_hash: tokenHash,
@@ -266,7 +376,10 @@ export async function POST(request: NextRequest) {
 
   if (profile?.role === "ADMIN") {
     await supabase.auth.signOut();
-    return redirectWithCookies("/login?error=gunakan_portal_admin", pendingCookies);
+    return redirectWithCookies(
+      "/login?error=gunakan_portal_admin",
+      pendingCookies
+    );
   }
 
   return redirectWithCookies("/dashboard", pendingCookies);
