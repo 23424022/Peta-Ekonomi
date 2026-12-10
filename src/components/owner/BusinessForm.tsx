@@ -75,6 +75,19 @@ export interface BusinessFormInitialData {
   rejected_reason: string | null;
   photos: UploadedPhotoDraft[];
   has_nib_doc?: boolean;
+  nib_doc?: {
+    nib_number: string | null;
+    nib_document_path?: string | null;
+  } | null;
+}
+
+// Pengguna sering menulis "instagram.com/namausaha" tanpa https://, padahal validasi
+// server mewajibkan URL lengkap. Lengkapi otomatis supaya simpan tidak gagal.
+function normalizeUrl(raw: string): string {
+  const value = raw.trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  return `https://${value.replace(/^\/+/, "")}`;
 }
 
 interface BusinessFormProps {
@@ -159,7 +172,9 @@ export function BusinessForm({
   const [photos, setPhotos] = React.useState<UploadedPhotoDraft[]>(
     initialData?.photos ?? []
   );
-  const [nibNumber, setNibNumber] = React.useState("");
+  const [nibNumber, setNibNumber] = React.useState(
+    initialData?.nib_doc?.nib_number ?? ""
+  );
   const [nibDocPath, setNibDocPath] = React.useState<string | null>(null);
   const [nibUploadedLabel, setNibUploadedLabel] = React.useState<string | null>(
     initialData?.has_nib_doc ? "Dokumen NIB tersimpan aman (Privat)" : null
@@ -173,6 +188,15 @@ export function BusinessForm({
     {}
   );
   const [formError, setFormError] = React.useState<string | null>(null);
+  const formErrorRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Pesan error tampil di atas form yang panjang; di HP tombol simpan ada di paling bawah,
+  // jadi tanpa scroll otomatis pengguna tidak tahu kenapa data gagal tersimpan.
+  React.useEffect(() => {
+    if (formError && formErrorRef.current) {
+      formErrorRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [formError]);
 
   React.useEffect(() => {
     let active = true;
@@ -505,8 +529,12 @@ export function BusinessForm({
     const formattedPrice = formatPriceRange(minPrice, maxPrice);
 
     const socialLinks: Record<string, string> = {};
-    if (instagramUrl.trim()) socialLinks.instagram = instagramUrl.trim();
-    if (websiteUrl.trim()) socialLinks.website = websiteUrl.trim();
+    const normalizedInstagram = normalizeUrl(instagramUrl);
+    const normalizedWebsite = normalizeUrl(websiteUrl);
+    if (normalizedInstagram) socialLinks.instagram = normalizedInstagram;
+    if (normalizedWebsite) socialLinks.website = normalizedWebsite;
+    setInstagramUrl(normalizedInstagram);
+    setWebsiteUrl(normalizedWebsite);
 
     const payload: Record<string, unknown> = {
       name: name.trim(),
@@ -531,10 +559,16 @@ export function BusinessForm({
       })),
     };
 
-    if (nibNumber.trim() || nibDocPath) {
+    // Server melakukan upsert penuh pada dokumen privat. Kalau hanya nomor atau hanya
+    // berkas yang diubah, nilai lama yang tidak diubah wajib ikut dikirim agar tidak terhapus.
+    const savedNibNumber = initialData?.nib_doc?.nib_number ?? "";
+    const savedNibPath = initialData?.nib_doc?.nib_document_path ?? null;
+    const nibChanged =
+      nibNumber.trim() !== savedNibNumber.trim() || Boolean(nibDocPath);
+    if (nibChanged && (nibNumber.trim() || nibDocPath || savedNibPath)) {
       payload.private_doc = {
         nib_number: nibNumber.trim() || null,
-        nib_document_path: nibDocPath || null,
+        nib_document_path: nibDocPath || savedNibPath || null,
       };
     }
 
@@ -545,7 +579,9 @@ export function BusinessForm({
       payload.resubmit = true;
     }
 
+    if (submitting) return;
     setSubmitting(true);
+    let saved = false;
     try {
       const endpoint =
         mode === "create"
@@ -559,38 +595,53 @@ export function BusinessForm({
         body: JSON.stringify(payload),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setFieldErrors(json?.error?.details ?? {});
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        const details: Record<string, string[]> = json?.error?.details ?? {};
+        // Error tautan dikirim server dengan key "social_media_links.instagram" dst.
+        // Petakan ke key yang dibaca input supaya pesannya muncul di kolom yang benar.
+        const mapped: Record<string, string[]> = { ...details };
+        for (const [key, messages] of Object.entries(details)) {
+          if (key.startsWith("social_media_links.")) {
+            mapped[key.replace("social_media_links.", "social_")] = messages;
+          }
+        }
+        setFieldErrors(mapped);
         setFormError(
-          json?.error?.message ?? "Gagal menyimpan data pengajuan usaha."
+          json?.error?.message ??
+            "Data belum tersimpan. Periksa kolom yang ditandai merah."
         );
         showToast({
-          title: "Pengajuan belum dapat disimpan",
+          title: "Data belum tersimpan",
           description:
-            json?.error?.message ?? "Periksa kembali isian yang ditandai merah.",
+            json?.error?.message ?? "Periksa kolom yang ditandai merah.",
           variant: "error",
         });
         return;
       }
 
+      saved = true;
       showToast({
         title:
-          mode === "create"
-            ? "Usaha berhasil didaftarkan"
-            : "Perubahan usaha berhasil disimpan",
+          mode === "create" ? "Usaha terkirim" : "Perubahan tersimpan",
         description:
           mode === "create"
-            ? "Pengajuan Anda berstatus Menunggu Verifikasi Admin LPNU."
-            : "Data usaha telah diperbarui sesuai ketentuan moderasi.",
+            ? "Admin LPNU akan mengecek data Anda dulu sebelum tampil di peta."
+            : json?.data?.status === "PENDING" &&
+              initialData?.status !== "PENDING"
+            ? "Karena ada data utama yang diubah, usaha ini dicek ulang oleh admin."
+            : "Data usaha sudah diperbarui.",
         variant: "success",
       });
       router.push(backHref);
       router.refresh();
     } catch {
-      setFormError("Terjadi gangguan jaringan saat mengirim data.");
+      setFormError(
+        "Koneksi terputus saat menyimpan. Cek internet Anda lalu coba lagi."
+      );
     } finally {
-      setSubmitting(false);
+      // Tetap kunci tombol setelah berhasil supaya tidak terkirim dua kali selama pindah halaman
+      if (!saved) setSubmitting(false);
     }
   }
 
@@ -636,8 +687,9 @@ export function BusinessForm({
 
       {formError && (
         <div
+          ref={formErrorRef}
           role="alert"
-          className="rounded-2xl border border-rose-300 bg-rose-50/95 p-3.5 text-xs font-medium text-rose-800 sm:text-sm"
+          className="scroll-mt-24 rounded-2xl border border-rose-300 bg-rose-50/95 p-3.5 text-xs font-medium text-rose-800 sm:text-sm"
         >
           {formError}
         </div>
@@ -905,14 +957,19 @@ export function BusinessForm({
 
       {/* Bagian 3: Foto Usaha (1-3) */}
       <Card className="p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-3">
-          <div>
-            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-              3. Foto Tempat / Produk Usaha (Wajib 1–3 Foto)
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-              Format JPG, PNG, atau WebP maksimal 2 MB per foto. Foto pertama menjadi sampul utama di peta.
-            </p>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 pb-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+              3
+            </span>
+            <div>
+              <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+                Foto Usaha (Wajib, 1–3 Foto)
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+                JPG, PNG, atau WebP, maksimal 2 MB per foto. Foto pertama dipakai sebagai sampul.
+              </p>
+            </div>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--color-primary-hover)]">
             {uploadingPhoto ? (
@@ -1005,7 +1062,7 @@ export function BusinessForm({
               Informasi Pelengkap &amp; Dokumen NIB Privat (Opsional)
             </h3>
             <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-              Nomor dan berkas NIB bersifat 100% rahasia untuk verifikasi Admin LPNU dan tidak pernah ditampilkan ke publik.
+              Nomor dan berkas NIB hanya dipakai admin LPNU untuk verifikasi. Pengunjung peta tidak bisa melihatnya.
             </p>
           </div>
         </div>
@@ -1230,16 +1287,20 @@ export function BusinessForm({
 
           <Input
             label="Tautan Instagram"
-            placeholder="https://instagram.com/namausaha"
+            placeholder="instagram.com/namausaha"
+            inputMode="url"
             value={instagramUrl}
             onChange={(e) => setInstagramUrl(e.target.value)}
+            error={fieldErrors.social_instagram?.[0]}
           />
 
           <Input
             label="Tautan Website / Katalog"
-            placeholder="https://contohusaha.id"
+            placeholder="contohusaha.id"
+            inputMode="url"
             value={websiteUrl}
             onChange={(e) => setWebsiteUrl(e.target.value)}
+            error={fieldErrors.social_website?.[0]}
           />
 
           <div className="sm:col-span-2">
@@ -1314,15 +1375,22 @@ export function BusinessForm({
         </div>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 pb-8 sm:pb-4">
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex items-center justify-end gap-2.5 rounded-2xl border border-emerald-950/8 bg-white/95 p-2.5 shadow-[0_-6px_20px_-10px_rgba(17,62,48,0.25)] backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-4 sm:shadow-none sm:backdrop-blur-none lg:bottom-4">
         <Button
           type="button"
           variant="outline"
+          disabled={submitting}
           onClick={() => router.push(backHref)}
         >
           Batal
         </Button>
-        <Button type="submit" isLoading={submitting} size="lg">
+        <Button
+          type="submit"
+          isLoading={submitting}
+          disabled={uploadingPhoto || uploadingNib}
+          size="lg"
+          className="flex-1 sm:flex-none"
+        >
           {mode === "create"
             ? "Kirim Pengajuan Usaha"
             : initialData?.status === "REVISION"

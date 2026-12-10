@@ -33,6 +33,14 @@ export interface LlmBusinessContext {
   priceRange?: string | null;
 }
 
+export interface LlmRagChunk {
+  index: number;
+  sourceType: string;
+  title: string;
+  content: string;
+  location?: string;
+}
+
 export interface LlmGenerateParams {
   message: string;
   channel: "web" | "whatsapp";
@@ -42,6 +50,9 @@ export interface LlmGenerateParams {
   categoryNames: string[];
   matchedDistrictName?: string | null;
   matchedVillageName?: string | null;
+  ragChunks?: LlmRagChunk[];
+  structuredFacts?: string | null;
+  ragStatus?: "ok" | "no_relevant_context" | "degraded" | "unavailable";
 }
 
 interface ProviderConfig {
@@ -234,6 +245,22 @@ function buildSystemPrompt(params: LlmGenerateParams): string {
           .join("\n")
       : "(Tidak ada usaha yang cocok di hasil pencarian saat ini)";
 
+  const ragContextLines =
+    params.ragChunks && params.ragChunks.length > 0
+      ? params.ragChunks
+          .map(
+            (chunk) =>
+              `[Sumber ${chunk.index}: ${chunk.title} (${chunk.sourceType})]\n${chunk.content}`
+          )
+          .join("\n\n")
+      : params.ragStatus === "degraded" || params.ragStatus === "unavailable"
+      ? "(Layanan pencarian pengetahuan semantik sedang tidak tersedia; hanya gunakan fakta SQL dan daftar usaha terstruktur di bawah bila ada.)"
+      : "(Tidak ditemukan potongan konteks dokumen yang relevan untuk pertanyaan ini.)";
+
+  const structuredFactsBlock = params.structuredFacts?.trim()
+    ? params.structuredFacts.trim()
+    : `Total usaha terverifikasi saat ini: ${params.approvedCount}\nKategori aktif: ${params.categoryNames.join(", ")}`;
+
   const channelRules =
     params.channel === "whatsapp"
       ? `KANAL: WhatsApp.
@@ -253,21 +280,26 @@ ATURAN UTAMA:
    - Wajib membalas dalam Bahasa Indonesia yang bersih dan natural.
    - DILARANG menyelipkan kata-kata Bahasa Jawa (seperti nggih, kulo, saged, monggo, njenengan, sampeyan) apabila pesan pengguna memakai Bahasa Indonesia.
    - Hanya balas dengan Bahasa Jawa jika pesan terakhir pengguna benar-benar ditulis dalam Bahasa Jawa.
-1. PERTANYAAN UMUM / OOT (OUT-OF-TOPIC):
-   - Kamu BOLEH menjawab pertanyaan umum/OOT dengan ramah, cerdas, jelas, dan membantu (misalnya seputar agama/NU, resep masakan, tips jualan UMKM, teknologi, kesehatan umum, tebak-tebakan ringan, matematika, terjemahan, atau obrolan santai).
-   - Untuk pertanyaan OOT / non-pencarian usaha, set "include_businesses": false.
-2. ANTI-HALUSINASI DATA USAHA:
-   - Bila pengguna mencari usaha, toko, lembaga, kampus, rumah sakit, atau produk di Sidoarjo, HANYA gunakan daftar usaha pada HASIL_DATABASE_RIIL di bawah.
-   - DILARANG KERAS mengarang nama toko, alamat, nomor HP, jam buka, atau harga yang tidak ada di HASIL_DATABASE_RIIL.
-   - Jika daftar kosong namun pengguna menanyakan kategori/lokasi tertentu, jujur katakan belum ditemukan yang cocok di direktori saat ini dan sarankan cek Peta atau daftar usaha baru.
+1. PRIORITAS KONTEKS & ANTI-HALUSINASI (WAJIB):
+   - Utamakan fakta dari KONTEKS_RETRIEVAL_DATABASE, DATA_TERSTRUKTUR_SQL, dan HASIL_DATABASE_RIIL di bawah saat menjawab pertanyaan seputar Peta Perekonomian NU Sidoarjo, data usaha, alamat, jam buka, harga, jumlah wilayah, atau panduan platform.
+   - DILARANG KERAS mengarang usaha, toko, alamat, nomor kontak, jam buka, harga, statistik, atau membuat sumber referensi palsu yang tidak ada di konteks.
+   - Jika informasi usaha atau topik platform yang dicari pengguna TIDAK ditemukan dalam konteks maupun database, katakan dengan jujur bahwa data tersebut belum tersedia di direktori saat ini.
+   - JANGAN PERNAH menyebut detail teknis internal seperti embedding, vector, pgvector, cosine, similarity score, RPC, atau nomor chunk kepada pengguna.
+2. PERTANYAAN UMUM / OOT (OUT-OF-TOPIC):
+   - Jika pertanyaan jelas di luar database usaha Sidoarjo (misalnya pengetahuan umum, resep, tips UMKM, agama/NU, sains, atau obrolan santai), kamu BOLEH menjawab dengan jujur, ramah, dan membantu.
+   - Untuk pertanyaan OOT / non-pencarian usaha, wajib set "include_businesses": false.
 3. DATA PLATFORM RIIL:
    - Cakupan resmi: Kabupaten Sidoarjo (18 Kecamatan: ${districtList}; ${SIDOARJO_DESA_COUNT} Desa & ${SIDOARJO_KELURAHAN_COUNT} Kelurahan, total ${SIDOARJO_VILLAGES_MASTER.length} wilayah).
-   - Kategori aktif: ${params.categoryNames.join(", ")}.
-   - Total usaha terverifikasi saat ini: ${params.approvedCount}.
    - NIB 13 digit bersifat 100% privat (hanya untuk admin verifikator PCNU/LPNU).
    - Titik pin lokasi usaha terkunci 100% di dalam batas Kabupaten Sidoarjo.
 
-KONTEKS PENCARIAN SAAT INI:
+DATA_TERSTRUKTUR_SQL:
+${structuredFactsBlock}
+
+KONTEKS_RETRIEVAL_DATABASE:
+${ragContextLines}
+
+KONTEKS PENCARIAN TERSTRUKTUR SAAT INI:
 - Kecamatan terdeteksi: ${params.matchedDistrictName ?? "-"}
 - Desa/Kelurahan terdeteksi: ${params.matchedVillageName ?? "-"}
 - HASIL_DATABASE_RIIL:

@@ -8,6 +8,7 @@ import {
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { dispatchUserNotification } from "@/lib/notifications/dispatch";
 import { buildVerificationStatusEmail } from "@/lib/notifications/email";
+import { safeSyncBusinessRag } from "@/lib/rag/ingest";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 import { BUSINESS_STATUS_LABELS } from "@/lib/utils";
@@ -151,6 +152,7 @@ export async function POST(
   }
 
   revalidatePublicBusinessData(id);
+  void safeSyncBusinessRag(id);
 
   return jsonSuccess(updated);
 }

@@ -8,6 +8,10 @@ import {
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { notifyAdminsNewSubmission } from "@/lib/notifications/dispatch";
 import {
+  safeDeleteBusinessRag,
+  safeSyncBusinessRag,
+} from "@/lib/rag/ingest";
+import {
   PRIVATE_DOCS_BUCKET,
   PUBLIC_PHOTOS_BUCKET,
 } from "@/lib/storage/business-storage";
@@ -372,12 +376,23 @@ export async function PATCH(
 
   // Perbarui NIB privat jika disertakan
   if (input.private_doc) {
-    await supabase.from("business_private_docs").upsert({
-      business_id: id,
-      nib_number: input.private_doc.nib_number ?? null,
-      nib_document_path: input.private_doc.nib_document_path ?? null,
-      uploaded_by: user.id,
-    });
+    const { error: nibError } = await supabase
+      .from("business_private_docs")
+      .upsert({
+        business_id: id,
+        nib_number: input.private_doc.nib_number ?? null,
+        nib_document_path: input.private_doc.nib_document_path ?? null,
+        uploaded_by: user.id,
+      });
+
+    // Sebelumnya error di sini diabaikan, jadi pengguna melihat "tersimpan" padahal NIB gagal disimpan.
+    if (nibError) {
+      return jsonError(
+        "VALIDATION_ERROR",
+        "Data usaha tersimpan, tetapi nomor/berkas NIB gagal disimpan. Coba simpan sekali lagi.",
+        400
+      );
+    }
   }
 
   const { data: finalRow } = await supabase
@@ -400,6 +415,7 @@ export async function PATCH(
   }
 
   revalidatePublicBusinessData(id);
+  void safeSyncBusinessRag(id);
 
   return jsonSuccess(finalRow ?? updatedRow);
 }
@@ -488,6 +504,7 @@ export async function DELETE(
   }
 
   revalidatePublicBusinessData(id);
+  void safeDeleteBusinessRag(id);
 
   return jsonSuccess({ deleted: true, id });
 }

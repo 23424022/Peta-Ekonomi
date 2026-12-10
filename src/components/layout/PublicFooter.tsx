@@ -1,74 +1,66 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 
+const footerLinks = [
+  { href: "/peta", label: "Buka peta usaha" },
+  { href: "/dashboard/usaha/baru", label: "Daftarkan usaha" },
+  { href: "/dashboard", label: "Dashboard pemilik" },
+  { href: "/admin/login", label: "Masuk admin PCNU" },
+];
+
 export function PublicFooter() {
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="mt-6 px-3 pb-24 sm:px-6 md:mt-16 md:pb-8">
-      <div className="glass-surface mx-auto max-w-7xl overflow-hidden rounded-2xl sm:rounded-3xl">
-        <div className="grid gap-4 px-4 py-5 sm:px-6 md:grid-cols-3 md:gap-8 md:py-9">
-          <div className="space-y-2">
+    // Padding bawah mobile memberi ruang untuk bottom nav + tombol Asisten NU yang melayang
+    <footer className="mt-10 border-t border-emerald-950/8 bg-white/70 pb-[calc(9rem+env(safe-area-inset-bottom))] md:mt-16 md:pb-0">
+      <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 md:pt-10">
+        <div className="grid gap-7 md:grid-cols-[1.4fr_1fr_1fr] md:gap-10">
+          <div className="space-y-3">
             <BrandLogo href="/" />
-            <p className="text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
-              Direktori dan pemetaan usaha digital kerja sama{" "}
-              <strong className="text-[var(--color-ink)]">
-                PCNU Kabupaten Sidoarjo
-              </strong>{" "}
-              dan <strong className="text-[var(--color-ink)]">LPNU</strong> untuk
-              ekonomi warga Nahdliyin di 18 kecamatan.
+            <p className="max-w-sm text-[13px] leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
+              Direktori usaha warga Nahdliyin di 18 kecamatan Sidoarjo, dikelola
+              PCNU dan LPNU Kabupaten Sidoarjo.
             </p>
           </div>
 
-          <div className="space-y-1.5 md:space-y-2">
-            <h4 className="text-xs font-bold text-[var(--color-ink)] sm:text-sm">
-              Navigasi Cepat
-            </h4>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-[var(--color-ink-muted)] md:grid-cols-1 md:text-sm">
-              <li>
-                <Link href="/peta" className="hover:text-[var(--color-primary)]">
-                  Peta Perekonomian NU Sidoarjo
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/usaha/baru"
-                  className="hover:text-[var(--color-primary)]"
-                >
-                  Daftarkan Usaha
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard"
-                  className="hover:text-[var(--color-primary)]"
-                >
-                  Dashboard Pemilik Usaha
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/admin/login"
-                  className="hover:text-[var(--color-primary)]"
-                >
-                  Login Admin PCNU
-                </Link>
-              </li>
+          <nav aria-label="Tautan footer">
+            <h2 className="mb-1 text-[11px] font-bold tracking-wider text-[var(--color-secondary)] uppercase">
+              Menu
+            </h2>
+            <ul className="divide-y divide-emerald-950/6 md:divide-y-0">
+              {footerLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="flex min-h-11 items-center justify-between gap-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:text-[var(--color-primary)] md:min-h-9"
+                  >
+                    {link.label}
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[var(--color-ink-muted)]/60 md:hidden"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          <div className="space-y-1.5 md:space-y-2">
-            <h4 className="text-xs font-bold text-[var(--color-ink)] sm:text-sm">
-              Ketentuan Data &amp; Privasi
-            </h4>
-            <p className="text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
-              Hanya usaha terverifikasi admin yang tampil pada peta publik.
-              Dokumen NIB bersifat privat dan tidak pernah dipublikasikan.
+          <div>
+            <h2 className="mb-2 text-[11px] font-bold tracking-wider text-[var(--color-secondary)] uppercase">
+              Soal data
+            </h2>
+            <p className="text-[13px] leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
+              Usaha baru tampil di peta setelah dicek admin. Dokumen NIB hanya
+              bisa dibuka pemilik dan admin, tidak pernah ditampilkan ke publik.
             </p>
           </div>
         </div>
 
-        <div className="border-t border-white/70 bg-white/25 px-4 py-3 text-center text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
-          &copy; {new Date().getFullYear()} Peta Perekonomian NU Sidoarjo — PCNU &amp; LPNU
-          Kabupaten Sidoarjo.
+        <div className="mt-7 border-t border-emerald-950/8 py-4 text-xs text-[var(--color-ink-muted)] md:mt-10 md:py-5">
+          &copy; {year} Peta Perekonomian NU Sidoarjo. PCNU &amp; LPNU
+          Kabupaten&nbsp;Sidoarjo.
         </div>
       </div>
     </footer>

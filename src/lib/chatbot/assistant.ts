@@ -13,6 +13,14 @@ import {
   type ChatHistoryTurn,
   type LlmSuggestedAction,
 } from "@/lib/chatbot/llm";
+import {
+  retrieveRagContext,
+  type RagSourceReference,
+} from "@/lib/rag/retrieve";
+import {
+  hydrateBusinessesByIds,
+  queryStructuredPlatformContext,
+} from "@/lib/rag/structured-query";
 import { SIDOARJO_DISTRICTS } from "@/lib/sidoarjo-regions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -37,11 +45,20 @@ export interface ChatActionLink {
   href: string;
 }
 
+export interface RagExecutionMeta {
+  used: boolean;
+  status: "ok" | "no_relevant_context" | "degraded" | "unavailable";
+  retrievedCount: number;
+  errorReason?: string;
+}
+
 export interface ChatbotReplyPayload {
   reply: string;
   businesses: ChatBusinessSuggestion[];
   quickReplies: string[];
   actions?: ChatActionLink[];
+  sources?: RagSourceReference[];
+  rag?: RagExecutionMeta;
 }
 
 export interface ChatbotGenerateOptions {
@@ -736,6 +753,23 @@ function mapSuggestedAction(
   }
 }
 
+function mergeBusinessSuggestions(
+  primary: ChatBusinessSuggestion[],
+  secondary: ChatBusinessSuggestion[]
+): ChatBusinessSuggestion[] {
+  const merged: ChatBusinessSuggestion[] = [];
+  const seenIds = new Set<string>();
+
+  for (const item of [...primary, ...secondary]) {
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    merged.push(item);
+    if (merged.length >= 4) break;
+  }
+
+  return merged;
+}
+
 export async function generateChatbotReply(
   message: string,
   options?: ChatbotGenerateOptions
@@ -748,7 +782,7 @@ export async function generateChatbotReply(
     .replace(/\s+/g, " ")
     .trim();
 
-  // Jika penyedia AI LLM dikonfigurasi, pakai Hybrid AI (bisa menjawab pertanyaan OOT sekaligus berbasis DB riil)
+  // Alur RAG + Hybrid SQL + Gemini AI LLM (tetap tangani kegagalan retrieval secara jujur)
   if (raw && isChatbotLlmConfigured()) {
     const { matchedDistrict, matchedVillage } = detectAreaFromText(q);
     const allowUnfilteredBrowse =
@@ -757,14 +791,54 @@ export async function generateChatbotReply(
         q
       );
 
-    const [meta, candidateBusinesses] = await Promise.all([
-      getDatabaseSnapshotMeta(),
+    const [ragResult, structuredCtx, keywordBusinesses] = await Promise.all([
+      retrieveRagContext(raw),
+      queryStructuredPlatformContext({
+        matchedDistrictName: matchedDistrict?.name ?? null,
+        matchedVillageName: matchedVillage?.name ?? null,
+      }),
       searchPublicBusinesses(raw, {
         explicitDistrictName: matchedDistrict?.name ?? null,
         explicitVillageName: matchedVillage?.name ?? null,
         allowUnfilteredBrowse,
       }),
     ]);
+
+    const ragBusinessCards =
+      ragResult.businessIds.length > 0
+        ? await hydrateBusinessesByIds(ragResult.businessIds)
+        : [];
+    const candidateBusinesses = mergeBusinessSuggestions(
+      ragBusinessCards,
+      keywordBusinesses
+    );
+
+    let ragMeta: RagExecutionMeta;
+    if (ragResult.status === "ok") {
+      ragMeta = {
+        used: true,
+        status: "ok",
+        retrievedCount: ragResult.chunks.length,
+      };
+    } else if (ragResult.status === "no_relevant_context") {
+      ragMeta = {
+        used: true,
+        status: "no_relevant_context",
+        retrievedCount: 0,
+      };
+    } else {
+      console.error(
+        "[chatbot-rag] Retrieval gagal/tidak tersedia:",
+        ragResult.status,
+        ragResult.errorReason
+      );
+      ragMeta = {
+        used: false,
+        status: ragResult.status === "unavailable" ? "unavailable" : "degraded",
+        retrievedCount: 0,
+        errorReason: ragResult.errorReason,
+      };
+    }
 
     const aiReply = await generateLlmChatbotReply({
       message: raw,
@@ -777,13 +851,34 @@ export async function generateChatbotReply(
         operationalHours: b.operationalHours ?? null,
         priceRange: b.priceRange ?? null,
       })),
-      approvedCount: meta.approvedCount,
-      categoryNames: meta.categoryNames,
+      approvedCount: structuredCtx.approvedCount,
+      categoryNames: structuredCtx.categoryNames,
       matchedDistrictName: matchedDistrict?.name ?? null,
       matchedVillageName: matchedVillage?.name ?? null,
+      ragChunks: ragResult.chunks.map((c, idx) => ({
+        index: idx + 1,
+        sourceType: c.sourceType,
+        title: c.title,
+        content: c.content,
+        location:
+          typeof c.metadata.location === "string"
+            ? c.metadata.location
+            : undefined,
+      })),
+      structuredFacts: structuredCtx.summaryText,
+      ragStatus: ragMeta.status,
     });
 
     if (aiReply) {
+      const hasGuideOrCategorySource = ragResult.sources.some(
+        (s) => s.sourceType !== "business"
+      );
+      const relevantSources =
+        ragResult.status === "ok" &&
+        (aiReply.includeBusinesses || hasGuideOrCategorySource)
+          ? ragResult.sources
+          : [];
+
       return {
         reply: aiReply.reply,
         businesses: aiReply.includeBusinesses ? candidateBusinesses : [],
@@ -795,6 +890,8 @@ export async function generateChatbotReply(
           aiReply.suggestedAction,
           matchedDistrict?.name
         ),
+        sources: relevantSources,
+        rag: ragMeta,
       };
     }
   }

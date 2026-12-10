@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd()),
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   allowedDevOrigins: ["192.168.1.14", "localhost", "127.0.0.1"],
   experimental: {
     optimizePackageImports: ["lucide-react"],
