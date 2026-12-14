@@ -95,7 +95,7 @@ export default function OwnerDashboardPage() {
     <div className="space-y-4 sm:space-y-6">
         <div className="glass-surface flex flex-col justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] sm:text-[11px]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary)] sm:text-xs">
               Portal Mitra Ekonomi NU
             </p>
             <h2 className="mt-1 text-base font-extrabold leading-snug tracking-tight text-[var(--color-ink)] sm:text-xl">
@@ -134,7 +134,7 @@ export default function OwnerDashboardPage() {
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
               <Card className="p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Total Usaha
                   </span>
                   <Store className="h-4 w-4 text-[var(--color-primary)]" />
@@ -142,14 +142,14 @@ export default function OwnerDashboardPage() {
                 <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                   {counts.total}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                   Maksimal 10 usaha/akun
                 </p>
               </Card>
 
               <Card className="p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Tayang di Peta
                   </span>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -157,14 +157,14 @@ export default function OwnerDashboardPage() {
                 <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                   {counts.approved}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                   Terverifikasi LPNU
                 </p>
               </Card>
 
               <Card className="p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Menunggu Review
                   </span>
                   <Clock3 className="h-4 w-4 text-[#1f6e55]" />
@@ -172,14 +172,14 @@ export default function OwnerDashboardPage() {
                 <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
                   {counts.pending}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                   Dalam antrean admin
                 </p>
               </Card>
 
               <Card className="p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                     Perlu Perbaikan
                   </span>
                   <AlertCircle className="h-4 w-4 text-rose-600" />
@@ -187,7 +187,7 @@ export default function OwnerDashboardPage() {
                 <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
                   {counts.revision}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                   {unreadNotifications} notifikasi belum dibaca
                 </p>
               </Card>
@@ -258,14 +258,14 @@ export default function OwnerDashboardPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <BusinessStatusBadge status={biz.status} />
-                            <span className="text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
+                            <span className="text-xs text-[var(--color-ink-muted)] sm:text-xs">
                               {biz.category?.name}
                             </span>
                           </div>
-                          <p className="mt-1 truncate text-[13px] font-bold text-[var(--color-ink)] sm:text-sm">
+                          <p className="mt-1 truncate text-sm font-bold text-[var(--color-ink)] sm:text-sm">
                             {biz.name}
                           </p>
-                          <p className="truncate text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
+                          <p className="truncate text-xs text-[var(--color-ink-muted)] sm:text-xs">
                             Kec. {biz.district?.name} · Diajukan{" "}
                             {formatIndonesianDate(biz.submitted_at)}
                           </p>

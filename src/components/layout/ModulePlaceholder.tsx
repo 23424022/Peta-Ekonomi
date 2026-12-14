@@ -39,7 +39,7 @@ export function ModulePlaceholder({
           {description}
         </p>
 
-        <div className="rounded-xl border border-[var(--color-secondary)]/20 bg-[var(--color-soft-tint)]/75 p-3 text-[11px] leading-relaxed text-[var(--color-ink-muted)] sm:p-4 sm:text-sm">
+        <div className="rounded-xl border border-[var(--color-secondary)]/20 bg-[var(--color-soft-tint)]/75 p-3 text-xs leading-relaxed text-[var(--color-ink-muted)] sm:p-4 sm:text-sm">
           <strong className="text-[var(--color-primary)]">
             Siap untuk {targetStage}:
           </strong>{" "}

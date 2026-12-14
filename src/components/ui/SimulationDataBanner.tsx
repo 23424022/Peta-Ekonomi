@@ -17,7 +17,7 @@ export function SimulationDataBanner({
           className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
           aria-hidden="true"
         />
-        <div className="space-y-1 text-xs leading-relaxed sm:text-[13px]">
+        <div className="space-y-1 text-xs leading-relaxed sm:text-sm">
           <p className="font-extrabold tracking-tight text-amber-900">
             PERHATIAN — DATA SIMULASI / UJI COBA
             {typeof simulationCount === "number" && simulationCount > 0

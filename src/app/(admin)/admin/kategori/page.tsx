@@ -213,13 +213,13 @@ export default function AdminCategoriesPage() {
                       <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
                         {cat.name}
                       </h3>
-                      <p className="text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
+                      <p className="text-xs text-[var(--color-ink-muted)] sm:text-xs">
                         /{cat.slug} · Urutan #{cat.sort_order}
                       </p>
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                       cat.is_active
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-slate-200 text-slate-600"
@@ -316,7 +316,7 @@ export default function AdminCategoriesPage() {
                         >
                           <CategoryIcon name={opt.value} className="h-4 w-4" />
                         </span>
-                        <span className="line-clamp-1 text-[11px] font-semibold">
+                        <span className="line-clamp-1 text-xs font-semibold">
                           {opt.label}
                         </span>
                       </button>
@@ -330,7 +330,7 @@ export default function AdminCategoriesPage() {
                   <p className="text-xs font-semibold text-[var(--color-ink)]">
                     Warna Marker Peta
                   </p>
-                  <p className="text-[11px] text-[var(--color-ink-muted)]">
+                  <p className="text-xs text-[var(--color-ink-muted)]">
                     Warna latar pin peta untuk kategori ini
                   </p>
                 </div>

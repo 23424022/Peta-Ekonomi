@@ -725,6 +725,57 @@ function detectAreaFromText(q: string) {
   return { matchedDistrict, matchedVillage };
 }
 
+function buildWhatsappHelpUrl(): string | null {
+  const rawNumber = process.env.NEXT_PUBLIC_WA_BOT_NUMBER?.trim();
+  if (!rawNumber) return null;
+  let digits = rawNumber.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("0")) {
+    digits = `62${digits.slice(1)}`;
+  } else if (!digits.startsWith("62")) {
+    digits = `62${digits}`;
+  }
+  const text = encodeURIComponent(
+    "Assalamu'alaikum, saya membutuhkan bantuan terkait Peta Perekonomian NU Sidoarjo."
+  );
+  return `https://wa.me/${digits}?text=${text}`;
+}
+
+function isPlatformRelatedQuery(q: string): boolean {
+  return /\b(peta|nu|pcnu|lpnu|mwc|sidoarjo|usaha|umkm|toko|warung|kafe|kuliner|katering|minuman|bakso|soto|kopi|makan|restoran|bengkel|servis|motor|mobil|sekolah|pesantren|ponpes|madrasah|unusida|ypm|klinik|rsi|rs\b|apotek|kesehatan|herbal|bmt|koperasi|konveksi|busana|sembako|kelontong|percetakan|desain|bangunan|properti|pertanian|perikanan|tambak|bandeng|lele|logistik|wisata|hotel|skala|mikro|kecil|menengah|afiliasi|statistik|jaringan|kemitraan|mitra|daftar|verifikasi|revisi|nib|login|masuk|akun|chat|hubungi|pemilik|kecamatan|desa|kelurahan|alamat|lokasi|harga|jam\s*buka)\b/i.test(
+    q
+  );
+}
+
+function buildOutOfContextReply(
+  channel: "web" | "whatsapp"
+): ChatbotReplyPayload {
+  const waUrl = buildWhatsappHelpUrl();
+  if (channel === "whatsapp") {
+    return {
+      reply:
+        "Maaf, pertanyaan tersebut di luar konteks Peta Perekonomian NU Sidoarjo. Silakan ajukan pertanyaan yang berkaitan dengan usaha warga NU, wilayah Sidoarjo, pendaftaran usaha, atau layanan Peta Perekonomian NU Sidoarjo.\n\nJika membutuhkan bantuan lebih lanjut, silakan ketik *menu*, *daftar*, *masuk*, atau sampaikan kendala Anda terkait layanan kami.",
+      businesses: [],
+      quickReplies: DEFAULT_QUICK_REPLIES,
+      actions: [{ label: "Jelajahi Peta Usaha", href: "/peta" }],
+    };
+  }
+
+  const actions: ChatActionLink[] = [];
+  if (waUrl) {
+    actions.push({ label: "Chat via WhatsApp", href: waUrl });
+  }
+  actions.push({ label: "Jelajahi Peta Usaha", href: "/peta" });
+
+  return {
+    reply:
+      "Maaf, pertanyaan tersebut di luar konteks Peta Perekonomian NU Sidoarjo. Silakan ajukan pertanyaan yang berkaitan dengan usaha warga NU, wilayah Sidoarjo, pendaftaran usaha, statistik, atau layanan Peta Perekonomian NU Sidoarjo.\n\nJika membutuhkan bantuan lebih lanjut, silakan hubungi kami melalui WhatsApp.",
+    businesses: [],
+    quickReplies: DEFAULT_QUICK_REPLIES,
+    actions,
+  };
+}
+
 function mapSuggestedAction(
   action: LlmSuggestedAction,
   districtName?: string | null
@@ -748,6 +799,15 @@ function mapSuggestedAction(
       return [{ label: "Buat Akun Baru", href: "/register" }];
     case "dashboard":
       return [{ label: "Buka Dashboard Usaha", href: "/dashboard" }];
+    case "whatsapp": {
+      const waUrl = buildWhatsappHelpUrl();
+      const links: ChatActionLink[] = [];
+      if (waUrl) {
+        links.push({ label: "Chat via WhatsApp", href: waUrl });
+      }
+      links.push({ label: "Jelajahi Peta Usaha", href: "/peta" });
+      return links;
+    }
     default:
       return [];
   }
@@ -1099,13 +1159,7 @@ export async function generateChatbotReply(
 
   // Jika pengguna tidak menulis kata kunci pencarian atau wilayah (misal kalimat acak non-pencarian)
   if (queryInfo.tokens.length === 0 && !allowUnfilteredBrowse) {
-    return {
-      reply:
-        "Maaf, saya kurang menangkap maksud pertanyaan Anda. Anda bisa menanyakan nama usaha/lembaga NU (contoh: 'cari kuliner', 'RSI Siti Hajar', 'UNUSIDA', 'usaha di Waru'), daftar 18 kecamatan, atau cara mendaftarkan usaha.",
-      businesses: [],
-      quickReplies: DEFAULT_QUICK_REPLIES,
-      actions: [{ label: "Buka Peta Usaha", href: "/peta" }],
-    };
+    return buildOutOfContextReply(channel);
   }
 
   const businesses = await searchPublicBusinesses(raw, {
@@ -1156,11 +1210,23 @@ export async function generateChatbotReply(
     };
   }
 
+  if (!isPlatformRelatedQuery(q)) {
+    return buildOutOfContextReply(channel);
+  }
+
+  const waUrl = buildWhatsappHelpUrl();
+  const fallbackActions: ChatActionLink[] = [
+    { label: "Jelajahi Peta Usaha", href: "/peta" },
+  ];
+  if (channel === "web" && waUrl) {
+    fallbackActions.push({ label: "Chat via WhatsApp", href: waUrl });
+  }
+
   return {
-    reply: `Belum ditemukan usaha terverifikasi untuk kata kunci "${raw}". Coba gunakan kata kunci yang lebih umum (misal: kuliner, RSI, UNUSIDA, BMT, atau nama kecamatan di Sidoarjo), atau jelajahi seluruh peta.`,
+    reply: `Belum ditemukan usaha terverifikasi untuk kata kunci "${raw}". Coba gunakan kata kunci yang lebih umum (misal: kuliner, RSI, UNUSIDA, BMT, atau nama kecamatan di Sidoarjo), jelajahi seluruh peta, atau hubungi kami via WhatsApp bila butuh bantuan lebih lanjut.`,
     businesses: [],
     quickReplies: DEFAULT_QUICK_REPLIES,
-    actions: [{ label: "Jelajahi Peta Usaha", href: "/peta" }],
+    actions: fallbackActions,
   };
 }
 

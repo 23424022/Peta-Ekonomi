@@ -49,7 +49,7 @@ export function AuthSplitLayout({
     <div className="flex min-h-dvh w-full items-center justify-center px-3.5 py-8 pt-safe pb-safe sm:px-6 sm:py-10">
       <div className="glass-surface w-full max-w-4xl overflow-hidden rounded-2xl sm:rounded-3xl lg:grid lg:grid-cols-12">
         {/* Panel Kiri Desktop: Showcase Zamrud Tenang */}
-        <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#134435] via-[#1f6e55] to-[#27785d] p-8 text-white lg:col-span-5 lg:flex">
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0d3b2d] via-[#145c46] to-[#1d6e55] p-8 text-white lg:col-span-5 lg:flex">
           {/* Pola kisi halus dekoratif */}
           <svg
             aria-hidden="true"
@@ -82,7 +82,7 @@ export function AuthSplitLayout({
               <MapPin className="h-5 w-5 text-white" aria-hidden="true" />
             </span>
             <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight text-white">
+              <p className="font-display text-sm font-bold tracking-[-0.02em] text-white">
                 Peta Perekonomian NU Sidoarjo
               </p>
               <p className="text-xs text-emerald-100/90">PCNU &amp; LPNU</p>
@@ -91,10 +91,10 @@ export function AuthSplitLayout({
 
           <div className="relative z-10 my-8 space-y-5">
             <div className="space-y-2">
-              <h2 className="text-xl font-extrabold leading-snug tracking-tight text-white">
+              <h2 className="font-display text-2xl font-bold leading-snug tracking-[-0.02em] text-white">
                 Peta Perekonomian NU Sidoarjo
               </h2>
-              <p className="text-xs leading-relaxed text-emerald-50/85">
+              <p className="text-sm leading-relaxed text-emerald-50/85">
                 Daftarkan unit usaha Anda, dapatkan verifikasi resmi LPNU, dan
                 jangkau masyarakat Sidoarjo dengan lebih mudah.
               </p>
@@ -115,8 +115,8 @@ export function AuthSplitLayout({
                       />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-white">{item.label}</p>
-                      <p className="mt-0.5 text-[11px] leading-snug text-emerald-50/80">
+                      <p className="text-sm font-semibold text-white">{item.label}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-emerald-50/80">
                         {item.desc}
                       </p>
                     </div>
@@ -127,15 +127,15 @@ export function AuthSplitLayout({
           </div>
 
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-50 backdrop-blur-sm">
-              <Store className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4a84f]/40 bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-50 backdrop-blur-sm">
+              <Store className="h-3.5 w-3.5 text-[#f0cb75]" aria-hidden="true" />
               PCNU &amp; LPNU Kabupaten Sidoarjo
             </span>
           </div>
         </aside>
 
         {/* Header Strip Ringkas khusus Mobile (< lg) */}
-        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#175441] to-[#1f6e55] px-4 py-3 text-white lg:hidden">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0e4635] to-[#145c46] px-4 py-3 text-white lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15">
               <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
@@ -144,14 +144,14 @@ export function AuthSplitLayout({
               <p className="truncate text-xs font-bold text-white">
                 Peta Perekonomian NU Sidoarjo
               </p>
-              <p className="truncate text-[10px] text-emerald-100/90">
+              <p className="truncate text-xs text-emerald-100/90">
                 PCNU &amp; LPNU
               </p>
             </div>
           </div>
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/25"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-white/25"
           >
             <ArrowLeft className="h-3 w-3" aria-hidden="true" />
             Beranda
@@ -159,7 +159,7 @@ export function AuthSplitLayout({
         </div>
 
         {/* Panel Form Kanan */}
-        <div className="bg-white/75 p-5 backdrop-blur-xl sm:p-8 lg:col-span-7 lg:p-9">
+        <div className="bg-white/90 p-5 backdrop-blur-xl sm:p-8 lg:col-span-7 lg:p-9">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <Link
               href="/"
@@ -169,17 +169,17 @@ export function AuthSplitLayout({
               Kembali ke Beranda
             </Link>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-[#edf5f1]/90 px-3 py-1 text-[11px] font-semibold text-[var(--color-primary)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-primary)]/18 bg-[var(--color-soft-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
               <Store className="h-3.5 w-3.5" aria-hidden="true" />
               {portalBadgeLabel}
             </span>
           </div>
 
           <div className="mb-5">
-            <h1 className="text-lg font-extrabold tracking-tight text-[var(--color-ink)] sm:text-2xl">
+            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--color-ink)] sm:text-[1.75rem]">
               {title}
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink-muted)]">
               {subtitle}
             </p>
           </div>

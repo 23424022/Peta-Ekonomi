@@ -803,13 +803,13 @@ export function BusinessForm({
             <BusinessStatusBadge status={initialData.status} />
           </div>
           {initialData.status === "APPROVED" && (
-            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-[11px] font-medium text-[#144334] sm:text-xs">
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-xs font-medium text-[#144334] sm:text-xs">
               <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
               Mengubah nama, kategori, alamat, koordinat, WhatsApp, deskripsi, atau foto akan mengembalikan status ke Menunggu Verifikasi.
             </p>
           )}
           {initialData.status === "INACTIVE" && (
-            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-[11px] font-medium text-[#144334] sm:text-xs">
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-xs font-medium text-[#144334] sm:text-xs">
               <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
               Usaha ini sedang nonaktif. Menyimpan perubahan di sini akan mengajukan aktivasi ulang, atau aktifkan langsung lewat Daftar Usaha Saya.
             </p>
@@ -826,7 +826,7 @@ export function BusinessForm({
               Catatan Revisi dari Admin LPNU:
             </p>
             <p className="mt-1">{initialData.revision_note}</p>
-            <p className="mt-1.5 text-[11px] text-rose-800">
+            <p className="mt-1.5 text-xs text-rose-800">
               Setelah diperbaiki, tombol simpan di bawah akan otomatis mengajukan ulang verifikasi.
             </p>
           </div>
@@ -904,7 +904,7 @@ export function BusinessForm({
               </p>
             )}
             {selectedCategory && (
-              <div className="mt-1 flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-[var(--color-soft-tint)]/80 px-2.5 py-1.5 text-[11px] text-[var(--color-ink)]">
+              <div className="mt-1 flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-[var(--color-soft-tint)]/80 px-2.5 py-1.5 text-xs text-[var(--color-ink)]">
                 <span
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
                   style={{ backgroundColor: selectedCategory.marker_color }}
@@ -1092,7 +1092,7 @@ export function BusinessForm({
                   <LocateFixed className="h-3.5 w-3.5" />
                   Gunakan Lokasi Saya Saat Ini
                 </Button>
-                <span className="rounded-lg bg-[var(--color-soft-tint)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
+                <span className="rounded-lg bg-[var(--color-soft-tint)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-primary)]">
                   {latitude !== null && longitude !== null
                     ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
                     : "Belum ditentukan"}
@@ -1184,13 +1184,13 @@ export function BusinessForm({
                     className="h-full w-full object-cover"
                   />
                   {idx === 0 && (
-                    <span className="absolute top-2 left-2 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="absolute top-2 left-2 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-xs font-bold text-white">
                       Foto Utama
                     </span>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-1 p-2">
-                  <span className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)]">
                     Urutan #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1">
@@ -1260,7 +1260,7 @@ export function BusinessForm({
                       days: DAY_OPTIONS.map((d) => d.key),
                     }))
                   }
-                  className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#1f6e55] hover:bg-[#edf5f1]"
+                  className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-0.5 text-xs font-semibold text-[#1f6e55] hover:bg-[#edf5f1]"
                 >
                   Setiap Hari
                 </button>
@@ -1272,7 +1272,7 @@ export function BusinessForm({
                       days: ["Sen", "Sel", "Rab", "Kam", "Jum"],
                     }))
                   }
-                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Sen–Jum
                 </button>
@@ -1284,7 +1284,7 @@ export function BusinessForm({
                       days: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab"],
                     }))
                   }
-                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Sen–Sab
                 </button>
@@ -1293,7 +1293,7 @@ export function BusinessForm({
                   onClick={() =>
                     setHoursDraft((prev) => ({ ...prev, days: [] }))
                   }
-                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500 hover:text-rose-600"
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-500 hover:text-rose-600"
                 >
                   Kosongkan
                 </button>
@@ -1334,7 +1334,7 @@ export function BusinessForm({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="biz-open-time"
-                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                  className="text-xs font-semibold text-[var(--color-ink-muted)]"
                 >
                   Jam Buka
                 </label>
@@ -1353,7 +1353,7 @@ export function BusinessForm({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="biz-close-time"
-                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                  className="text-xs font-semibold text-[var(--color-ink-muted)]"
                 >
                   Jam Tutup
                 </label>
@@ -1388,7 +1388,7 @@ export function BusinessForm({
               </label>
             </div>
 
-            <p className="text-[11px] text-[#144334]">
+            <p className="text-xs text-[#144334]">
               Tampilan publik:{" "}
               <strong className="font-semibold">
                 {formatOperationalHours(hoursDraft) ?? "Tidak ditampilkan"}
@@ -1405,7 +1405,7 @@ export function BusinessForm({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="biz-min-price"
-                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                  className="text-xs font-semibold text-[var(--color-ink-muted)]"
                 >
                   Harga Mulai (Minimal)
                 </label>
@@ -1428,7 +1428,7 @@ export function BusinessForm({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="biz-max-price"
-                  className="text-[11px] font-semibold text-[var(--color-ink-muted)]"
+                  className="text-xs font-semibold text-[var(--color-ink-muted)]"
                 >
                   Harga Sampai (Maksimal)
                 </label>
@@ -1449,11 +1449,11 @@ export function BusinessForm({
               </div>
             </div>
             {minPrice && maxPrice && Number(maxPrice) < Number(minPrice) ? (
-              <p className="text-[11px] font-medium text-rose-600">
+              <p className="text-xs font-medium text-rose-600">
                 Harga maksimal harus lebih besar atau sama dengan harga minimal.
               </p>
             ) : (
-              <p className="text-[11px] text-[#144334]">
+              <p className="text-xs text-[#144334]">
                 Tampilan publik:{" "}
                 <strong className="font-semibold">
                   {formatPriceRange(minPrice, maxPrice) ?? "Tidak ditampilkan"}
@@ -1588,7 +1588,7 @@ export function BusinessForm({
               ))}
             </select>
             {businessScale && (
-              <p className="text-[11px] text-[var(--color-ink-muted)]">
+              <p className="text-xs text-[var(--color-ink-muted)]">
                 {
                   BUSINESS_SCALE_OPTIONS.find((o) => o.value === businessScale)
                     ?.description
@@ -1823,7 +1823,7 @@ export function BusinessForm({
               <strong className="text-[var(--color-ink)]">
                 Tampilkan nomor WhatsApp usaha di halaman publik
               </strong>
-              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+              <span className="block text-xs text-[var(--color-ink-muted)]">
                 Jika dinonaktifkan, nomor WhatsApp tetap tersimpan untuk keperluan Admin LPNU dan pengunjung hanya dapat menghubungi melalui Chat Internal.
               </span>
             </span>
@@ -1855,7 +1855,7 @@ export function BusinessForm({
               <strong className="text-[var(--color-ink)]">
                 Persetujuan Pemrosesan Data {mode === "create" ? "*" : ""}
               </strong>
-              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+              <span className="block text-xs text-[var(--color-ink-muted)]">
                 Saya menyatakan data usaha di atas benar dan menyetujui pemrosesannya oleh PCNU &amp; LPNU Kabupaten Sidoarjo sesuai{" "}
                 <Link
                   href="/privasi"
@@ -1881,7 +1881,7 @@ export function BusinessForm({
               <strong className="text-[var(--color-ink)]">
                 Persetujuan Publikasi Profil Usaha {mode === "create" ? "*" : ""}
               </strong>
-              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+              <span className="block text-xs text-[var(--color-ink-muted)]">
                 Saya menyetujui informasi profil usaha non-privat (tanpa dokumen NIB) ditayangkan di peta, direktori, dan kemitraan setelah diverifikasi Admin LPNU.
               </span>
             </span>

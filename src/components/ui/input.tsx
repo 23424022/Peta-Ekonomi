@@ -5,7 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const baseFieldClass =
-  "glass-input w-full rounded-xl px-3.5 py-2.5 text-xs text-[var(--color-ink)] placeholder:text-slate-400 transition-colors focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+  "glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#7c9088] transition-colors focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/18 disabled:cursor-not-allowed disabled:opacity-60";
 
 export interface FormFieldProps {
   label: string;
@@ -30,7 +30,7 @@ export function FormField({
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label
         htmlFor={htmlFor}
-        className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm"
+        className="text-sm font-semibold text-[var(--color-ink)]"
       >
         {label}
         {required && (
@@ -41,10 +41,10 @@ export function FormField({
       </label>
       {children}
       {hint && !error && (
-        <p className="text-[11px] leading-relaxed text-[var(--color-ink-muted)] sm:text-xs">{hint}</p>
+        <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">{hint}</p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] font-medium text-rose-600 sm:text-xs">
+        <p role="alert" className="text-xs font-medium text-rose-600">
           {error}
         </p>
       )}

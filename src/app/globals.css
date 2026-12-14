@@ -7,68 +7,69 @@
 
 :root {
   /* 1. Token Primitif */
-  --palette-emerald-700: #1f6e55;
-  --palette-emerald-800: #175441;
-  --palette-emerald-900: #113e30;
-  --palette-sage-500: #4a8b71;
-  --palette-sage-100: #edf6f2;
-  --palette-canvas: #edf5f1;
+  --palette-emerald-700: #145c46;
+  --palette-emerald-800: #0e4635;
+  --palette-emerald-900: #0b3327;
+  --palette-sage-500: #3d7a63;
+  --palette-sage-100: #eaf3ee;
+  --palette-gold-600: #b58938;
+  --palette-gold-100: #f8f2e4;
+  --palette-canvas: #f5f8f6;
   --palette-white: #ffffff;
-  --palette-slate-800: #1e293b;
-  --palette-slate-600: #475569;
-  --palette-slate-400: #94a3b8;
-  --palette-slate-200: #e2e8f0;
+  --palette-slate-800: #0f1f1a;
+  --palette-slate-600: #495e56;
+  --palette-slate-400: #8ea199;
+  --palette-slate-200: #dde6e1;
 
   /* 2. Token Semantik */
   --color-primary: var(--palette-emerald-700);
   --color-primary-hover: var(--palette-emerald-800);
   --color-secondary: var(--palette-sage-500);
   --color-soft-tint: var(--palette-sage-100);
+  --color-accent: var(--palette-gold-600);
+  --color-accent-soft: var(--palette-gold-100);
   --color-background: var(--palette-canvas);
   --color-surface: var(--palette-white);
   --color-ink: var(--palette-slate-800);
   --color-ink-muted: var(--palette-slate-600);
 
   /* Warna Status Verifikasi Lembut (Palet Zamrud & Slate Tenang) */
-  --status-pending-bg: rgba(237, 245, 241, 0.92);
-  --status-pending-fg: #144334;
-  --status-pending-border: rgba(74, 139, 113, 0.35);
+  --status-pending-bg: rgba(234, 243, 238, 0.94);
+  --status-pending-fg: #114333;
+  --status-pending-border: rgba(61, 122, 99, 0.34);
 
-  --status-approved-bg: rgba(220, 252, 231, 0.85);
-  --status-approved-fg: #166534;
-  --status-approved-border: rgba(187, 247, 208, 0.9);
+  --status-approved-bg: rgba(220, 252, 231, 0.88);
+  --status-approved-fg: #14532d;
+  --status-approved-border: rgba(187, 247, 208, 0.92);
 
-  --status-revision-bg: rgba(255, 241, 242, 0.9);
+  --status-revision-bg: rgba(255, 241, 242, 0.92);
   --status-revision-fg: #9f1239;
-  --status-revision-border: rgba(254, 205, 211, 0.9);
+  --status-revision-border: rgba(254, 205, 211, 0.92);
 
-  --status-rejected-bg: rgba(255, 228, 230, 0.82);
+  --status-rejected-bg: rgba(255, 228, 230, 0.85);
   --status-rejected-fg: #9f1239;
-  --status-rejected-border: rgba(254, 205, 211, 0.9);
+  --status-rejected-border: rgba(254, 205, 211, 0.92);
 
-  --status-inactive-bg: rgba(241, 245, 249, 0.82);
-  --status-inactive-fg: #475569;
-  --status-inactive-border: rgba(226, 232, 240, 0.9);
+  --status-inactive-bg: rgba(241, 245, 249, 0.86);
+  --status-inactive-fg: #495e56;
+  --status-inactive-border: rgba(221, 230, 225, 0.95);
 
   /* 3. Token Optik Clean Liquid Glass (Refraksi + Fresnel Rim + Specular Shine) */
   --glass-gradient-surface:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 24%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.32) 50%, rgba(237, 246, 242, 0.48) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 253, 251, 0.84) 100%);
   --glass-gradient-panel:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 28%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.28) 58%, rgba(237, 246, 242, 0.44) 100%);
-  --glass-border: rgba(255, 255, 255, 0.84);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(244, 249, 246, 0.78) 100%);
+  --glass-border: rgba(15, 58, 44, 0.09);
   --glass-specular:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 1px 0 1px rgba(255, 255, 255, 0.56),
-    inset 0 -1.5px 3px rgba(31, 110, 85, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 58, 44, 0.04);
   --glass-shadow:
-    0 16px 38px -14px rgba(17, 62, 48, 0.16),
-    0 6px 16px -6px rgba(15, 23, 42, 0.05),
+    0 14px 34px -14px rgba(11, 51, 39, 0.14),
+    0 3px 10px -3px rgba(11, 51, 39, 0.05),
     var(--glass-specular);
   --glass-shadow-sm:
-    0 10px 26px -10px rgba(17, 62, 48, 0.13),
-    0 3px 10px -4px rgba(15, 23, 42, 0.04),
+    0 8px 22px -10px rgba(11, 51, 39, 0.11),
+    0 2px 6px -2px rgba(11, 51, 39, 0.04),
     var(--glass-specular);
 }
 
@@ -77,31 +78,15 @@
   --color-primary-hover: var(--color-primary-hover);
   --color-secondary: var(--color-secondary);
   --color-soft-tint: var(--color-soft-tint);
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
   --color-canvas: var(--color-background);
   --color-ink: var(--color-ink);
   --color-ink-muted: var(--color-ink-muted);
 
-  --font-sans: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Skala tipografi lebih ringkas & proporsional khusus layar mobile (< 640px) */
-@media (max-width: 639px) {
-  :root {
-    --text-xs: 0.71875rem;
-    --text-xs--line-height: 1.45;
-    --text-sm: 0.8125rem;
-    --text-sm--line-height: 1.4;
-    --text-base: 0.90625rem;
-    --text-base--line-height: 1.38;
-    --text-lg: 1rem;
-    --text-lg--line-height: 1.32;
-    --text-xl: 1.125rem;
-    --text-xl--line-height: 1.25;
-    --text-2xl: 1.25rem;
-    --text-2xl--line-height: 1.22;
-    --text-3xl: 1.4375rem;
-    --text-3xl--line-height: 1.18;
-  }
+  --font-sans: var(--font-body-face), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading-face), var(--font-body-face), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
 @layer base {
@@ -117,8 +102,18 @@
     background-color: transparent;
     color: var(--color-ink);
     font-family: var(--font-sans);
+    line-height: 1.55;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
@@ -130,7 +125,7 @@
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus {
     -webkit-text-fill-color: var(--color-ink);
-    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.88) inset;
+    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.94) inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 }
@@ -138,112 +133,110 @@
 /* Utilitas Tailwind v4 Clean Liquid Glass */
 @utility glass-surface {
   background: var(--glass-gradient-surface);
-  backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
-  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
 @utility glass-panel {
   background: var(--glass-gradient-panel);
-  backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
-  -webkit-backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
-  border: 1px solid rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px) saturate(155%) brightness(1.01);
+  -webkit-backdrop-filter: blur(14px) saturate(155%) brightness(1.01);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
 }
 
 @utility glass-navbar {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.88) 100%);
-  backdrop-filter: blur(20px) saturate(190%) brightness(1.02);
-  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.02);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 253, 251, 0.9) 100%);
+  backdrop-filter: blur(20px) saturate(175%) brightness(1.01);
+  -webkit-backdrop-filter: blur(20px) saturate(175%) brightness(1.01);
+  border: 1px solid rgba(15, 58, 44, 0.09);
   box-shadow:
-    0 14px 34px -12px rgba(17, 62, 48, 0.16),
-    0 4px 12px -4px rgba(15, 23, 42, 0.06),
-    inset 0 1.5px 1px rgba(255, 255, 255, 1),
-    inset 0 -1px 2px rgba(31, 110, 85, 0.08);
+    0 12px 30px -12px rgba(11, 51, 39, 0.14),
+    0 3px 10px -4px rgba(11, 51, 39, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(15, 58, 44, 0.04);
 }
 
 @utility glass-sidebar {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 22%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.3) 55%, rgba(237, 246, 242, 0.44) 100%);
-  backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
-  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.02);
-  border: 1px solid rgba(255, 255, 255, 0.86);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(246, 250, 248, 0.84) 100%);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
+  border: 1px solid rgba(15, 58, 44, 0.09);
   box-shadow:
-    0 18px 42px -14px rgba(17, 62, 48, 0.18),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 1px 0 1px rgba(255, 255, 255, 0.55);
+    0 16px 38px -14px rgba(11, 51, 39, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 @utility glass-bottom-dock {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 250, 247, 0.9) 100%);
-  backdrop-filter: blur(20px) saturate(190%) brightness(1.02);
-  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.02);
-  border: 1px solid rgba(255, 255, 255, 0.96);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 248, 0.92) 100%);
+  backdrop-filter: blur(20px) saturate(175%) brightness(1.01);
+  -webkit-backdrop-filter: blur(20px) saturate(175%) brightness(1.01);
+  border: 1px solid rgba(15, 58, 44, 0.1);
   box-shadow:
-    0 14px 34px -8px rgba(17, 62, 48, 0.22),
-    0 3px 12px -2px rgba(15, 23, 42, 0.08),
-    inset 0 1.5px 1px rgba(255, 255, 255, 1),
-    inset 0 -1.5px 3px rgba(31, 110, 85, 0.1);
+    0 12px 30px -8px rgba(11, 51, 39, 0.18),
+    0 3px 10px -2px rgba(11, 51, 39, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 @utility glass-sheet {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(247, 250, 248, 0.6) 100%);
-  backdrop-filter: blur(18px) saturate(185%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
-  border-top: 1px solid rgba(255, 255, 255, 0.92);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 251, 249, 0.88) 100%);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border-top: 1px solid rgba(15, 58, 44, 0.09);
   box-shadow:
-    0 -12px 34px -10px rgba(17, 62, 48, 0.2),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+    0 -12px 34px -10px rgba(11, 51, 39, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 @utility glass-pill-active {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(237, 246, 242, 0.68) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.94);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(234, 243, 238, 0.92) 100%);
+  border: 1px solid rgba(20, 92, 70, 0.16);
   box-shadow:
-    0 6px 16px -6px rgba(31, 110, 85, 0.24),
-    0 2px 6px -2px rgba(15, 23, 42, 0.06),
+    0 4px 12px -4px rgba(20, 92, 70, 0.18),
+    0 1px 4px -1px rgba(11, 51, 39, 0.05),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 @utility glass-btn-primary {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, rgba(38, 136, 104, 0.92) 0%, rgba(23, 88, 67, 0.96) 100%);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(167, 243, 208, 0.42);
+    linear-gradient(180deg, #1a7056 0%, #12503d 100%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(167, 243, 208, 0.28);
   box-shadow:
-    0 10px 24px -8px rgba(23, 84, 65, 0.45),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
-    inset 0 -1px 2px rgba(17, 62, 48, 0.35);
+    0 8px 20px -6px rgba(14, 70, 53, 0.42),
+    0 2px 6px -2px rgba(11, 51, 39, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 1px rgba(11, 51, 39, 0.25);
 }
 
 @utility glass-btn-clear {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.32) 100%);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.86);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 250, 248, 0.88) 100%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(15, 58, 44, 0.12);
   box-shadow:
-    0 8px 20px -8px rgba(17, 62, 48, 0.14),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+    0 6px 16px -6px rgba(11, 51, 39, 0.1),
+    0 1px 3px rgba(11, 51, 39, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 @utility glass-input {
-  background: rgba(255, 255, 255, 0.54);
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(15, 58, 44, 0.14);
   box-shadow:
-    inset 0 1px 2px rgba(15, 23, 42, 0.05),
-    0 2px 8px -4px rgba(17, 62, 48, 0.1);
+    inset 0 1px 2px rgba(11, 51, 39, 0.04),
+    0 1px 3px rgba(11, 51, 39, 0.03);
 }
 
 @utility pt-safe {
@@ -274,26 +267,26 @@
 }
 
 .leaflet-popup-content-wrapper {
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(20px) saturate(190%);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 14px 32px -10px rgba(17, 62, 48, 0.25);
+  border: 1px solid rgba(15, 58, 44, 0.1);
+  box-shadow: 0 14px 32px -10px rgba(11, 51, 39, 0.22);
   padding: 2px;
 }
 
 .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.94);
   box-shadow: none;
 }
 
 .leaflet-control-zoom {
-  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(15, 58, 44, 0.12) !important;
   border-radius: 16px !important;
   overflow: hidden;
-  backdrop-filter: blur(20px) saturate(190%);
-  box-shadow: 0 10px 24px -8px rgba(17, 62, 48, 0.22) !important;
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: 0 10px 24px -8px rgba(11, 51, 39, 0.18) !important;
 }
 
 .leaflet-control-zoom a {
@@ -301,7 +294,7 @@
   height: 36px !important;
   line-height: 36px !important;
   color: var(--color-ink) !important;
-  background: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
 }
 
 .leaflet-control-zoom a:hover {
@@ -320,14 +313,15 @@
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(38, 136, 104, 0.94), rgba(23, 88, 67, 0.96));
+  background: linear-gradient(180deg, #1a7056, #0e4635);
   color: #ffffff;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 13px;
-  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 10px 22px -4px rgba(17, 62, 48, 0.38),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+    0 10px 22px -4px rgba(11, 51, 39, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.36);
 }
 
 @media (max-width: 1023px) {

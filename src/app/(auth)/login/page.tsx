@@ -395,7 +395,7 @@ function LoginFormContent() {
                 disabled={sendingReset}
                 onClick={handleForgotPassword}
                 suppressHydrationWarning
-                className="cursor-pointer text-[11px] font-semibold text-[var(--color-primary)] hover:underline disabled:opacity-50 sm:text-xs"
+                className="cursor-pointer text-xs font-semibold text-[var(--color-primary)] hover:underline disabled:opacity-50 sm:text-xs"
               >
                 {sendingReset ? "Mengirim tautan..." : "Lupa sandi?"}
               </button>

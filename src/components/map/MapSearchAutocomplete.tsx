@@ -373,7 +373,7 @@ export function MapSearchAutocomplete({
           )}
         >
           {!trimmed && recentSearches.length > 0 && (
-            <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-1.5 text-[10px] font-semibold text-[var(--color-ink-muted)]">
+            <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-1.5 text-xs font-semibold text-[var(--color-ink-muted)]">
               <span>Pencarian Terakhir</span>
               <button
                 type="button"
@@ -387,7 +387,7 @@ export function MapSearchAutocomplete({
           )}
 
           {!trimmed && recentSearches.length === 0 && (
-            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-1.5 text-[10px] font-semibold text-[var(--color-primary)]">
+            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-1.5 text-xs font-semibold text-[var(--color-primary)]">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               <span>Rekomendasi Lembaga &amp; Usaha NU Sidoarjo</span>
             </div>
@@ -463,7 +463,7 @@ export function MapSearchAutocomplete({
                       <p className="truncate text-xs leading-snug">
                         {renderHighlightedText(biz.name, value)}
                       </p>
-                      <p className="truncate text-[11px] text-[var(--color-ink-muted)]">
+                      <p className="truncate text-xs text-[var(--color-ink-muted)]">
                         {biz.village.name}, Kec. {biz.district.name}, Sidoarjo ·{" "}
                         {biz.category.name}
                       </p>
@@ -503,7 +503,7 @@ export function MapSearchAutocomplete({
                       <p className="truncate text-xs leading-snug">
                         {renderHighlightedText(`Kecamatan ${row.district.name}`, value)}
                       </p>
-                      <p className="truncate text-[11px] text-[var(--color-ink-muted)]">
+                      <p className="truncate text-xs text-[var(--color-ink-muted)]">
                         Fokus wilayah Kecamatan {row.district.name}, Kab. Sidoarjo
                       </p>
                     </div>
@@ -542,7 +542,7 @@ export function MapSearchAutocomplete({
                     <p className="truncate text-xs font-bold text-[var(--color-ink)]">
                       &ldquo;{row.term}&rdquo;
                     </p>
-                    <p className="truncate text-[11px] font-medium text-[var(--color-primary)]">
+                    <p className="truncate text-xs font-medium text-[var(--color-primary)]">
                       Tampilkan semua hasil di Peta Sidoarjo
                     </p>
                   </div>
@@ -562,7 +562,7 @@ export function MapSearchAutocomplete({
           <p className="text-xs font-bold text-[var(--color-ink)]">
             Tidak ada usaha yang cocok dengan &ldquo;{trimmed}&rdquo;
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Coba kata kunci lain seperti UNUSIDA, RSI Siti Hajar, BMT, atau nama kecamatan.
           </p>
         </div>

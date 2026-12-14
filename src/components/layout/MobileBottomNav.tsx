@@ -64,7 +64,7 @@ export function MobileBottomNav({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold transition-all duration-150",
+                  "flex h-full flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-semibold transition-all duration-150",
                   item.isActive
                     ? "bg-[var(--color-soft-tint)] text-[var(--color-primary)] ring-1 ring-[var(--color-secondary)]/20"
                     : "text-[var(--color-ink-muted)] hover:bg-slate-100/70 hover:text-[var(--color-ink)]"
@@ -93,7 +93,7 @@ export function MobileBottomNav({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-all duration-150",
+                "flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold transition-all duration-150",
                 item.isActive
                   ? "glass-pill-active text-[var(--color-primary)]"
                   : "text-[var(--color-ink-muted)] hover:bg-white/40 hover:text-[var(--color-ink)]"

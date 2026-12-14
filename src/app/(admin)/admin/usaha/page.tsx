@@ -318,7 +318,7 @@ export default function AdminAllBusinessesPage() {
                       {biz.is_simulation && (
                         <Badge tone="revision">Data Simulasi / Uji Coba</Badge>
                       )}
-                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)]">
                         {biz.category?.name}
                       </span>
                     </div>

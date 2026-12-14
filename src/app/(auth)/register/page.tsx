@@ -524,7 +524,7 @@ function RegisterFormContent() {
                   Kode verifikasi dikirim ke{" "}
                   <span className="font-bold text-[#0e2d23]">{pendingEmail}</span>
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Periksa kotak masuk atau folder spam, lalu ketik 6 angka kode OTP di
                   bawah ini.
                 </p>

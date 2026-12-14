@@ -333,11 +333,11 @@ export default function OwnerBusinessesPage() {
                             affiliation={biz.institutional_affiliation}
                           />
                         )}
-                        <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                        <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                           {biz.category?.name}
                         </span>
                         {biz.has_nib_doc && (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                             NIB Privat Tersimpan
                           </span>
                         )}
@@ -518,14 +518,14 @@ export default function OwnerBusinessesPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <BusinessStatusBadge status={log.new_status} />
-                      <span className="text-[11px] text-[var(--color-ink-muted)]">
+                      <span className="text-xs text-[var(--color-ink-muted)]">
                         {formatIndonesianDate(log.created_at)}
                       </span>
                     </div>
                     <p className="mt-1.5 text-[var(--color-ink)]">
                       {log.note ?? "Perubahan status tercatat oleh sistem."}
                     </p>
-                    <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
+                    <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
                       Petugas: {log.actor?.full_name ?? "Sistem"}
                     </p>
                   </div>

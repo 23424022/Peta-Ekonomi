@@ -18,6 +18,7 @@ import type {
 type BadgeTone =
   | "neutral"
   | "emerald"
+  | "gold"
   | "pending"
   | "approved"
   | "revision"
@@ -25,9 +26,11 @@ type BadgeTone =
   | "inactive";
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: "bg-white/58 text-slate-700 border-white/80",
+  neutral: "bg-white/85 text-[var(--color-ink-muted)] border-emerald-950/10",
   emerald:
-    "bg-[var(--color-soft-tint)]/72 text-[var(--color-primary)] border-white/85",
+    "bg-[var(--color-soft-tint)] text-[var(--color-primary)] border-[var(--color-primary)]/18",
+  gold:
+    "bg-[var(--color-accent-soft)] text-[#8a6521] border-[#d4a84f]/35",
   pending:
     "bg-[var(--status-pending-bg)] text-[var(--status-pending-fg)] border-[var(--status-pending-border)]",
   approved:
@@ -52,7 +55,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]",
         toneClasses[tone],
         className
       )}

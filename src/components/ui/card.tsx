@@ -14,11 +14,12 @@ export function Card({
     <div
       className={cn(
         "rounded-2xl transition-all duration-200",
-        variant === "glass" && "glass-surface",
+        variant === "glass" &&
+          "border border-emerald-950/[0.08] bg-white shadow-[0_1px_2px_rgba(11,51,39,0.04),0_10px_28px_-14px_rgba(11,51,39,0.12)]",
         variant === "solid" &&
-          "border border-slate-200/80 bg-white/95 shadow-sm",
+          "border border-emerald-950/[0.08] bg-white/98 shadow-[0_8px_24px_-12px_rgba(11,51,39,0.12)]",
         variant === "tint" &&
-          "glass-panel border-[var(--color-secondary)]/25 bg-[var(--color-soft-tint)]/65",
+          "glass-panel border-[var(--color-primary)]/15 bg-[var(--color-soft-tint)]/75",
         className
       )}
       {...props}
@@ -42,7 +43,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base",
+        "font-display text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[var(--color-ink)] sm:text-base",
         className
       )}
       {...props}
@@ -56,7 +57,7 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm", className)}
+      className={cn("text-sm leading-relaxed text-[var(--color-ink-muted)]", className)}
       {...props}
     />
   );

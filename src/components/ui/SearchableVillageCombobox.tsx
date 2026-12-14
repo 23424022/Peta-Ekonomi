@@ -303,7 +303,7 @@ export function SearchableVillageCombobox({
               )}
             >
               <span>{allLabel}</span>
-              <span className="text-[10px] font-medium text-[var(--color-ink-muted)]">
+              <span className="text-xs font-medium text-[var(--color-ink-muted)]">
                 {villages.length} wilayah
               </span>
             </li>
@@ -355,7 +355,7 @@ export function SearchableVillageCombobox({
                   </span>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+                      "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium",
                       isSelected
                         ? "bg-white/20 text-white"
                         : "bg-slate-100 text-slate-600"

@@ -71,7 +71,7 @@ export function SidoarjoHeroVectorMap({
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
     >
-      <div className="relative w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--color-secondary)]/25 bg-gradient-to-br from-[#F2FAF6] via-[#E8F5EF] to-[#D6EDE8] shadow-inner">
+      <div className="relative w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-emerald-950/10 bg-gradient-to-br from-[#F6FBF8] via-[#ECF5F0] to-[#DCECE4] shadow-inner">
         <svg
           viewBox="0 0 460 276"
           role="img"
@@ -80,21 +80,21 @@ export function SidoarjoHeroVectorMap({
         >
           <defs>
             <linearGradient id="sidoarjoLand" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-              <stop offset="65%" stopColor="#E6F4ED" stopOpacity="0.96" />
-              <stop offset="100%" stopColor="#CCE8DA" stopOpacity="0.98" />
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <stop offset="65%" stopColor="#E8F3ED" stopOpacity="0.97" />
+              <stop offset="100%" stopColor="#D2E8DC" stopOpacity="0.98" />
             </linearGradient>
             <linearGradient id="maduraStrait" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#DDF2EE" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#B8E1DC" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#E1F2EE" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#C1E3DC" stopOpacity="0.48" />
             </linearGradient>
             <filter id="sidoarjoShadow" x="-10%" y="-10%" width="120%" height="125%">
               <feDropShadow
                 dx="0"
                 dy="4"
                 stdDeviation="5"
-                floodColor="#1F6E55"
-                floodOpacity="0.18"
+                floodColor="#145C46"
+                floodOpacity="0.16"
               />
             </filter>
             <pattern
@@ -106,9 +106,9 @@ export function SidoarjoHeroVectorMap({
               <path
                 d="M 28 0 L 0 0 0 28"
                 fill="none"
-                stroke="#4A8B71"
+                stroke="#3D7A63"
                 strokeWidth="0.5"
-                strokeOpacity="0.18"
+                strokeOpacity="0.16"
               />
             </pattern>
           </defs>
@@ -126,7 +126,7 @@ export function SidoarjoHeroVectorMap({
             fontSize="9"
             fontStyle="italic"
             fontWeight="600"
-            fill="#1F6E55"
+            fill="#145C46"
             fillOpacity="0.52"
           >
             Selat Madura
@@ -136,7 +136,7 @@ export function SidoarjoHeroVectorMap({
           <path
             d={sidoarjoPath}
             fill="url(#sidoarjoLand)"
-            stroke="#1F6E55"
+            stroke="#145C46"
             strokeWidth="2"
             strokeLinejoin="round"
             filter="url(#sidoarjoShadow)"
@@ -148,7 +148,7 @@ export function SidoarjoHeroVectorMap({
             fill="none"
             stroke="#FFFFFF"
             strokeWidth="1"
-            strokeOpacity="0.8"
+            strokeOpacity="0.85"
           />
 
           {/* 18 titik kecamatan Kabupaten Sidoarjo */}
@@ -167,7 +167,7 @@ export function SidoarjoHeroVectorMap({
                   cx={x}
                   cy={y}
                   r={labelOffset ? 2.6 : 1.9}
-                  fill="#4A8B71"
+                  fill="#3D7A63"
                   fillOpacity={labelOffset ? 0.72 : 0.45}
                 />
                 {labelOffset && (
@@ -177,8 +177,8 @@ export function SidoarjoHeroVectorMap({
                     textAnchor="middle"
                     fontSize="8.5"
                     fontWeight="600"
-                    fill="#334155"
-                    fillOpacity="0.85"
+                    fill="#1F332C"
+                    fillOpacity="0.88"
                   >
                     {dist.name}
                   </text>
@@ -199,7 +199,7 @@ export function SidoarjoHeroVectorMap({
             const isActive = activeBusiness?.id === biz.id;
             const safeColor = /^#[0-9A-Fa-f]{6}$/.test(biz.category.marker_color)
               ? biz.category.marker_color
-              : "#1F6E55";
+              : "#145C46";
 
             return (
               <g
@@ -224,9 +224,9 @@ export function SidoarjoHeroVectorMap({
                       cy={y}
                       r="14"
                       fill="none"
-                      stroke={safeColor}
+                      stroke="#B58938"
                       strokeWidth="1.5"
-                      strokeOpacity="0.4"
+                      strokeOpacity="0.55"
                       className="animate-ping"
                       style={{ transformOrigin: `${x}px ${y}px` }}
                     />
@@ -234,8 +234,8 @@ export function SidoarjoHeroVectorMap({
                       cx={x}
                       cy={y}
                       r="10"
-                      fill={safeColor}
-                      fillOpacity="0.22"
+                      fill="#B58938"
+                      fillOpacity="0.2"
                     />
                   </>
                 )}
@@ -253,7 +253,7 @@ export function SidoarjoHeroVectorMap({
         </svg>
 
         {/* Overlay bar Liquid Glass untuk info pin aktif & tombol Buka Peta */}
-        <div className="border-t border-white/80 bg-white/85 px-2.5 py-2 backdrop-blur-md sm:px-3 sm:py-2.5">
+        <div className="border-t border-emerald-950/[0.08] bg-white/92 px-2.5 py-2 backdrop-blur-md sm:px-3 sm:py-2.5">
           <div className="flex min-w-0 items-center justify-between gap-2">
             {activeBusiness ? (
               <Link
@@ -272,27 +272,27 @@ export function SidoarjoHeroVectorMap({
                   />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-bold text-[var(--color-ink)] sm:text-xs">
+                  <p className="truncate text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
                     {activeBusiness.name}
                   </p>
-                  <p className="truncate text-[10px] text-[var(--color-ink-muted)]">
-                    Kec. {activeBusiness.district.name} ·{" "}
+                  <p className="truncate text-xs text-[var(--color-ink-muted)]">
+                    Kec. {activeBusiness.district.name} &middot;{" "}
                     {activeBusiness.category.name}
                   </p>
                 </div>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
               </Link>
             ) : (
-              <p className="text-[11px] font-semibold text-[var(--color-ink)]">
+              <p className="text-xs font-semibold text-[var(--color-ink)]">
                 {totalDistricts} Kecamatan Siap Dipetakan
               </p>
             )}
 
             <Link
               href="/peta"
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-primary)] px-2.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition-colors hover:bg-[var(--color-primary-hover)] sm:px-3 sm:text-[11px]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--color-primary-hover)]"
             >
-              <Compass className="h-3 w-3" aria-hidden="true" />
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Buka Peta</span>
             </Link>
           </div>
@@ -305,7 +305,7 @@ export function SidoarjoHeroVectorMap({
           <Link
             key={chip.href}
             href={chip.href}
-            className="glass-panel inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-[var(--color-ink)] transition-colors hover:bg-white sm:justify-start sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+            className="glass-panel inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-white sm:justify-start sm:px-3"
           >
             <MapPin
               className={`h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5 ${

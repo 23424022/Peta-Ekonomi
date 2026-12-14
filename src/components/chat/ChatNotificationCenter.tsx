@@ -371,7 +371,7 @@ export function ChatNotificationButton({
         >
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
           {totalUnread > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-4.5 items-center justify-center rounded-full bg-[#143e31] px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+            <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-4.5 items-center justify-center rounded-full bg-[#143e31] px-1 py-0.5 text-xs font-bold leading-none text-white ring-2 ring-white">
               {totalUnread > 99 ? "99+" : totalUnread}
             </span>
           )}
@@ -393,7 +393,7 @@ export function ChatNotificationButton({
                 </p>
               </div>
               {totalUnread > 0 && (
-                <span className="rounded-full bg-[#143e31] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-full bg-[#143e31] px-2 py-0.5 text-xs font-bold text-white">
                   {totalUnread} baru
                 </span>
               )}
@@ -420,18 +420,18 @@ export function ChatNotificationButton({
                         <p className="truncate text-xs font-bold text-slate-900">
                           {item.counterpart_name}
                         </p>
-                        <span className="shrink-0 text-[10px] text-slate-400">
+                        <span className="shrink-0 text-xs text-slate-400">
                           {formatShortTime(item.last_message_at)}
                         </span>
                       </div>
-                      <p className="truncate text-[11px] font-medium text-[#1f6e55]">
+                      <p className="truncate text-xs font-medium text-[#1f6e55]">
                         {item.businessName}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                      <p className="mt-0.5 truncate text-xs text-slate-600">
                         {item.preview}
                       </p>
                     </div>
-                    <span className="mt-1 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-[#1f6e55] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="mt-1 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-[#1f6e55] px-1.5 py-0.5 text-xs font-bold text-white">
                       {item.unread_count}
                     </span>
                   </Link>
@@ -466,14 +466,14 @@ export function ChatNotificationButton({
               <p className="truncate text-xs font-bold text-white">
                 {incomingBanner.title}
               </p>
-              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-emerald-100/90">
+              <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-emerald-100/90">
                 {incomingBanner.body}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <Link
                   href={incomingBanner.href}
                   onClick={() => setIncomingBanner(null)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#143e31] transition hover:bg-emerald-50"
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#143e31] transition hover:bg-emerald-50"
                 >
                   Balas
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />

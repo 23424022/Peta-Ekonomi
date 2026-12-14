@@ -142,7 +142,7 @@ export function CollapsibleGlassSidebar({
             {typeof item.badge === "number" && item.badge > 0 && (
               <span
                 className={cn(
-                  "inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-[11px] font-bold text-white",
+                  "inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-xs font-bold text-white",
                   isMini && "absolute top-1.5 right-1.5"
                 )}
               >
@@ -233,7 +233,7 @@ export function CollapsibleGlassSidebar({
           <div className="px-4 pt-3">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
                 role === "admin"
                   ? "glass-btn-primary text-white"
                   : "bg-[var(--color-soft-tint)]/90 text-[var(--color-primary)] ring-1 ring-[var(--color-secondary)]/25"
@@ -276,7 +276,7 @@ export function CollapsibleGlassSidebar({
             <div className="px-4 pt-3">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold",
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
                   role === "admin"
                     ? "glass-btn-primary text-white"
                     : "bg-[var(--color-soft-tint)]/90 text-[var(--color-primary)] ring-1 ring-[var(--color-secondary)]/25"

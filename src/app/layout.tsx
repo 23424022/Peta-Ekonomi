@@ -1,19 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Sans, JetBrains_Mono, Outfit } from "next/font/google";
 import { LiquidGlassBackdrop } from "@/components/layout/LiquidGlassBackdrop";
 import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-heading-face",
   display: "swap",
 });
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-body-face",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono-face",
   display: "swap",
 });
 
@@ -40,7 +46,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1F6E55",
+  themeColor: "#145c46",
 };
 
 export default function RootLayout({
@@ -51,7 +57,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${inter.variable}`}
+      className={`${outfit.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <LiquidGlassBackdrop />

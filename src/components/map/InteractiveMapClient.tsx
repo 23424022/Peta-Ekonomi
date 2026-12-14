@@ -431,7 +431,7 @@ export function InteractiveMapClient({
           <p className="text-xs font-bold text-[var(--color-ink)]">
             Tidak ada usaha pada area peta ini
           </p>
-          <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
             Geser peta, perkecil zoom, atau reset filter untuk melihat usaha
             lainnya di Kabupaten Sidoarjo.
           </p>
@@ -499,10 +499,10 @@ export function InteractiveMapClient({
                     </span>
                   )}
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate text-[13px] font-bold text-[var(--color-ink)] sm:text-sm">
+                    <p className="truncate text-sm font-bold text-[var(--color-ink)] sm:text-sm">
                       {biz.name}
                     </p>
-                    <p className="truncate text-[11px] text-[var(--color-ink-muted)] sm:text-xs">
+                    <p className="truncate text-xs text-[var(--color-ink-muted)] sm:text-xs">
                       {biz.category?.name ?? "Umum"} •{" "}
                       {[biz.village?.name, biz.district?.name]
                         .filter(Boolean)
@@ -527,7 +527,7 @@ export function InteractiveMapClient({
 
                 <Link
                   href={`/usaha/${biz.id}`}
-                  className="inline-flex h-8 shrink-0 items-center rounded-xl bg-[var(--color-primary)] px-2.5 text-[11px] font-semibold text-white hover:bg-[var(--color-primary-hover)]"
+                  className="inline-flex h-8 shrink-0 items-center rounded-xl bg-[var(--color-primary)] px-2.5 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
                 >
                   Detail
                 </Link>
@@ -745,7 +745,7 @@ export function InteractiveMapClient({
               suppressHydrationWarning
               onClick={() => setSelectedCategoryId("")}
               className={cn(
-                "min-h-7 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-2xs transition-colors cursor-pointer",
+                "min-h-7 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold shadow-2xs transition-colors cursor-pointer",
                 !selectedCategoryId
                   ? "bg-[var(--color-primary)] text-white"
                   : "border border-white/95 bg-white/90 text-[var(--color-ink)] shadow-xs backdrop-blur-md"
@@ -764,7 +764,7 @@ export function InteractiveMapClient({
                     setSelectedCategoryId(selected ? "" : cat.id)
                   }
                   className={cn(
-                    "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-2xs transition-colors cursor-pointer",
+                    "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold shadow-2xs transition-colors cursor-pointer",
                     selected
                       ? "bg-[var(--color-primary)] text-white"
                       : "border border-white/95 bg-white/90 text-[var(--color-ink)] shadow-xs backdrop-blur-md"
@@ -848,13 +848,13 @@ export function InteractiveMapClient({
               />
               <div className="flex min-h-9 w-full items-center justify-between gap-2 text-left">
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-bold text-[var(--color-ink)]">
+                  <p className="truncate text-sm font-bold text-[var(--color-ink)]">
                     {visibleBusinesses.length} Usaha di Area Peta
                     {selectedDistrictObj
                       ? ` • Kec. ${selectedDistrictObj.name}`
                       : ""}
                   </p>
-                  <p className="truncate text-[11px] text-[var(--color-ink-muted)]">
+                  <p className="truncate text-xs text-[var(--color-ink-muted)]">
                     {sheetExpanded
                       ? "Geser ke bawah atau ketuk untuk memperkecil"
                       : "Geser ke atas atau ketuk untuk filter & daftar"}

@@ -144,7 +144,7 @@ export default function AdminUsersPage() {
                         {u.full_name}
                       </h3>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                           u.is_active
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-rose-100 text-rose-800"
@@ -153,7 +153,7 @@ export default function AdminUsersPage() {
                         {u.is_active ? "Aktif" : "Dinonaktifkan"}
                       </span>
                       {u.role === "ADMIN" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-soft-tint)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary)]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-soft-tint)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary)]">
                           <ShieldCheck className="h-3 w-3" />
                           ADMIN
                         </span>

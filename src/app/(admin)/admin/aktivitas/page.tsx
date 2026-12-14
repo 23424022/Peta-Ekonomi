@@ -151,7 +151,7 @@ export default function AdminActivityLogsPage() {
                       {log.actor?.email ?? "-"})
                     </p>
                   </div>
-                  <span className="text-[11px] text-[var(--color-ink-muted)]">
+                  <span className="text-xs text-[var(--color-ink-muted)]">
                     {formatIndonesianDate(log.created_at)}
                   </span>
                 </div>

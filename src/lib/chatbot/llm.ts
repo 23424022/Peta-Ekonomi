@@ -16,6 +16,7 @@ export type LlmSuggestedAction =
   | "login"
   | "register"
   | "dashboard"
+  | "whatsapp"
   | null;
 
 export interface LlmStructuredReply {
@@ -69,6 +70,7 @@ const VALID_ACTIONS = new Set<string>([
   "login",
   "register",
   "dashboard",
+  "whatsapp",
 ]);
 
 export function resolveGeminiEndpoint(
@@ -285,9 +287,11 @@ ATURAN UTAMA:
    - DILARANG KERAS mengarang usaha, toko, alamat, nomor kontak, jam buka, harga, statistik, atau membuat sumber referensi palsu yang tidak ada di konteks.
    - Jika informasi usaha atau topik platform yang dicari pengguna TIDAK ditemukan dalam konteks maupun database, katakan dengan jujur bahwa data tersebut belum tersedia di direktori saat ini.
    - JANGAN PERNAH menyebut detail teknis internal seperti embedding, vector, pgvector, cosine, similarity score, RPC, atau nomor chunk kepada pengguna.
-2. PERTANYAAN UMUM / OOT (OUT-OF-TOPIC):
-   - Jika pertanyaan jelas di luar database usaha Sidoarjo (misalnya pengetahuan umum, resep, tips UMKM, agama/NU, sains, atau obrolan santai), kamu BOLEH menjawab dengan jujur, ramah, dan membantu.
-   - Untuk pertanyaan OOT / non-pencarian usaha, wajib set "include_businesses": false.
+2. PERTANYAAN DI LUAR KONTEKS / OOT (OUT-OF-TOPIC):
+   - Asisten ini KHUSUS melayani topik seputar "Peta Perekonomian NU Sidoarjo" (pencarian usaha/lembaga warga NU di Sidoarjo, kategori, 18 kecamatan & 346 desa/kelurahan, pendaftaran usaha, verifikasi LPNU, statistik/potensi wilayah, jaringan/kemitraan NU, dan cara menghubungi pemilik usaha).
+   - Jika pertanyaan berada di luar konteks Peta Perekonomian NU Sidoarjo (misalnya hukum agama/anime, berita umum, koding, matematika, gosip, resep, atau topik lain yang tidak berhubungan dengan platform ini), tolak dengan sopan dan jawab ringkas seperti:
+     "Maaf, pertanyaan tersebut di luar konteks Peta Perekonomian NU Sidoarjo. Silakan ajukan pertanyaan yang berkaitan dengan usaha warga NU, wilayah Sidoarjo, pendaftaran usaha, atau layanan Peta Perekonomian NU Sidoarjo. Jika membutuhkan bantuan lebih lanjut, silakan hubungi kami melalui WhatsApp."
+   - Untuk pertanyaan di luar konteks / OOT, WAJIB set "include_businesses": false dan "suggested_action": "whatsapp".
 3. DATA PLATFORM RIIL:
    - Cakupan resmi: Kabupaten Sidoarjo (18 Kecamatan: ${districtList}; ${SIDOARJO_DESA_COUNT} Desa & ${SIDOARJO_KELURAHAN_COUNT} Kelurahan, total ${SIDOARJO_VILLAGES_MASTER.length} wilayah).
    - NIB 13 digit bersifat 100% privat (hanya untuk admin verifikator PCNU/LPNU).
@@ -310,7 +314,7 @@ FORMAT OUTPUT WAJIB JSON MURNI (tanpa teks tambahan di luar JSON):
   "reply": "jawaban ringkas, sopan, jelas dalam Bahasa Indonesia",
   "include_businesses": true atau false (true HANYA jika HASIL_DATABASE_RIIL relevan dengan pertanyaan pengguna dan perlu ditampilkan kartunya),
   "quick_replies": ["maksimal 3 saran pertanyaan singkat lanjutan"],
-  "suggested_action": "peta" | "daftar" | "login" | "register" | "dashboard" | null
+  "suggested_action": "peta" | "daftar" | "login" | "register" | "dashboard" | "whatsapp" | null
 }`;
 }
 

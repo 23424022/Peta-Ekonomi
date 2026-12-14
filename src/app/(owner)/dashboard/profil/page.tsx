@@ -290,7 +290,7 @@ export default function OwnerProfilePage() {
                     Informasi Akun
                   </h2>
                 </div>
-                <span className="rounded-full bg-[var(--color-soft-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-primary)]">
+                <span className="rounded-full bg-[var(--color-soft-tint)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
                   Peran: {profile.role}
                 </span>
               </div>
@@ -390,7 +390,7 @@ export default function OwnerProfilePage() {
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   Tandai Dibaca
@@ -415,7 +415,7 @@ export default function OwnerProfilePage() {
                   >
                     <p className="font-semibold">{n.title}</p>
                     <p className="mt-0.5 text-xs opacity-90">{n.body}</p>
-                    <p className="mt-1 text-[11px] opacity-70">
+                    <p className="mt-1 text-xs opacity-70">
                       {formatIndonesianDate(n.created_at)}
                     </p>
                   </div>

@@ -342,7 +342,7 @@ export function RealtimeChatClient() {
                 Daftar Percakapan ({conversations.length})
               </h2>
               {totalUnread > 0 && (
-                <span className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-[11px] font-bold text-white">
+                <span className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-xs font-bold text-white">
                   {totalUnread} baru
                 </span>
               )}
@@ -379,12 +379,12 @@ export function RealtimeChatClient() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <p className="truncate text-[13px] font-bold sm:text-sm">
+                        <p className="truncate text-sm font-bold sm:text-sm">
                           {conv.business?.name ?? "Usaha"}
                         </p>
                         {conv.unread_count > 0 && (
                           <span
-                            className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                            className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${
                               isSelected
                                 ? "bg-white text-[var(--color-primary)]"
                                 : "bg-[var(--color-primary)] text-white"
@@ -447,7 +447,7 @@ export function RealtimeChatClient() {
                       <ArrowLeft className="h-4 w-4" />
                     </button>
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-[var(--color-ink)] sm:text-sm">
+                      <p className="truncate text-sm font-bold text-[var(--color-ink)] sm:text-sm">
                         {activeConversation.business?.name}
                       </p>
                       <p className="truncate text-xs text-[var(--color-ink-muted)]">
@@ -461,7 +461,7 @@ export function RealtimeChatClient() {
                     <Link
                       href={`/usaha/${activeConversation.business.id}`}
                       target="_blank"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-primary)] hover:bg-white"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:bg-white"
                     >
                       Detail Usaha
                       <ExternalLink className="h-3 w-3" />
@@ -501,7 +501,7 @@ export function RealtimeChatClient() {
                               {msg.content}
                             </p>
                             <div
-                              className={`mt-1 flex items-center justify-end gap-1 text-[11px] ${
+                              className={`mt-1 flex items-center justify-end gap-1 text-xs ${
                                 isMine ? "text-white/80" : "text-slate-400"
                               }`}
                             >
@@ -522,7 +522,7 @@ export function RealtimeChatClient() {
                 </div>
 
                 {rateLimitedNotice && (
-                  <div className="mx-3.5 mb-2 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-700">
+                  <div className="mx-3.5 mb-2 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1f6e55]" />
                     <span>{rateLimitedNotice}</span>
                   </div>
@@ -548,7 +548,7 @@ export function RealtimeChatClient() {
                         }}
                         className="glass-input w-full resize-none rounded-xl px-3 py-2 text-xs text-[var(--color-ink)] outline-none sm:text-sm"
                       />
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--color-ink-muted)]">
+                      <div className="mt-1 flex items-center justify-between text-xs text-[var(--color-ink-muted)]">
                         <span>Tekan Enter untuk kirim</span>
                         <span>{draft.length}/500</span>
                       </div>

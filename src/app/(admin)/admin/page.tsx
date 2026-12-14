@@ -116,14 +116,14 @@ export default function AdminDashboardPage() {
         <div className="space-y-4 sm:space-y-6">
           <div className="glass-surface flex flex-col justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] sm:text-[11px]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary)] sm:text-xs">
                 Panel Kendali PCNU &amp; LPNU Sidoarjo
               </p>
               <h2 className="mt-1 text-base font-extrabold leading-snug tracking-tight text-[var(--color-ink)] sm:text-xl">
                 Ringkasan Ekosistem Usaha Nahdliyin
               </h2>
               {stats.summary.updated_at && (
-                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                   Pembaruan statistik:{" "}
                   {formatIndonesianDate(stats.summary.updated_at)}
                 </p>
@@ -147,7 +147,7 @@ export default function AdminDashboardPage() {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Data Riil / Total
                 </span>
                 <Store className="h-4 w-4 text-[var(--color-primary)]" />
@@ -155,7 +155,7 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                 {stats.summary.real_count ?? stats.summary.total_businesses}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 {stats.summary.status_counts.APPROVED} disetujui ·{" "}
                 {stats.summary.simulation_count ?? 0} simulasi
               </p>
@@ -163,7 +163,7 @@ export default function AdminDashboardPage() {
 
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Perlu Verifikasi
                 </span>
                 <Clock3 className="h-4 w-4 text-[#1f6e55]" />
@@ -171,14 +171,14 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
                 {stats.summary.status_counts.PENDING}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 +{stats.summary.status_counts.REVISION} menunggu revisi
               </p>
             </Card>
 
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Laporan Warga
                 </span>
                 <Flag className="h-4 w-4 text-amber-600" />
@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
                 {stats.summary.open_reports_count ?? 0}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 <Link href="/admin/verifikasi" className="underline">
                   Tinjau laporan terbuka
                 </Link>
@@ -195,7 +195,7 @@ export default function AdminDashboardPage() {
 
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Potensi Duplikat
                 </span>
                 <AlertTriangle className="h-4 w-4 text-rose-600" />
@@ -203,14 +203,14 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
                 {stats.summary.potential_duplicates_count ?? 0}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 Entri mirip / &lt;100m
               </p>
             </Card>
 
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Akun Terdaftar
                 </span>
                 <Users className="h-4 w-4 text-[var(--color-primary)]" />
@@ -218,14 +218,14 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                 {stats.summary.total_users}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 Warga &amp; pemilik usaha
               </p>
             </Card>
 
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                <span className="text-xs font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Kategori Aktif
                 </span>
                 <Tags className="h-4 w-4 text-emerald-600" />
@@ -233,7 +233,7 @@ export default function AdminDashboardPage() {
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                 {stats.summary.active_categories}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
                 Di {stats.summary.total_districts} kecamatan Sidoarjo
               </p>
             </Card>
@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
                         <span className="font-semibold text-[var(--color-ink)]">
                           {dist.name}
                         </span>
-                        <span className="text-[11px] text-[var(--color-ink-muted)]">
+                        <span className="text-xs text-[var(--color-ink-muted)]">
                           <strong className="text-[var(--color-primary)]">
                             {dist.approved}
                           </strong>{" "}
@@ -388,7 +388,7 @@ export default function AdminDashboardPage() {
                           </span>
                           <BusinessStatusBadge status={log.new_status} />
                         </div>
-                        <p className="mt-1 text-[10px] text-[var(--color-ink-muted)]">
+                        <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
                           {log.admin?.full_name ?? "Admin"} ·{" "}
                           {formatIndonesianDate(log.created_at)}
                         </p>

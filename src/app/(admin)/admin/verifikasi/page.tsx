@@ -403,7 +403,7 @@ export default function AdminVerificationQueuePage() {
                         >
                           {rep.status}
                         </Badge>
-                        <span className="text-[11px] text-[var(--color-ink-muted)]">
+                        <span className="text-xs text-[var(--color-ink-muted)]">
                           {formatIndonesianDate(rep.created_at)}
                         </span>
                       </div>
@@ -413,7 +413,7 @@ export default function AdminVerificationQueuePage() {
                       <p className="text-xs text-[var(--color-ink)]">
                         {rep.description}
                       </p>
-                      <p className="text-[11px] text-[var(--color-ink-muted)]">
+                      <p className="text-xs text-[var(--color-ink-muted)]">
                         Pelapor: {rep.reporter?.full_name ?? "-"} (
                         {rep.reporter?.email ?? "-"})
                       </p>
@@ -502,12 +502,12 @@ export default function AdminVerificationQueuePage() {
                               affiliation={biz.institutional_affiliation}
                             />
                           )}
-                          <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                          <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)]">
                             {biz.category?.name}
                             {biz.subcategory ? ` • ${biz.subcategory}` : ""}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[var(--color-ink-muted)]">
+                        <span className="text-xs text-[var(--color-ink-muted)]">
                           Diajukan: {formatIndonesianDate(biz.submitted_at)}
                         </span>
                       </div>
@@ -518,7 +518,7 @@ export default function AdminVerificationQueuePage() {
                             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                             Terdeteksi {dupCount} Potensi Duplikasi:
                           </p>
-                          <ul className="mt-1 list-disc pl-5 text-[11px]">
+                          <ul className="mt-1 list-disc pl-5 text-xs">
                             {biz.potential_duplicates?.map((dup) => (
                               <li key={dup.id}>
                                 <strong>{dup.name}</strong> — {dup.reason}
@@ -603,7 +603,7 @@ export default function AdminVerificationQueuePage() {
                               Pratinjau Dokumen NIB (Privat)
                             </Button>
                           ) : (
-                            <span className="text-[11px] italic text-[var(--color-ink-muted)]">
+                            <span className="text-xs italic text-[var(--color-ink-muted)]">
                               Tidak melampirkan berkas NIB (opsional)
                             </span>
                           )}
@@ -714,14 +714,14 @@ export default function AdminVerificationQueuePage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <BusinessStatusBadge status={log.new_status} />
-                      <span className="text-[11px] text-[var(--color-ink-muted)]">
+                      <span className="text-xs text-[var(--color-ink-muted)]">
                         {formatIndonesianDate(log.created_at)}
                       </span>
                     </div>
                     <p className="mt-1.5 text-[var(--color-ink)]">
                       {log.note ?? "-"}
                     </p>
-                    <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
+                    <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
                       Petugas: {log.actor?.full_name ?? "Sistem"}
                     </p>
                   </div>

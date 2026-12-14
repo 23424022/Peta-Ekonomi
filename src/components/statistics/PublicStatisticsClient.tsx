@@ -82,7 +82,7 @@ function HorizontalBreakdown({
 
   return (
     <Card className="p-4 sm:p-5">
-      <h2 className="mb-3 text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+      <h2 className="font-display mb-3 text-[15px] font-semibold tracking-[-0.015em] text-[var(--color-ink)] sm:text-base">
         {title}
       </h2>
       {totalSum === 0 && emptyNote ? (
@@ -214,17 +214,17 @@ export function PublicStatisticsClient() {
               <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
               Dashboard Statistik &amp; Peta Potensi Ekonomi
             </Badge>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-ink)] sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--color-ink)] sm:text-3xl">
               Statistik Perekonomian Warga NU Sidoarjo
             </h1>
-            <p className="max-w-2xl text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--color-ink-muted)]">
               Pemetaan persebaran usaha terverifikasi, klasifikasi skala (PP 7/2021),
               afiliasi kelembagaan, legalitas, dan tingkat kelengkapan pendataan
               di 18 kecamatan Kabupaten Sidoarjo.
             </p>
           </div>
           <div className="shrink-0 text-left sm:text-right">
-            <p className="text-[11px] font-medium text-[var(--color-ink-muted)]">
+            <p className="text-xs font-medium text-[var(--color-ink-muted)]">
               Pembaruan data terakhir:
             </p>
             <p className="text-xs font-bold text-[var(--color-primary)]">
@@ -244,7 +244,7 @@ export function PublicStatisticsClient() {
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[var(--color-primary)]">
             {data.summary.official_verified_count}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Dari {data.summary.total_registered_count} entri riil terdaftar
           </p>
         </Card>
@@ -257,7 +257,7 @@ export function PublicStatisticsClient() {
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[var(--color-ink)]">
             {data.summary.covered_districts_count} / {data.summary.total_districts}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Kecamatan di Kab. Sidoarjo
           </p>
         </Card>
@@ -270,7 +270,7 @@ export function PublicStatisticsClient() {
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[var(--color-ink)]">
             {data.summary.covered_villages_count} / {data.summary.total_villages}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Desa &amp; kelurahan terisi
           </p>
         </Card>
@@ -283,7 +283,7 @@ export function PublicStatisticsClient() {
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-amber-700">
             {data.summary.simulation_count}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Tidak dicampur ke metrik resmi
           </p>
         </Card>
@@ -343,7 +343,7 @@ export function PublicStatisticsClient() {
                     <p className="text-sm font-bold text-[var(--color-ink)] group-hover:text-[var(--color-primary)]">
                       Kec. {dist.name}
                     </p>
-                    <p className="text-[11px] text-[var(--color-ink-muted)]">
+                    <p className="text-xs text-[var(--color-ink-muted)]">
                       {dist.covered_villages}/{dist.total_villages} desa terdata (
                       {dist.coverage_pct}%)
                     </p>
@@ -360,7 +360,7 @@ export function PublicStatisticsClient() {
                   />
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--color-ink-muted)]">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-ink-muted)]">
                   <span>{dist.completeness_label}</span>
                   {dist.top_category && (
                     <span className="font-semibold text-[var(--color-primary)]">

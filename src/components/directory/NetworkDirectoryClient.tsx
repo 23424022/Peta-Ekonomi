@@ -124,10 +124,10 @@ export function NetworkDirectoryClient({
             <Network className="h-3.5 w-3.5" aria-hidden="true" />
             Ekosistem Ekonomi Nahdliyin Sidoarjo
           </Badge>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-ink)] sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--color-ink)] sm:text-3xl">
             Direktori Jaringan Ekonomi NU &amp; Peluang Kemitraan
           </h1>
-          <p className="max-w-3xl text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
+          <p className="max-w-3xl text-sm leading-relaxed text-[var(--color-ink-muted)]">
             Menghubungkan badan usaha pesantren, lembaga NU, koperasi/BMT, badan
             otonom, serta pelaku usaha warga NU terverifikasi agar dapat saling
             memasok bahan baku, distribusi, pembiayaan, dan kolaborasi usaha.
@@ -287,7 +287,7 @@ export function NetworkDirectoryClient({
                   </div>
 
                   {biz.institution_name && (
-                    <p className="text-[11px] font-semibold text-[var(--color-primary)]">
+                    <p className="text-xs font-semibold text-[var(--color-primary)]">
                       Induk Kelembagaan: {biz.institution_name}
                     </p>
                   )}
@@ -299,7 +299,7 @@ export function NetworkDirectoryClient({
                   {Array.isArray(biz.partnership_needs) &&
                     biz.partnership_needs.length > 0 && (
                       <div className="space-y-1 rounded-xl border border-emerald-200/70 bg-[var(--color-soft-tint)]/55 p-2.5">
-                        <p className="text-[11px] font-bold text-[var(--color-primary)]">
+                        <p className="text-xs font-bold text-[var(--color-primary)]">
                           Kebutuhan Kemitraan:
                         </p>
                         <div className="flex flex-wrap gap-1">
@@ -310,7 +310,7 @@ export function NetworkDirectoryClient({
                           ))}
                         </div>
                         {biz.partnership_note && (
-                          <p className="text-[11px] text-[var(--color-ink-muted)]">
+                          <p className="text-xs text-[var(--color-ink-muted)]">
                             {biz.partnership_note}
                           </p>
                         )}
