@@ -4,7 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  CheckCircle2,
   ExternalLink,
+  History,
   MapPin,
   Pencil,
   PlusCircle,
@@ -12,15 +14,26 @@ import {
   PowerOff,
   Store,
   Trash2,
+  X,
 } from "lucide-react";
-import { BusinessStatusBadge, NuAffiliationBadge } from "@/components/ui/badge";
+import {
+  BusinessScaleBadge,
+  BusinessStatusBadge,
+  InstitutionalAffiliationBadge,
+  NuAffiliationBadge,
+} from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog, EmptyState, ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { formatIndonesianDate } from "@/lib/utils";
-import type { BusinessStatus, NuAffiliation } from "@/types/database";
+import type {
+  BusinessScale,
+  BusinessStatus,
+  InstitutionalAffiliation,
+  NuAffiliation,
+} from "@/types/database";
 
 interface OwnerBusinessItem {
   id: string;
@@ -29,6 +42,9 @@ interface OwnerBusinessItem {
   address_street: string;
   whatsapp_number: string;
   nu_affiliation: NuAffiliation;
+  business_scale?: BusinessScale | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  last_data_confirmed_at?: string | null;
   status: BusinessStatus;
   revision_note: string | null;
   rejected_reason: string | null;
@@ -39,6 +55,15 @@ interface OwnerBusinessItem {
   district: { id: string; name: string };
   village: { id: string; name: string; type: string };
   photos: Array<{ id: string; public_url: string; sort_order: number }>;
+}
+
+interface VerificationHistoryLog {
+  id: string;
+  old_status: BusinessStatus | null;
+  new_status: BusinessStatus;
+  note: string | null;
+  created_at: string;
+  actor: { id: string; full_name: string; role: string } | null;
 }
 
 const STATUS_FILTERS: Array<{ value: "ALL" | BusinessStatus; label: string }> = [
@@ -61,6 +86,15 @@ export default function OwnerBusinessesPage() {
     business: OwnerBusinessItem;
   } | null>(null);
   const [actionLoading, setActionLoading] = React.useState(false);
+  const [confirmingAccurateId, setConfirmingAccurateId] = React.useState<
+    string | null
+  >(null);
+
+  const [historyModal, setHistoryModal] = React.useState<{
+    businessName: string;
+    logs: VerificationHistoryLog[];
+    loading: boolean;
+  } | null>(null);
 
   const loadBusinesses = React.useCallback(async () => {
     setLoading(true);
@@ -90,6 +124,61 @@ export default function OwnerBusinessesPage() {
     if (filter === "ALL") return items;
     return items.filter((item) => item.status === filter);
   }, [items, filter]);
+
+  async function handleConfirmAccurate(biz: OwnerBusinessItem) {
+    setConfirmingAccurateId(biz.id);
+    try {
+      const res = await fetch(`/api/businesses/${biz.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm_data_accurate: true }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal mengonfirmasi data",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        return;
+      }
+      showToast({
+        title: "Keakuratan data dikonfirmasi",
+        description: `Data usaha "${biz.name}" ditandai masih aktif & akurat.`,
+        variant: "success",
+      });
+      await loadBusinesses();
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+    } finally {
+      setConfirmingAccurateId(null);
+    }
+  }
+
+  async function handleOpenHistory(biz: OwnerBusinessItem) {
+    setHistoryModal({ businessName: biz.name, logs: [], loading: true });
+    try {
+      const res = await fetch(`/api/businesses/${biz.id}/history`);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal memuat riwayat",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        setHistoryModal(null);
+        return;
+      }
+      setHistoryModal({
+        businessName: biz.name,
+        logs: json.data?.logs ?? [],
+        loading: false,
+      });
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+      setHistoryModal(null);
+    }
+  }
 
   async function handleConfirmedAction() {
     if (!confirmAction) return;
@@ -236,6 +325,14 @@ export default function OwnerBusinessesPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <BusinessStatusBadge status={biz.status} />
                         <NuAffiliationBadge affiliation={biz.nu_affiliation} />
+                        {biz.business_scale && (
+                          <BusinessScaleBadge scale={biz.business_scale} />
+                        )}
+                        {biz.institutional_affiliation && (
+                          <InstitutionalAffiliationBadge
+                            affiliation={biz.institutional_affiliation}
+                          />
+                        )}
                         <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                           {biz.category?.name}
                         </span>
@@ -282,9 +379,33 @@ export default function OwnerBusinessesPage() {
                           {biz.verified_at
                             ? ` · Disetujui: ${formatIndonesianDate(biz.verified_at)}`
                             : ""}
+                          {biz.last_data_confirmed_at
+                            ? ` · Dikonfirmasi: ${formatIndonesianDate(
+                                biz.last_data_confirmed_at
+                              )}`
+                            : ""}
                         </p>
 
                         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenHistory(biz)}
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            Riwayat
+                          </Button>
+                          {biz.status === "APPROVED" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isLoading={confirmingAccurateId === biz.id}
+                              onClick={() => handleConfirmAccurate(biz)}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                              Konfirmasi Data Akurat
+                            </Button>
+                          )}
                           {biz.status === "APPROVED" && (
                             <Link href={`/usaha/${biz.id}`} target="_blank">
                               <Button variant="outline" size="sm">
@@ -354,6 +475,66 @@ export default function OwnerBusinessesPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Riwayat Verifikasi & Perubahan */}
+      {historyModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+        >
+          <div className="glass-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[var(--color-ink)]">
+                  Riwayat Verifikasi &amp; Perubahan Status
+                </h3>
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  {historyModal.businessName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryModal(null)}
+                aria-label="Tutup riwayat"
+                className="cursor-pointer rounded-lg p-1 hover:bg-white/70"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {historyModal.loading ? (
+                <Skeleton className="h-24 rounded-xl" />
+              ) : historyModal.logs.length === 0 ? (
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  Belum ada catatan riwayat verifikasi untuk usaha ini.
+                </p>
+              ) : (
+                historyModal.logs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-slate-200/80 bg-white/80 p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <BusinessStatusBadge status={log.new_status} />
+                      <span className="text-[11px] text-[var(--color-ink-muted)]">
+                        {formatIndonesianDate(log.created_at)}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[var(--color-ink)]">
+                      {log.note ?? "Perubahan status tercatat oleh sistem."}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
+                      Petugas: {log.actor?.full_name ?? "Sistem"}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(confirmAction)}

@@ -4,21 +4,33 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ExternalLink,
+  FlaskConical,
   MapPin,
   Power,
   PowerOff,
   Search,
   Trash2,
 } from "lucide-react";
-import { BusinessStatusBadge, NuAffiliationBadge } from "@/components/ui/badge";
+import {
+  Badge,
+  BusinessScaleBadge,
+  BusinessStatusBadge,
+  NuAffiliationBadge,
+} from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog, EmptyState, ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
+import { BUSINESS_SCALE_OPTIONS } from "@/lib/data/lpnu-taxonomy";
 import { formatIndonesianDate } from "@/lib/utils";
-import type { BusinessStatus, District, NuAffiliation } from "@/types/database";
+import type {
+  BusinessScale,
+  BusinessStatus,
+  District,
+  NuAffiliation,
+} from "@/types/database";
 
 interface AdminBusinessRow {
   id: string;
@@ -26,6 +38,8 @@ interface AdminBusinessRow {
   owner_name: string;
   whatsapp_number: string;
   nu_affiliation: NuAffiliation;
+  business_scale?: BusinessScale | null;
+  is_simulation?: boolean;
   status: BusinessStatus;
   submitted_at: string;
   category: { id: string; name: string };
@@ -39,6 +53,8 @@ export default function AdminAllBusinessesPage() {
   const [districts, setDistricts] = React.useState<District[]>([]);
   const [statusFilter, setStatusFilter] = React.useState("");
   const [districtFilter, setDistrictFilter] = React.useState("");
+  const [scaleFilter, setScaleFilter] = React.useState("");
+  const [simulationFilter, setSimulationFilter] = React.useState("");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -54,6 +70,8 @@ export default function AdminAllBusinessesPage() {
       const params = new URLSearchParams({ limit: "60" });
       if (statusFilter) params.set("status", statusFilter);
       if (districtFilter) params.set("district_id", districtFilter);
+      if (scaleFilter) params.set("business_scale", scaleFilter);
+      if (simulationFilter) params.set("is_simulation", simulationFilter);
       if (searchQuery.trim()) params.set("q", searchQuery.trim());
 
       const [bizRes, regRes] = await Promise.all([
@@ -84,7 +102,14 @@ export default function AdminAllBusinessesPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, districtFilter, searchQuery, districts.length]);
+  }, [
+    statusFilter,
+    districtFilter,
+    scaleFilter,
+    simulationFilter,
+    searchQuery,
+    districts.length,
+  ]);
 
   React.useEffect(() => {
     void loadData();
@@ -135,6 +160,41 @@ export default function AdminAllBusinessesPage() {
     }
   }
 
+  async function handleToggleSimulation(biz: AdminBusinessRow) {
+    const nextSim = !Boolean(biz.is_simulation);
+    setTogglingId(biz.id);
+    try {
+      const res = await fetch(`/api/businesses/${biz.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_simulation: nextSim }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal mengubah penanda data uji coba",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        return;
+      }
+      showToast({
+        title: nextSim
+          ? "Ditandai sebagai Data Simulasi"
+          : "Ditandai sebagai Data Riil",
+        description: nextSim
+          ? `"${biz.name}" dipisahkan dari statistik resmi PCNU/LPNU.`
+          : `"${biz.name}" kini masuk ke dalam statistik resmi.`,
+        variant: "success",
+      });
+      await loadData();
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -169,7 +229,7 @@ export default function AdminAllBusinessesPage() {
     <>
       <div className="space-y-4">
         <Card className="p-3.5 sm:p-4">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
             <div className="sm:col-span-2">
               <Input
                 placeholder="Cari nama usaha, pemilik, atau jalan..."
@@ -204,6 +264,29 @@ export default function AdminAllBusinessesPage() {
                 </option>
               ))}
             </select>
+
+            <select
+              value={scaleFilter}
+              onChange={(e) => setScaleFilter(e.target.value)}
+              className="glass-input h-11 rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:text-sm"
+            >
+              <option value="">Semua Skala</option>
+              {BUSINESS_SCALE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={simulationFilter}
+              onChange={(e) => setSimulationFilter(e.target.value)}
+              className="glass-input h-11 rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:text-sm"
+            >
+              <option value="">Semua Jenis Data</option>
+              <option value="false">Hanya Data Riil</option>
+              <option value="true">Hanya Data Simulasi</option>
+            </select>
           </div>
         </Card>
 
@@ -229,6 +312,12 @@ export default function AdminAllBusinessesPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <BusinessStatusBadge status={biz.status} />
                       <NuAffiliationBadge affiliation={biz.nu_affiliation} />
+                      {biz.business_scale && (
+                        <BusinessScaleBadge scale={biz.business_scale} />
+                      )}
+                      {biz.is_simulation && (
+                        <Badge tone="revision">Data Simulasi / Uji Coba</Badge>
+                      )}
                       <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
                         {biz.category?.name}
                       </span>
@@ -242,7 +331,9 @@ export default function AdminAllBusinessesPage() {
                         <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                         Kec. {biz.district?.name}
                       </span>
-                      <span>Terdaftar: {formatIndonesianDate(biz.submitted_at)}</span>
+                      <span>
+                        Terdaftar: {formatIndonesianDate(biz.submitted_at)}
+                      </span>
                     </p>
                   </div>
 
@@ -260,6 +351,15 @@ export default function AdminAllBusinessesPage() {
                         Kelola
                       </Button>
                     </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={togglingId === biz.id}
+                      onClick={() => handleToggleSimulation(biz)}
+                    >
+                      <FlaskConical className="h-3.5 w-3.5" />
+                      {biz.is_simulation ? "Jadikan Riil" : "Tandai Simulasi"}
+                    </Button>
                     {biz.status === "APPROVED" && (
                       <Button
                         variant="outline"

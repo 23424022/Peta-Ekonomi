@@ -2,27 +2,49 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  Briefcase,
+  Building2,
   CalendarHeart,
   Clock,
   ExternalLink,
   Globe,
+  Handshake,
+  Layers,
   MapPin,
   MessageSquare,
+  Package,
   Phone,
+  ShieldCheck,
   Tag,
   User,
+  Users,
 } from "lucide-react";
 import { BusinessGallery } from "@/components/business/BusinessGallery";
+import { BusinessReportButton } from "@/components/business/BusinessReportButton";
 import { DetailMiniMapClient } from "@/components/business/DetailMiniMapClient";
 import {
   Badge,
+  BusinessScaleBadge,
   BusinessStatusBadge,
+  InstitutionalAffiliationBadge,
   NuAffiliationBadge,
 } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
+import {
+  EMPLOYEE_COUNT_RANGE_LABELS,
+  LEGAL_STATUS_LABELS,
+  MANAGER_ROLE_LABELS,
+  PARTNERSHIP_NEED_LABELS,
+  TARGET_MARKET_LABELS,
+} from "@/lib/data/lpnu-taxonomy";
 import { getPublicBusinessDetail } from "@/lib/data/public-businesses";
-import { formatWhatsappDisplay, normalizeWhatsappNumber } from "@/lib/utils";
+import {
+  formatIndonesianDate,
+  formatWhatsappDisplay,
+  normalizeWhatsappNumber,
+} from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -45,27 +67,50 @@ export default async function BusinessDetailPage({
   const hasPriceRange = Boolean(business.price_range?.trim());
   const hasServedEvents =
     Array.isArray(business.served_events) && business.served_events.length > 0;
+  const hasLegalStatuses =
+    Array.isArray(business.legal_statuses) && business.legal_statuses.length > 0;
+  const hasPartnershipNeeds =
+    Array.isArray(business.partnership_needs) &&
+    business.partnership_needs.length > 0;
 
   const mapsDirectionHref =
     business.google_maps_url ||
     `https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`;
 
-  const whatsappDisplay = formatWhatsappDisplay(business.whatsapp_number);
+  const showWhatsappPublic = business.show_whatsapp_public !== false;
+  const showEmployeePublic = business.show_employee_public !== false;
+
+  const whatsappDisplay = showWhatsappPublic
+    ? formatWhatsappDisplay(business.whatsapp_number)
+    : "";
   const isDatabaseBusiness =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       business.id
     );
-  const waDigits = normalizeWhatsappNumber(business.whatsapp_number).replace(
-    /\D/g,
-    ""
+  const waDigits =
+    showWhatsappPublic && business.whatsapp_number
+      ? normalizeWhatsappNumber(business.whatsapp_number).replace(/\D/g, "")
+      : "";
+  const whatsappHref = waDigits
+    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+        `Assalamu'alaikum, saya menemukan ${business.name} di Peta Perekonomian NU Sidoarjo dan ingin bertanya mengenai layanan Anda.`
+      )}`
+    : "";
+
+  const hasExtendedActivityInfo = Boolean(
+    business.products_summary ||
+      business.production_capacity ||
+      business.target_market ||
+      (showEmployeePublic && business.employee_count_range) ||
+      business.established_year ||
+      hasLegalStatuses ||
+      hasPartnershipNeeds ||
+      business.partnership_note
   );
-  const whatsappHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(
-    `Assalamu'alaikum, saya menemukan ${business.name} di Peta Perekonomian NU Sidoarjo dan ingin bertanya mengenai layanan Anda.`
-  )}`;
 
   return (
     <div className="mx-auto max-w-6xl px-3 pt-3 pb-10 sm:px-6 sm:pt-6 sm:pb-14">
-      <div className="mb-3 sm:mb-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
         <Link
           href="/peta"
           className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--color-ink-muted)] hover:bg-white/70 hover:text-[var(--color-primary)] sm:min-h-11 sm:text-sm"
@@ -73,7 +118,20 @@ export default async function BusinessDetailPage({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali ke Peta Perekonomian NU Sidoarjo
         </Link>
+
+        {isDatabaseBusiness && (
+          <BusinessReportButton
+            businessId={business.id}
+            businessName={business.name}
+          />
+        )}
       </div>
+
+      {business.is_simulation && (
+        <div className="mb-4">
+          <SimulationDataBanner />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
         {/* Kolom Kiri: Galeri Foto & Informasi Utama */}
@@ -93,18 +151,50 @@ export default async function BusinessDetailPage({
                     className="h-3 w-3"
                   />
                   {business.category.name}
+                  {business.subcategory ? ` • ${business.subcategory}` : ""}
                 </Badge>
                 <NuAffiliationBadge affiliation={business.nu_affiliation} />
+                {business.business_scale && (
+                  <BusinessScaleBadge scale={business.business_scale} />
+                )}
+                {business.institutional_affiliation && (
+                  <InstitutionalAffiliationBadge
+                    affiliation={business.institutional_affiliation}
+                  />
+                )}
               </div>
 
               <div className="space-y-1.5">
                 <h1 className="text-xl font-extrabold tracking-tight text-[var(--color-ink)] sm:text-2xl lg:text-3xl">
                   {business.name}
                 </h1>
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-ink-muted)] sm:text-sm">
-                  <User className="h-4 w-4 text-[var(--color-secondary)]" aria-hidden="true" />
-                  Pemilik: <strong className="text-[var(--color-ink)]">{business.owner_name}</strong>
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[var(--color-ink-muted)] sm:text-sm">
+                  <span className="inline-flex items-center gap-1.5">
+                    <User
+                      className="h-4 w-4 text-[var(--color-secondary)]"
+                      aria-hidden="true"
+                    />
+                    Penanggung jawab:{" "}
+                    <strong className="text-[var(--color-ink)]">
+                      {business.owner_name}
+                    </strong>
+                    {business.manager_role && (
+                      <span className="text-xs text-[var(--color-ink-muted)]">
+                        ({MANAGER_ROLE_LABELS[business.manager_role]})
+                      </span>
+                    )}
+                  </span>
+
+                  {business.institution_name && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Building2
+                        className="h-4 w-4 text-[var(--color-secondary)]"
+                        aria-hidden="true"
+                      />
+                      Induk: <strong>{business.institution_name}</strong>
+                    </span>
+                  )}
+                </div>
               </div>
 
               <p className="text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
@@ -112,21 +202,178 @@ export default async function BusinessDetailPage({
               </p>
 
               <p className="rounded-xl border border-white/80 bg-[var(--color-soft-tint)]/75 px-3 py-2 text-[11px] text-[var(--color-ink-muted)]">
-                Status afiliasi NU di atas merupakan pernyataan mandiri pemilik
-                usaha. Verifikasi admin mencakup kelayakan informasi dan lokasi
-                usaha.
+                Status afiliasi dan skala usaha merupakan klasifikasi terstruktur
+                pendataan ekonomi NU Sidoarjo.
+                {business.verified_at
+                  ? ` Terverifikasi pada ${formatIndonesianDate(business.verified_at)}.`
+                  : ""}
+                {business.last_data_confirmed_at
+                  ? ` Dikonfirmasi akurat: ${formatIndonesianDate(
+                      business.last_data_confirmed_at
+                    )}.`
+                  : ""}
               </p>
 
-              {/* Informasi Opsional: Hanya tampil bila diisi pemilik */}
-              {(hasOperationalHours || hasPriceRange || hasServedEvents || socialEntries.length > 0) && (
+              {/* Profil Ekonomi, Kegiatan Usaha, Legalitas & Kemitraan */}
+              {hasExtendedActivityInfo && (
                 <div className="space-y-3 border-t border-slate-200/75 pt-4">
                   <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
-                    Informasi Tambahan Usaha
+                    Klasifikasi Ekonomi, Legalitas &amp; Kemitraan
+                  </h2>
+
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {business.products_summary && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3 sm:col-span-2">
+                        <Package
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                            Produk / Jasa Utama
+                          </p>
+                          <p className="text-xs font-bold text-[var(--color-ink)]">
+                            {business.products_summary}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {business.production_capacity && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
+                        <Layers
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                            Kapasitas / Skala Produksi
+                          </p>
+                          <p className="text-xs font-bold text-[var(--color-ink)]">
+                            {business.production_capacity}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {business.target_market && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
+                        <Briefcase
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                            Jangkauan Pasar
+                          </p>
+                          <p className="text-xs font-bold text-[var(--color-ink)]">
+                            {TARGET_MARKET_LABELS[business.target_market]}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {showEmployeePublic && business.employee_count_range && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
+                        <Users
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                            Tenaga Kerja
+                          </p>
+                          <p className="text-xs font-bold text-[var(--color-ink)]">
+                            {EMPLOYEE_COUNT_RANGE_LABELS[business.employee_count_range]}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {business.established_year && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
+                        <Clock
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                            Tahun Mulai Beroperasi
+                          </p>
+                          <p className="text-xs font-bold text-[var(--color-ink)]">
+                            Sejak {business.established_year}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {business.scale_basis && (
+                    <p className="text-[11px] text-[var(--color-ink-muted)]">
+                      Dasar klasifikasi skala: {business.scale_basis}
+                    </p>
+                  )}
+
+                  {hasLegalStatuses && (
+                    <div className="space-y-1.5">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
+                        <ShieldCheck
+                          className="h-4 w-4 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        Status Pemenuhan Legalitas (Dokumen Privat Disembunyikan)
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {business.legal_statuses?.map((ls) => (
+                          <Badge key={ls} tone="approved">
+                            {LEGAL_STATUS_LABELS[ls] ?? ls}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(hasPartnershipNeeds || business.partnership_note) && (
+                    <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-[var(--color-soft-tint)]/55 p-3">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
+                        <Handshake
+                          className="h-4 w-4 text-[var(--color-primary)]"
+                          aria-hidden="true"
+                        />
+                        Kebutuhan &amp; Peluang Kemitraan
+                      </p>
+                      {hasPartnershipNeeds && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {business.partnership_needs?.map((pn) => (
+                            <Badge key={pn} tone="emerald">
+                              {PARTNERSHIP_NEED_LABELS[pn] ?? pn}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      {business.partnership_note && (
+                        <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                          {business.partnership_note}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Informasi Opsional: Hanya tampil bila diisi pemilik */}
+              {(hasOperationalHours ||
+                hasPriceRange ||
+                hasServedEvents ||
+                socialEntries.length > 0) && (
+                <div className="space-y-3 border-t border-slate-200/75 pt-4">
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+                    Informasi Operasional &amp; Kanal Usaha
                   </h2>
 
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {hasOperationalHours && (
-                      <div className="flex items-start gap-2.5 rounded-xl bg-white/75 p-3 border border-white/85">
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
                         <Clock
                           className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
                           aria-hidden="true"
@@ -143,7 +390,7 @@ export default async function BusinessDetailPage({
                     )}
 
                     {hasPriceRange && (
-                      <div className="flex items-start gap-2.5 rounded-xl bg-white/75 p-3 border border-white/85">
+                      <div className="flex items-start gap-2.5 rounded-xl border border-white/85 bg-white/75 p-3">
                         <Tag
                           className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
                           aria-hidden="true"
@@ -227,7 +474,7 @@ export default async function BusinessDetailPage({
                     <MessageSquare className="h-4 w-4" aria-hidden="true" />
                     Chat Pemilik Usaha
                   </Link>
-                  {waDigits && (
+                  {showWhatsappPublic && waDigits && (
                     <a
                       href={whatsappHref}
                       target="_blank"
@@ -242,7 +489,7 @@ export default async function BusinessDetailPage({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {waDigits && (
+                  {showWhatsappPublic && waDigits && (
                     <a
                       href={whatsappHref}
                       target="_blank"
@@ -257,24 +504,31 @@ export default async function BusinessDetailPage({
                   <p className="rounded-xl border border-emerald-200/70 bg-[var(--color-soft-tint)]/80 px-3 py-2 text-[11px] leading-relaxed text-[var(--color-ink-muted)]">
                     Profil direktori awal PCNU/LPNU — chat internal di aplikasi
                     akan aktif setelah pengelola usaha menautkan akunnya.
-                    Sementara ini silakan hubungi langsung via WhatsApp.
                   </p>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 rounded-xl border border-white/85 bg-white/80 p-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-soft-tint)] text-[var(--color-primary)]">
-                  <Phone className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-[var(--color-ink-muted)]">
-                    Nomor Kontak WhatsApp
-                  </p>
-                  <p className="text-sm font-bold text-[var(--color-ink)]">
-                    {whatsappDisplay}
-                  </p>
+              {showWhatsappPublic && whatsappDisplay ? (
+                <div className="flex items-center gap-3 rounded-xl border border-white/85 bg-white/80 p-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-soft-tint)] text-[var(--color-primary)]">
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-[var(--color-ink-muted)]">
+                      Nomor Kontak WhatsApp
+                    </p>
+                    <p className="text-sm font-bold text-[var(--color-ink)]">
+                      {whatsappDisplay}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/90 p-3 text-xs text-[var(--color-ink-muted)]">
+                  Pemilik usaha memilih tidak menampilkan nomor WhatsApp secara
+                  terbuka. Silakan gunakan tombol <strong>Chat Pemilik Usaha</strong>{" "}
+                  di atas untuk terhubung dengan aman.
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -296,7 +550,7 @@ export default async function BusinessDetailPage({
                       : `Desa ${business.village.name}`}
                     , Kec. {business.district.name}, {business.regency}
                   </p>
-                  <p className="text-[11px] font-mono text-[var(--color-ink-muted)]">
+                  <p className="font-mono text-[11px] text-[var(--color-ink-muted)]">
                     Koordinat: {business.latitude.toFixed(6)},{" "}
                     {business.longitude.toFixed(6)}
                   </p>

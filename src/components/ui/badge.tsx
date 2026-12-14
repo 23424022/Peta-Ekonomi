@@ -1,10 +1,19 @@
 import * as React from "react";
 import {
+  BUSINESS_SCALE_LABELS,
+  INSTITUTIONAL_AFFILIATION_LABELS,
+} from "@/lib/data/lpnu-taxonomy";
+import {
   BUSINESS_STATUS_LABELS,
   NU_AFFILIATION_LABELS,
   cn,
 } from "@/lib/utils";
-import type { BusinessStatus, NuAffiliation } from "@/types/database";
+import type {
+  BusinessScale,
+  BusinessStatus,
+  InstitutionalAffiliation,
+  NuAffiliation,
+} from "@/types/database";
 
 type BadgeTone =
   | "neutral"
@@ -53,6 +62,7 @@ export function Badge({
 }
 
 const statusToneMap: Record<BusinessStatus, BadgeTone> = {
+  DRAFT: "neutral",
   PENDING: "pending",
   APPROVED: "approved",
   REVISION: "revision",
@@ -91,6 +101,36 @@ export function NuAffiliationBadge({
   return (
     <Badge tone={tone} className={className}>
       {NU_AFFILIATION_LABELS[affiliation]}
+    </Badge>
+  );
+}
+
+export function BusinessScaleBadge({
+  scale,
+  className,
+}: {
+  scale: BusinessScale;
+  className?: string;
+}) {
+  return (
+    <Badge tone="neutral" className={className}>
+      {BUSINESS_SCALE_LABELS[scale] ?? scale}
+    </Badge>
+  );
+}
+
+export function InstitutionalAffiliationBadge({
+  affiliation,
+  className,
+}: {
+  affiliation: InstitutionalAffiliation;
+  className?: string;
+}) {
+  const tone: BadgeTone =
+    affiliation === "MITRA_NON_NU" ? "neutral" : "emerald";
+  return (
+    <Badge tone={tone} className={className}>
+      {INSTITUTIONAL_AFFILIATION_LABELS[affiliation] ?? affiliation}
     </Badge>
   );
 }

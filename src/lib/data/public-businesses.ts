@@ -4,6 +4,10 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { NavbarUserSummary } from "@/components/layout/FloatingGlassNavbar";
 import {
+  getSubcategoriesForCategory,
+  isMissingExtendedSchemaError,
+} from "@/lib/data/lpnu-taxonomy";
+import {
   PROTOTYPE_BUSINESS_DETAILS,
   PROTOTYPE_CATEGORIES,
   PROTOTYPE_DISTRICTS,
@@ -22,21 +26,32 @@ import {
 } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
+  BusinessScale,
   Category,
   District,
+  EmployeeCountRange,
+  InstitutionalAffiliation,
+  LegalStatus,
+  ManagerRole,
+  PartnershipNeed,
   PublicBusinessDetail,
   PublicBusinessMapItem,
+  TargetMarket,
   UserRole,
 } from "@/types/database";
 
 export interface HomepageStats {
   totalBusinesses: number;
+  officialBusinessesCount: number;
+  simulationCount: number;
+  hasSimulationData: boolean;
   totalDistricts: number;
   totalDesa: number;
   totalKelurahan: number;
   totalVillages: number;
   totalCategories: number;
   isPrototypeMode: boolean;
+  updatedAt: string;
 }
 
 export interface HomepageCategoryItem extends Category {
@@ -57,6 +72,8 @@ export function revalidatePublicBusinessData(businessId?: string) {
     revalidateTag(PUBLIC_BUSINESSES_CACHE_TAG);
     revalidatePath("/");
     revalidatePath("/peta");
+    revalidatePath("/statistik");
+    revalidatePath("/jaringan");
     if (businessId) {
       revalidatePath(`/usaha/${businessId}`);
     }
@@ -82,6 +99,7 @@ function getPrototypeHomepageData(): PublicHomepageData {
   const categoriesWithCount: HomepageCategoryItem[] = PROTOTYPE_CATEGORIES.map(
     (cat) => ({
       ...cat,
+      subcategories: getSubcategoriesForCategory(cat.slug, cat.subcategories),
       businessCount: PROTOTYPE_MAP_ITEMS.filter(
         (b) => b.category.slug === cat.slug
       ).length,
@@ -91,12 +109,16 @@ function getPrototypeHomepageData(): PublicHomepageData {
   return {
     stats: {
       totalBusinesses: PROTOTYPE_MAP_ITEMS.length,
+      officialBusinessesCount: 0,
+      simulationCount: PROTOTYPE_MAP_ITEMS.length,
+      hasSimulationData: true,
       totalDistricts: 18,
       totalDesa: SIDOARJO_DESA_COUNT,
       totalKelurahan: SIDOARJO_KELURAHAN_COUNT,
       totalVillages: SIDOARJO_TOTAL_VILLAGES,
       totalCategories: PROTOTYPE_CATEGORIES.length,
       isPrototypeMode: true,
+      updatedAt: new Date().toISOString(),
     },
     categories: categoriesWithCount,
     recommendedBusinesses: PROTOTYPE_MAP_ITEMS.slice(0, 6),
@@ -165,6 +187,84 @@ export const getOptionalNavbarUser = cache(
   }
 );
 
+function mapPublicBusinessRow(row: Record<string, unknown>): PublicBusinessMapItem {
+  const rawPhotos = Array.isArray(row.photos) ? row.photos : [];
+  const photos = [...rawPhotos].sort(
+    (a: { sort_order?: number }, b: { sort_order?: number }) =>
+      (a.sort_order ?? 99) - (b.sort_order ?? 99)
+  );
+  const cat = (Array.isArray(row.category)
+    ? row.category[0]
+    : row.category) as PublicBusinessMapItem["category"];
+  const dist = (Array.isArray(row.district)
+    ? row.district[0]
+    : row.district) as PublicBusinessMapItem["district"];
+  const vil = (Array.isArray(row.village)
+    ? row.village[0]
+    : row.village) as PublicBusinessMapItem["village"];
+
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    category: cat,
+    district: dist,
+    village: vil,
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    nu_affiliation: row.nu_affiliation as PublicBusinessMapItem["nu_affiliation"],
+    primary_photo_url:
+      (photos[0] as { public_url?: string } | undefined)?.public_url ?? null,
+    short_description: String(row.description ?? ""),
+    subcategory: row.subcategory ? String(row.subcategory) : null,
+    business_scale: (row.business_scale as BusinessScale | null) ?? null,
+    institutional_affiliation:
+      (row.institutional_affiliation as InstitutionalAffiliation | null) ?? null,
+    institution_name: row.institution_name ? String(row.institution_name) : null,
+    partnership_needs: Array.isArray(row.partnership_needs)
+      ? (row.partnership_needs as PartnershipNeed[])
+      : [],
+    partnership_note: row.partnership_note ? String(row.partnership_note) : null,
+    legal_statuses: Array.isArray(row.legal_statuses)
+      ? (row.legal_statuses as LegalStatus[])
+      : [],
+    is_simulation: Boolean(row.is_simulation ?? false),
+  };
+}
+
+const BUSINESS_PUBLIC_MAP_SELECT_EXT = `
+  id,
+  name,
+  latitude,
+  longitude,
+  nu_affiliation,
+  description,
+  subcategory,
+  business_scale,
+  institutional_affiliation,
+  institution_name,
+  partnership_needs,
+  partnership_note,
+  legal_statuses,
+  is_simulation,
+  category:categories!inner(id, name, slug, icon_name, marker_color),
+  district:districts!inner(id, name),
+  village:villages!inner(id, name, type),
+  photos:business_photos(public_url, sort_order)
+`;
+
+const BUSINESS_PUBLIC_MAP_SELECT_BASE = `
+  id,
+  name,
+  latitude,
+  longitude,
+  nu_affiliation,
+  description,
+  category:categories!inner(id, name, slug, icon_name, marker_color),
+  district:districts!inner(id, name),
+  village:villages!inner(id, name, type),
+  photos:business_photos(public_url, sort_order)
+`;
+
 const getCachedHomepageData = unstable_cache(
   async (): Promise<PublicHomepageData> => {
     try {
@@ -178,8 +278,8 @@ const getCachedHomepageData = unstable_cache(
         desaCountRes,
         kelCountRes,
         categoriesRes,
-        approvedCategoryIdsRes,
-        recommendedRes,
+        approvedMetaRes,
+        recommendedExtRes,
       ] = await Promise.all([
         supabase.from("businesses").select("id", { count: "exact", head: true }),
         supabase
@@ -203,68 +303,68 @@ const getCachedHomepageData = unstable_cache(
           .order("sort_order", { ascending: true }),
         supabase
           .from("businesses")
-          .select("category_id")
+          .select("category_id, is_simulation")
           .eq("status", "APPROVED"),
         supabase
           .from("businesses")
-          .select(
-            `
-            id,
-            name,
-            latitude,
-            longitude,
-            nu_affiliation,
-            description,
-            category:categories!inner(id, name, slug, icon_name, marker_color),
-            district:districts!inner(id, name),
-            village:villages!inner(id, name, type),
-            photos:business_photos(public_url, sort_order)
-            `
-          )
+          .select(BUSINESS_PUBLIC_MAP_SELECT_EXT)
           .eq("status", "APPROVED")
           .order("verified_at", { ascending: false, nullsFirst: false })
           .limit(24),
       ]);
 
+      let approvedRows = approvedMetaRes.data as Array<{
+        category_id: string;
+        is_simulation?: boolean;
+      }> | null;
+
+      if (approvedMetaRes.error && isMissingExtendedSchemaError(approvedMetaRes.error)) {
+        const fallbackMeta = await supabase
+          .from("businesses")
+          .select("category_id")
+          .eq("status", "APPROVED");
+        approvedRows = (fallbackMeta.data ?? []).map((r) => ({
+          ...r,
+          is_simulation: false,
+        }));
+      }
+
+      let recommendedRows = recommendedExtRes.data as unknown as Record<string, unknown>[] | null;
+      if (recommendedExtRes.error && isMissingExtendedSchemaError(recommendedExtRes.error)) {
+        const fallbackRec = await supabase
+          .from("businesses")
+          .select(BUSINESS_PUBLIC_MAP_SELECT_BASE)
+          .eq("status", "APPROVED")
+          .order("verified_at", { ascending: false, nullsFirst: false })
+          .limit(24);
+        recommendedRows = (fallbackRec.data ?? []) as unknown as Record<string, unknown>[];
+      }
+
       const categoryCounts = new Map<string, number>();
-      for (const row of approvedCategoryIdsRes.data ?? []) {
-        categoryCounts.set(
-          row.category_id,
-          (categoryCounts.get(row.category_id) ?? 0) + 1
-        );
+      let simulationCount = 0;
+      let officialCount = 0;
+
+      for (const row of approvedRows ?? []) {
+        if (row.is_simulation) {
+          simulationCount += 1;
+        } else {
+          officialCount += 1;
+          categoryCounts.set(
+            row.category_id,
+            (categoryCounts.get(row.category_id) ?? 0) + 1
+          );
+        }
       }
 
       const categories: HomepageCategoryItem[] = (categoriesRes.data ?? []).map(
         (cat) => ({
           ...cat,
+          subcategories: getSubcategoriesForCategory(cat.slug),
           businessCount: categoryCounts.get(cat.id) ?? 0,
         })
       );
 
-      const recommendedBusinesses: PublicBusinessMapItem[] = (
-        recommendedRes.data ?? []
-      ).map((row) => {
-        const photos = Array.isArray(row.photos)
-          ? [...row.photos].sort((a, b) => a.sort_order - b.sort_order)
-          : [];
-        const cat = Array.isArray(row.category) ? row.category[0] : row.category;
-        const dist = Array.isArray(row.district) ? row.district[0] : row.district;
-        const vil = Array.isArray(row.village) ? row.village[0] : row.village;
-
-        return {
-          id: row.id,
-          name: row.name,
-          category: cat,
-          district: dist,
-          village: vil,
-          latitude: Number(row.latitude),
-          longitude: Number(row.longitude),
-          nu_affiliation: row.nu_affiliation,
-          primary_photo_url: photos[0]?.public_url ?? null,
-          short_description: row.description,
-        };
-      });
-
+      const recommendedBusinesses = (recommendedRows ?? []).map(mapPublicBusinessRow);
       const hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
 
       if (
@@ -279,6 +379,7 @@ const getCachedHomepageData = unstable_cache(
         const fallbackCategories: HomepageCategoryItem[] = baseCategories.map(
           (cat) => ({
             ...cat,
+            subcategories: getSubcategoriesForCategory(cat.slug),
             businessCount: PROTOTYPE_MAP_ITEMS.filter(
               (b) => b.category.slug === cat.slug
             ).length,
@@ -288,12 +389,16 @@ const getCachedHomepageData = unstable_cache(
         return {
           stats: {
             totalBusinesses: PROTOTYPE_MAP_ITEMS.length,
+            officialBusinessesCount: 0,
+            simulationCount: PROTOTYPE_MAP_ITEMS.length,
+            hasSimulationData: true,
             totalDistricts: distCountRes.count || 18,
             totalDesa: desaCountRes.count || SIDOARJO_DESA_COUNT,
             totalKelurahan: kelCountRes.count || SIDOARJO_KELURAHAN_COUNT,
             totalVillages: vilCountRes.count || SIDOARJO_TOTAL_VILLAGES,
             totalCategories: fallbackCategories.length || PROTOTYPE_CATEGORIES.length,
             isPrototypeMode: true,
+            updatedAt: new Date().toISOString(),
           },
           categories: fallbackCategories,
           recommendedBusinesses: PROTOTYPE_MAP_ITEMS.slice(0, 6),
@@ -303,13 +408,17 @@ const getCachedHomepageData = unstable_cache(
 
       return {
         stats: {
-          totalBusinesses: bizCountRes.count ?? 0,
+          totalBusinesses: officialCount,
+          officialBusinessesCount: officialCount,
+          simulationCount,
+          hasSimulationData: simulationCount > 0,
           totalDistricts: distCountRes.count || 18,
           totalDesa: desaCountRes.count || SIDOARJO_DESA_COUNT,
           totalKelurahan: kelCountRes.count || SIDOARJO_KELURAHAN_COUNT,
           totalVillages: vilCountRes.count || SIDOARJO_TOTAL_VILLAGES,
-          totalCategories: categories.length || 10,
+          totalCategories: categories.length || 14,
           isPrototypeMode: false,
+          updatedAt: new Date().toISOString(),
         },
         categories,
         recommendedBusinesses: recommendedBusinesses.slice(0, 6),
@@ -336,6 +445,8 @@ export interface PublicMapBootstrapData {
   categories: Category[];
   initialBusinesses: PublicBusinessMapItem[];
   isPrototypeMode: boolean;
+  hasSimulationData: boolean;
+  simulationCount: number;
 }
 
 const getCachedMapBootstrapData = unstable_cache(
@@ -343,7 +454,7 @@ const getCachedMapBootstrapData = unstable_cache(
     try {
       const supabase = createSupabasePublicReadClient();
 
-      const [totalAnyStatusRes, districtsRes, categoriesRes, businessesRes] =
+      const [totalAnyStatusRes, districtsRes, categoriesRes, businessesExtRes] =
         await Promise.all([
           supabase.from("businesses").select("id", { count: "exact", head: true }),
           supabase
@@ -357,49 +468,25 @@ const getCachedMapBootstrapData = unstable_cache(
             .order("sort_order", { ascending: true }),
           supabase
             .from("businesses")
-            .select(
-              `
-            id,
-            name,
-            latitude,
-            longitude,
-            nu_affiliation,
-            description,
-            category:categories!inner(id, name, slug, icon_name, marker_color),
-            district:districts!inner(id, name),
-            village:villages!inner(id, name, type),
-            photos:business_photos(public_url, sort_order)
-            `
-            )
+            .select(BUSINESS_PUBLIC_MAP_SELECT_EXT)
             .eq("status", "APPROVED")
             .order("verified_at", { ascending: false, nullsFirst: false })
             .limit(200),
         ]);
 
-      const initialBusinesses: PublicBusinessMapItem[] = (
-        businessesRes.data ?? []
-      ).map((row) => {
-        const photos = Array.isArray(row.photos)
-          ? [...row.photos].sort((a, b) => a.sort_order - b.sort_order)
-          : [];
-        const cat = Array.isArray(row.category) ? row.category[0] : row.category;
-        const dist = Array.isArray(row.district) ? row.district[0] : row.district;
-        const vil = Array.isArray(row.village) ? row.village[0] : row.village;
+      let bizRows = businessesExtRes.data as unknown as Record<string, unknown>[] | null;
+      if (businessesExtRes.error && isMissingExtendedSchemaError(businessesExtRes.error)) {
+        const fallbackRes = await supabase
+          .from("businesses")
+          .select(BUSINESS_PUBLIC_MAP_SELECT_BASE)
+          .eq("status", "APPROVED")
+          .order("verified_at", { ascending: false, nullsFirst: false })
+          .limit(200);
+        bizRows = (fallbackRes.data ?? []) as unknown as Record<string, unknown>[];
+      }
 
-        return {
-          id: row.id,
-          name: row.name,
-          category: cat,
-          district: dist,
-          village: vil,
-          latitude: Number(row.latitude),
-          longitude: Number(row.longitude),
-          nu_affiliation: row.nu_affiliation,
-          primary_photo_url: photos[0]?.public_url ?? null,
-          short_description: row.description,
-        };
-      });
-
+      const initialBusinesses = (bizRows ?? []).map(mapPublicBusinessRow);
+      const simulationCount = initialBusinesses.filter((b) => b.is_simulation).length;
       const hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
 
       if (!hasAnyDatabaseRecords && initialBusinesses.length === 0) {
@@ -408,6 +495,8 @@ const getCachedMapBootstrapData = unstable_cache(
           categories: PROTOTYPE_CATEGORIES,
           initialBusinesses: PROTOTYPE_MAP_ITEMS,
           isPrototypeMode: true,
+          hasSimulationData: true,
+          simulationCount: PROTOTYPE_MAP_ITEMS.length,
         };
       }
 
@@ -417,9 +506,14 @@ const getCachedMapBootstrapData = unstable_cache(
           center_lat: Number(d.center_lat),
           center_lng: Number(d.center_lng),
         })),
-        categories: categoriesRes.data ?? [],
+        categories: (categoriesRes.data ?? []).map((c) => ({
+          ...c,
+          subcategories: getSubcategoriesForCategory(c.slug),
+        })),
         initialBusinesses,
         isPrototypeMode: false,
+        hasSimulationData: simulationCount > 0,
+        simulationCount,
       };
     } catch {
       return {
@@ -427,6 +521,8 @@ const getCachedMapBootstrapData = unstable_cache(
         categories: PROTOTYPE_CATEGORIES,
         initialBusinesses: PROTOTYPE_MAP_ITEMS,
         isPrototypeMode: true,
+        hasSimulationData: true,
+        simulationCount: PROTOTYPE_MAP_ITEMS.length,
       };
     }
   },
@@ -441,63 +537,158 @@ export async function getPublicMapBootstrapData(): Promise<PublicMapBootstrapDat
       categories: PROTOTYPE_CATEGORIES,
       initialBusinesses: PROTOTYPE_MAP_ITEMS,
       isPrototypeMode: true,
+      hasSimulationData: true,
+      simulationCount: PROTOTYPE_MAP_ITEMS.length,
     };
   }
 
   return getCachedMapBootstrapData();
 }
 
+const BUSINESS_PUBLIC_DETAIL_SELECT_EXT = `
+  id,
+  owner_id,
+  name,
+  owner_name,
+  address_street,
+  regency,
+  latitude,
+  longitude,
+  whatsapp_number,
+  description,
+  nu_affiliation,
+  operational_hours,
+  price_range,
+  social_media_links,
+  google_maps_url,
+  served_events,
+  status,
+  verified_at,
+  subcategory,
+  established_year,
+  business_scale,
+  scale_basis,
+  institutional_affiliation,
+  manager_role,
+  institution_name,
+  products_summary,
+  production_capacity,
+  target_market,
+  employee_count_range,
+  legal_statuses,
+  partnership_needs,
+  partnership_note,
+  show_whatsapp_public,
+  show_employee_public,
+  is_simulation,
+  last_data_confirmed_at,
+  category:categories!inner(id, name, slug, icon_name, marker_color, sort_order, is_active),
+  district:districts!inner(id, code, name, center_lat, center_lng),
+  village:villages!inner(id, district_id, name, type),
+  photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
+`;
+
+const BUSINESS_PUBLIC_DETAIL_SELECT_BASE = `
+  id,
+  owner_id,
+  name,
+  owner_name,
+  address_street,
+  regency,
+  latitude,
+  longitude,
+  whatsapp_number,
+  description,
+  nu_affiliation,
+  operational_hours,
+  price_range,
+  social_media_links,
+  google_maps_url,
+  served_events,
+  status,
+  verified_at,
+  category:categories!inner(id, name, slug, icon_name, marker_color, sort_order, is_active),
+  district:districts!inner(id, code, name, center_lat, center_lng),
+  village:villages!inner(id, district_id, name, type),
+  photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
+`;
+
 const getCachedBusinessDetailByUuid = unstable_cache(
   async (id: string): Promise<PublicBusinessDetail | null> => {
     try {
       const supabase = createSupabasePublicReadClient();
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("businesses")
-        .select(
-          `
-          id,
-          owner_id,
-          name,
-          owner_name,
-          address_street,
-          regency,
-          latitude,
-          longitude,
-          whatsapp_number,
-          description,
-          nu_affiliation,
-          operational_hours,
-          price_range,
-          social_media_links,
-          google_maps_url,
-          served_events,
-          status,
-          verified_at,
-          category:categories!inner(id, name, slug, icon_name, marker_color, sort_order, is_active),
-          district:districts!inner(id, code, name, center_lat, center_lng),
-          village:villages!inner(id, district_id, name, type),
-          photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
-          `
-        )
+        .select(BUSINESS_PUBLIC_DETAIL_SELECT_EXT)
         .eq("id", id)
         .eq("status", "APPROVED")
         .single();
+
+      if (error && isMissingExtendedSchemaError(error)) {
+        const fallback = await supabase
+          .from("businesses")
+          .select(BUSINESS_PUBLIC_DETAIL_SELECT_BASE)
+          .eq("id", id)
+          .eq("status", "APPROVED")
+          .single();
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
 
       if (error || !data) {
         return null;
       }
 
-      const cat = Array.isArray(data.category) ? data.category[0] : data.category;
-      const dist = Array.isArray(data.district) ? data.district[0] : data.district;
-      const vil = Array.isArray(data.village) ? data.village[0] : data.village;
-      const photos = Array.isArray(data.photos)
-        ? [...data.photos].sort((a, b) => a.sort_order - b.sort_order)
-        : [];
+      const raw = data as unknown as Record<string, unknown>;
+      const cat = (Array.isArray(raw.category) ? raw.category[0] : raw.category) as Category;
+      const dist = (Array.isArray(raw.district) ? raw.district[0] : raw.district) as District;
+      const vil = (Array.isArray(raw.village)
+        ? raw.village[0]
+        : raw.village) as PublicBusinessDetail["village"];
+      const rawPhotos = Array.isArray(raw.photos) ? raw.photos : [];
+      const photos = [...rawPhotos].sort(
+        (a: { sort_order?: number }, b: { sort_order?: number }) =>
+          (a.sort_order ?? 99) - (b.sort_order ?? 99)
+      ) as PublicBusinessDetail["photos"];
+
+      const showWhatsappPublic =
+        typeof raw.show_whatsapp_public === "boolean"
+          ? raw.show_whatsapp_public
+          : true;
+      const showEmployeePublic =
+        typeof raw.show_employee_public === "boolean"
+          ? raw.show_employee_public
+          : true;
 
       return {
-        ...data,
-        latitude: Number(data.latitude),
-        longitude: Number(data.longitude),
+        id: String(raw.id),
+        owner_id: String(raw.owner_id),
+        name: String(raw.name),
+        owner_name: String(raw.owner_name),
+        address_street: String(raw.address_street),
+        regency: String(raw.regency ?? "Kabupaten Sidoarjo"),
+        latitude: Number(raw.latitude),
+        longitude: Number(raw.longitude),
+        // Hormati kontrol privasi pemilik: jangan kirim nomor WhatsApp ke publik jika dinonaktifkan
+        whatsapp_number: showWhatsappPublic
+          ? String(raw.whatsapp_number ?? "")
+          : "",
+        description: String(raw.description ?? ""),
+        nu_affiliation: raw.nu_affiliation as PublicBusinessDetail["nu_affiliation"],
+        operational_hours: raw.operational_hours
+          ? String(raw.operational_hours)
+          : null,
+        price_range: raw.price_range ? String(raw.price_range) : null,
+        social_media_links:
+          (raw.social_media_links as Record<string, string>) ?? {},
+        google_maps_url: raw.google_maps_url
+          ? String(raw.google_maps_url)
+          : null,
+        served_events: Array.isArray(raw.served_events)
+          ? (raw.served_events as PublicBusinessDetail["served_events"])
+          : [],
+        status: raw.status as PublicBusinessDetail["status"],
+        verified_at: raw.verified_at ? String(raw.verified_at) : null,
         category: cat,
         district: {
           ...dist,
@@ -506,6 +697,43 @@ const getCachedBusinessDetailByUuid = unstable_cache(
         },
         village: vil,
         photos,
+        subcategory: raw.subcategory ? String(raw.subcategory) : null,
+        established_year:
+          typeof raw.established_year === "number" ? raw.established_year : null,
+        business_scale: (raw.business_scale as BusinessScale | null) ?? null,
+        scale_basis: raw.scale_basis ? String(raw.scale_basis) : null,
+        institutional_affiliation:
+          (raw.institutional_affiliation as InstitutionalAffiliation | null) ??
+          null,
+        manager_role: (raw.manager_role as ManagerRole | null) ?? null,
+        institution_name: raw.institution_name
+          ? String(raw.institution_name)
+          : null,
+        products_summary: raw.products_summary
+          ? String(raw.products_summary)
+          : null,
+        production_capacity: raw.production_capacity
+          ? String(raw.production_capacity)
+          : null,
+        target_market: (raw.target_market as TargetMarket | null) ?? null,
+        employee_count_range: showEmployeePublic
+          ? ((raw.employee_count_range as EmployeeCountRange | null) ?? null)
+          : null,
+        legal_statuses: Array.isArray(raw.legal_statuses)
+          ? (raw.legal_statuses as LegalStatus[])
+          : [],
+        partnership_needs: Array.isArray(raw.partnership_needs)
+          ? (raw.partnership_needs as PartnershipNeed[])
+          : [],
+        partnership_note: raw.partnership_note
+          ? String(raw.partnership_note)
+          : null,
+        show_whatsapp_public: showWhatsappPublic,
+        show_employee_public: showEmployeePublic,
+        is_simulation: Boolean(raw.is_simulation ?? false),
+        last_data_confirmed_at: raw.last_data_confirmed_at
+          ? String(raw.last_data_confirmed_at)
+          : null,
       };
     } catch {
       return null;

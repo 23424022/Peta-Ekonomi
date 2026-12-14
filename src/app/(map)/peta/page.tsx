@@ -15,6 +15,8 @@ export default async function PetaPage() {
         categories={bootstrap.categories}
         initialBusinesses={bootstrap.initialBusinesses}
         isPrototypeMode={bootstrap.isPrototypeMode}
+        hasSimulationData={bootstrap.hasSimulationData}
+        simulationCount={bootstrap.simulationCount}
       />
     </React.Suspense>
   );

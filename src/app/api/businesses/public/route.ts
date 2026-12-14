@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/auth/guards";
+import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   isSupabaseConfigured,
@@ -8,6 +9,40 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+
+const EXTENDED_SELECT = `
+  id,
+  name,
+  latitude,
+  longitude,
+  nu_affiliation,
+  description,
+  subcategory,
+  business_scale,
+  institutional_affiliation,
+  institution_name,
+  partnership_needs,
+  partnership_note,
+  legal_statuses,
+  is_simulation,
+  category:categories!inner(id, name, slug, icon_name, marker_color),
+  district:districts!inner(id, name),
+  village:villages!inner(id, name, type),
+  photos:business_photos(public_url, sort_order)
+`;
+
+const BASE_SELECT = `
+  id,
+  name,
+  latitude,
+  longitude,
+  nu_affiliation,
+  description,
+  category:categories!inner(id, name, slug, icon_name, marker_color),
+  district:districts!inner(id, name),
+  village:villages!inner(id, name, type),
+  photos:business_photos(public_url, sort_order)
+`;
 
 export async function GET(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -19,6 +54,13 @@ export async function GET(request: Request) {
   const categoryId = searchParams.get("category_id")?.trim();
   const districtId = searchParams.get("district_id")?.trim();
   const villageId = searchParams.get("village_id")?.trim();
+  const businessScale = searchParams.get("business_scale")?.trim();
+  const institutionalAffiliation = searchParams
+    .get("institutional_affiliation")
+    ?.trim();
+  const nuAffiliation = searchParams.get("nu_affiliation")?.trim();
+  const partnershipNeed = searchParams.get("partnership_need")?.trim();
+  const excludeSimulation = searchParams.get("exclude_simulation") === "true";
 
   const minLat = searchParams.get("min_lat");
   const maxLat = searchParams.get("max_lat");
@@ -34,58 +76,69 @@ export async function GET(request: Request) {
     ? createSupabaseAdminClient()
     : await createSupabaseServerClient();
 
-  let query = supabase
-    .from("businesses")
-    .select(
-      `
-      id,
-      name,
-      latitude,
-      longitude,
-      nu_affiliation,
-      description,
-      category:categories!inner(id, name, slug, icon_name, marker_color),
-      district:districts!inner(id, name),
-      village:villages!inner(id, name, type),
-      photos:business_photos(public_url, sort_order)
-      `
-    )
-    .eq("status", "APPROVED")
-    .order("verified_at", { ascending: false, nullsFirst: false })
-    .limit(limit);
+  const buildQuery = (useExtended: boolean) => {
+    let query = supabase
+      .from("businesses")
+      .select(useExtended ? EXTENDED_SELECT : BASE_SELECT)
+      .eq("status", "APPROVED")
+      .order("verified_at", { ascending: false, nullsFirst: false })
+      .limit(limit);
 
-  if (q) {
-    const safeQ = q.replace(/[,()%]/g, " ").trim();
-    if (safeQ) {
-      query = query.or(
-        `name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`
-      );
+    if (q) {
+      const safeQ = q.replace(/[,()%]/g, " ").trim();
+      if (safeQ) {
+        query = query.or(
+          `name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`
+        );
+      }
     }
-  }
-  if (categoryId) query = query.eq("category_id", categoryId);
-  if (districtId) query = query.eq("district_id", districtId);
-  if (villageId) query = query.eq("village_id", villageId);
+    if (categoryId) query = query.eq("category_id", categoryId);
+    if (districtId) query = query.eq("district_id", districtId);
+    if (villageId) query = query.eq("village_id", villageId);
+    if (nuAffiliation) query = query.eq("nu_affiliation", nuAffiliation);
 
-  if (minLat && maxLat && minLng && maxLng) {
-    const nMinLat = Number(minLat);
-    const nMaxLat = Number(maxLat);
-    const nMinLng = Number(minLng);
-    const nMaxLng = Number(maxLng);
-    if (
-      Number.isFinite(nMinLat) &&
-      Number.isFinite(nMaxLat) &&
-      Number.isFinite(nMinLng) &&
-      Number.isFinite(nMaxLng)
-    ) {
-      query = query
-        .gte("latitude", nMinLat)
-        .lte("latitude", nMaxLat)
-        .gte("longitude", nMinLng)
-        .lte("longitude", nMaxLng);
+    if (useExtended) {
+      if (businessScale) query = query.eq("business_scale", businessScale);
+      if (institutionalAffiliation) {
+        query = query.eq("institutional_affiliation", institutionalAffiliation);
+      }
+      if (partnershipNeed) {
+        query = query.contains("partnership_needs", [partnershipNeed]);
+      }
+      if (excludeSimulation) {
+        query = query.eq("is_simulation", false);
+      }
     }
+
+    if (minLat && maxLat && minLng && maxLng) {
+      const nMinLat = Number(minLat);
+      const nMaxLat = Number(maxLat);
+      const nMinLng = Number(minLng);
+      const nMaxLng = Number(maxLng);
+      if (
+        Number.isFinite(nMinLat) &&
+        Number.isFinite(nMaxLat) &&
+        Number.isFinite(nMinLng) &&
+        Number.isFinite(nMaxLng)
+      ) {
+        query = query
+          .gte("latitude", nMinLat)
+          .lte("latitude", nMaxLat)
+          .gte("longitude", nMinLng)
+          .lte("longitude", nMaxLng);
+      }
+    }
+
+    return query;
+  };
+
+  let { data, error } = await buildQuery(true);
+  if (error && isMissingExtendedSchemaError(error)) {
+    const fallback = await buildQuery(false);
+    data = fallback.data as typeof data;
+    error = fallback.error;
   }
 
-  const { data, error } = await query;
   if (error) {
     return jsonError(
       "INTERNAL_ERROR",
@@ -94,33 +147,50 @@ export async function GET(request: Request) {
     );
   }
 
-  const items = (data ?? []).map((row) => {
-    const photos = Array.isArray(row.photos)
-      ? [...row.photos].sort((a, b) => a.sort_order - b.sort_order)
-      : [];
-    const category = Array.isArray(row.category)
-      ? (row.category[0] ?? null)
-      : row.category;
-    const district = Array.isArray(row.district)
-      ? (row.district[0] ?? null)
-      : row.district;
-    const village = Array.isArray(row.village)
-      ? (row.village[0] ?? null)
-      : row.village;
+  const items = ((data ?? []) as unknown as Array<Record<string, unknown>>).map(
+    (row) => {
+      const rawPhotos = Array.isArray(row.photos) ? row.photos : [];
+      const photos = [...rawPhotos].sort(
+        (a: { sort_order?: number }, b: { sort_order?: number }) =>
+          (a.sort_order ?? 99) - (b.sort_order ?? 99)
+      );
+      const category = Array.isArray(row.category)
+        ? (row.category[0] ?? null)
+        : row.category;
+      const district = Array.isArray(row.district)
+        ? (row.district[0] ?? null)
+        : row.district;
+      const village = Array.isArray(row.village)
+        ? (row.village[0] ?? null)
+        : row.village;
 
-    return {
-      id: row.id,
-      name: row.name,
-      category,
-      district,
-      village,
-      latitude: Number(row.latitude),
-      longitude: Number(row.longitude),
-      nu_affiliation: row.nu_affiliation,
-      primary_photo_url: photos[0]?.public_url ?? null,
-      short_description: row.description,
-    };
-  });
+      return {
+        id: row.id,
+        name: row.name,
+        category,
+        district,
+        village,
+        latitude: Number(row.latitude),
+        longitude: Number(row.longitude),
+        nu_affiliation: row.nu_affiliation,
+        primary_photo_url:
+          (photos[0] as { public_url?: string } | undefined)?.public_url ?? null,
+        short_description: row.description,
+        subcategory: row.subcategory ?? null,
+        business_scale: row.business_scale ?? null,
+        institutional_affiliation: row.institutional_affiliation ?? null,
+        institution_name: row.institution_name ?? null,
+        partnership_needs: Array.isArray(row.partnership_needs)
+          ? row.partnership_needs
+          : [],
+        partnership_note: row.partnership_note ?? null,
+        legal_statuses: Array.isArray(row.legal_statuses)
+          ? row.legal_statuses
+          : [],
+        is_simulation: Boolean(row.is_simulation ?? false),
+      };
+    }
+  );
 
   return NextResponse.json(
     {

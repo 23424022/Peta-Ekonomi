@@ -1,6 +1,7 @@
 export type UserRole = "USER" | "PEMILIK_USAHA" | "ADMIN";
 
 export type BusinessStatus =
+  | "DRAFT"
   | "PENDING"
   | "APPROVED"
   | "REVISION"
@@ -12,6 +13,67 @@ export type NuAffiliation = "WARGA_NU" | "SIMPATISAN_NU" | "MITRA_NON_NU";
 export type VillageType = "DESA" | "KELURAHAN";
 
 export type ServedEvent = "Wisuda" | "Pengajian" | "Haul" | "Hajatan";
+
+export type BusinessScale =
+  | "MIKRO"
+  | "KECIL"
+  | "MENENGAH"
+  | "BESAR"
+  | "STARTUP";
+
+export type InstitutionalAffiliation =
+  | "WARGA_NAHDLIYIN"
+  | "PENGURUS_NU"
+  | "BADAN_OTONOM"
+  | "LEMBAGA_NU"
+  | "PESANTREN"
+  | "KOPERASI_BMT"
+  | "MITRA_NON_NU";
+
+export type ManagerRole =
+  | "PEMILIK_LANGSUNG"
+  | "PENGELOLA"
+  | "PENGURUS_LEMBAGA";
+
+export type TargetMarket =
+  | "LOKAL_DESA"
+  | "KABUPATEN_SIDOARJO"
+  | "JAWA_TIMUR"
+  | "NASIONAL"
+  | "EKSPOR";
+
+export type EmployeeCountRange = "1_4" | "5_19" | "20_99" | "100_PLUS";
+
+export type LegalStatus =
+  | "NIB"
+  | "PIRT"
+  | "HALAL"
+  | "BPOM"
+  | "BADAN_HUKUM"
+  | "BELUM_ADA";
+
+export type PartnershipNeed =
+  | "BAHAN_BAKU"
+  | "PEMASOK"
+  | "DISTRIBUTOR"
+  | "TENAGA_KERJA"
+  | "PELATIHAN"
+  | "PEMBIAYAAN"
+  | "PEMASARAN_DIGITAL"
+  | "CALON_MITRA";
+
+export type BusinessReportType =
+  | "TUTUP"
+  | "PINDAH"
+  | "TIDAK_AKTIF"
+  | "KOREKSI_DATA"
+  | "DUPLIKAT";
+
+export type BusinessReportStatus =
+  | "OPEN"
+  | "REVIEWED"
+  | "RESOLVED"
+  | "DISMISSED";
 
 export interface UserProfile {
   id: string;
@@ -48,6 +110,8 @@ export interface Category {
   marker_color: string;
   sort_order: number;
   is_active: boolean;
+  subcategories?: string[];
+  description?: string | null;
 }
 
 export interface BusinessPhoto {
@@ -72,6 +136,14 @@ export interface PublicBusinessMapItem {
   nu_affiliation: NuAffiliation;
   primary_photo_url: string | null;
   short_description: string;
+  subcategory?: string | null;
+  business_scale?: BusinessScale | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  institution_name?: string | null;
+  partnership_needs?: PartnershipNeed[];
+  partnership_note?: string | null;
+  legal_statuses?: LegalStatus[];
+  is_simulation?: boolean;
 }
 
 export interface PublicBusinessDetail {
@@ -97,6 +169,24 @@ export interface PublicBusinessDetail {
   district: District;
   village: Village;
   photos: BusinessPhoto[];
+  subcategory?: string | null;
+  established_year?: number | null;
+  business_scale?: BusinessScale | null;
+  scale_basis?: string | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  manager_role?: ManagerRole | null;
+  institution_name?: string | null;
+  products_summary?: string | null;
+  production_capacity?: string | null;
+  target_market?: TargetMarket | null;
+  employee_count_range?: EmployeeCountRange | null;
+  legal_statuses?: LegalStatus[];
+  partnership_needs?: PartnershipNeed[];
+  partnership_note?: string | null;
+  show_whatsapp_public?: boolean;
+  show_employee_public?: boolean;
+  is_simulation?: boolean;
+  last_data_confirmed_at?: string | null;
 }
 
 export interface ChatMessage {

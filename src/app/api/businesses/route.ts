@@ -4,6 +4,7 @@ import {
   jsonSuccess,
   requireAuth,
 } from "@/lib/auth/guards";
+import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import {
   dispatchUserNotification,
@@ -91,29 +92,69 @@ export async function POST(request: Request) {
   }
 
   // 1. Insert data inti usaha (trigger DB menangani validasi desa, PENDING, & upgrade role)
-  const { data: createdBusiness, error: insertError } = await supabase
+  const baseInsertPayload = {
+    owner_id: user.id,
+    category_id: input.category_id,
+    district_id: input.district_id,
+    village_id: input.village_id,
+    name: input.name,
+    owner_name: input.owner_name,
+    address_street: input.address_street,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    whatsapp_number: input.whatsapp_number,
+    description: input.description,
+    nu_affiliation: input.nu_affiliation,
+    operational_hours: input.operational_hours || null,
+    price_range: input.price_range || null,
+    social_media_links: input.social_media_links ?? {},
+    google_maps_url: input.google_maps_url || null,
+    served_events: input.served_events ?? [],
+  };
+
+  const extendedInsertPayload = {
+    ...baseInsertPayload,
+    subcategory: input.subcategory || null,
+    established_year: input.established_year ?? null,
+    business_scale: input.business_scale ?? null,
+    scale_basis: input.scale_basis || null,
+    institutional_affiliation: input.institutional_affiliation ?? null,
+    manager_role: input.manager_role ?? null,
+    institution_name: input.institution_name || null,
+    products_summary: input.products_summary || null,
+    production_capacity: input.production_capacity || null,
+    target_market: input.target_market ?? null,
+    employee_count_range: input.employee_count_range ?? null,
+    legal_statuses: input.legal_statuses ?? [],
+    partnership_needs: input.partnership_needs ?? [],
+    partnership_note: input.partnership_note || null,
+    show_whatsapp_public: input.show_whatsapp_public ?? true,
+    show_employee_public: input.show_employee_public ?? true,
+    consent_data_processing: Boolean(input.consent_data_processing),
+    consent_public_display: Boolean(input.consent_public_display),
+    consent_accepted_at:
+      input.consent_data_processing && input.consent_public_display
+        ? new Date().toISOString()
+        : null,
+    is_simulation: profile.role === "ADMIN" ? Boolean(input.is_simulation) : false,
+    last_data_confirmed_at: new Date().toISOString(),
+  };
+
+  let { data: createdBusiness, error: insertError } = await supabase
     .from("businesses")
-    .insert({
-      owner_id: user.id,
-      category_id: input.category_id,
-      district_id: input.district_id,
-      village_id: input.village_id,
-      name: input.name,
-      owner_name: input.owner_name,
-      address_street: input.address_street,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      whatsapp_number: input.whatsapp_number,
-      description: input.description,
-      nu_affiliation: input.nu_affiliation,
-      operational_hours: input.operational_hours || null,
-      price_range: input.price_range || null,
-      social_media_links: input.social_media_links ?? {},
-      google_maps_url: input.google_maps_url || null,
-      served_events: input.served_events ?? [],
-    })
+    .insert(extendedInsertPayload)
     .select("id, name, status, created_at")
     .single();
+
+  if (insertError && isMissingExtendedSchemaError(insertError)) {
+    const fallbackRes = await supabase
+      .from("businesses")
+      .insert(baseInsertPayload)
+      .select("id, name, status, created_at")
+      .single();
+    createdBusiness = fallbackRes.data;
+    insertError = fallbackRes.error;
+  }
 
   if (insertError || !createdBusiness) {
     return jsonError(

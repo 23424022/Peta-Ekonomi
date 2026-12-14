@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Eye,
   FileLock2,
+  Flag,
+  History,
   MapPin,
   Phone,
   PowerOff,
@@ -13,15 +16,41 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { BusinessStatusBadge, NuAffiliationBadge } from "@/components/ui/badge";
+import {
+  Badge,
+  BusinessScaleBadge,
+  BusinessStatusBadge,
+  InstitutionalAffiliationBadge,
+  NuAffiliationBadge,
+} from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
+import {
+  MANAGER_ROLE_LABELS,
+  PARTNERSHIP_NEED_LABELS,
+  REPORT_TYPE_LABELS,
+} from "@/lib/data/lpnu-taxonomy";
 import { formatIndonesianDate } from "@/lib/utils";
-import type { BusinessStatus, NuAffiliation } from "@/types/database";
+import type {
+  BusinessReportStatus,
+  BusinessReportType,
+  BusinessScale,
+  BusinessStatus,
+  InstitutionalAffiliation,
+  ManagerRole,
+  NuAffiliation,
+  PartnershipNeed,
+} from "@/types/database";
+
+interface DuplicateHint {
+  id: string;
+  name: string;
+  reason: string;
+}
 
 interface AdminBusinessItem {
   id: string;
@@ -31,6 +60,17 @@ interface AdminBusinessItem {
   whatsapp_number: string;
   description: string;
   nu_affiliation: NuAffiliation;
+  subcategory?: string | null;
+  business_scale?: BusinessScale | null;
+  scale_basis?: string | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  manager_role?: ManagerRole | null;
+  institution_name?: string | null;
+  products_summary?: string | null;
+  partnership_needs?: PartnershipNeed[];
+  consent_accepted_at?: string | null;
+  is_simulation?: boolean;
+  potential_duplicates?: DuplicateHint[];
   status: BusinessStatus;
   revision_note: string | null;
   rejected_reason: string | null;
@@ -45,6 +85,27 @@ interface AdminBusinessItem {
   photos: Array<{ id: string; public_url: string; sort_order: number }>;
 }
 
+interface AdminReportItem {
+  id: string;
+  business_id: string;
+  report_type: BusinessReportType;
+  description: string;
+  status: BusinessReportStatus;
+  admin_note: string | null;
+  created_at: string;
+  business: { id: string; name: string; status: BusinessStatus } | null;
+  reporter: { id: string; full_name: string; email: string } | null;
+}
+
+interface VerificationHistoryLog {
+  id: string;
+  old_status: BusinessStatus | null;
+  new_status: BusinessStatus;
+  note: string | null;
+  created_at: string;
+  actor: { id: string; full_name: string; role: string } | null;
+}
+
 interface NibPreviewData {
   businessName: string;
   nib_number: string | null;
@@ -55,10 +116,12 @@ interface NibPreviewData {
 
 export default function AdminVerificationQueuePage() {
   const { showToast } = useToast();
+  const [viewMode, setViewMode] = React.useState<"queue" | "reports">("queue");
   const [statusFilter, setStatusFilter] = React.useState<BusinessStatus>(
     "PENDING"
   );
   const [items, setItems] = React.useState<AdminBusinessItem[]>([]);
+  const [reports, setReports] = React.useState<AdminReportItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
@@ -66,6 +129,12 @@ export default function AdminVerificationQueuePage() {
     null
   );
   const [nibLoadingId, setNibLoadingId] = React.useState<string | null>(null);
+
+  const [historyModal, setHistoryModal] = React.useState<{
+    businessName: string;
+    logs: VerificationHistoryLog[];
+    loading: boolean;
+  } | null>(null);
 
   const [decisionModal, setDecisionModal] = React.useState<{
     business: AdminBusinessItem;
@@ -78,6 +147,19 @@ export default function AdminVerificationQueuePage() {
     setLoading(true);
     setErrorMessage(null);
     try {
+      if (viewMode === "reports") {
+        const res = await fetch("/api/admin/reports");
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          setErrorMessage(
+            json?.error?.message ?? "Gagal memuat daftar laporan warga."
+          );
+          return;
+        }
+        setReports(json.data ?? []);
+        return;
+      }
+
       const res = await fetch(
         `/api/admin/businesses?status=${encodeURIComponent(statusFilter)}&limit=50`
       );
@@ -94,7 +176,7 @@ export default function AdminVerificationQueuePage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [viewMode, statusFilter]);
 
   React.useEffect(() => {
     void loadQueue();
@@ -128,6 +210,60 @@ export default function AdminVerificationQueuePage() {
       });
     } finally {
       setNibLoadingId(null);
+    }
+  }
+
+  async function handleOpenHistory(biz: AdminBusinessItem) {
+    setHistoryModal({ businessName: biz.name, logs: [], loading: true });
+    try {
+      const res = await fetch(`/api/businesses/${biz.id}/history`);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal memuat riwayat verifikasi",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        setHistoryModal(null);
+        return;
+      }
+      setHistoryModal({
+        businessName: biz.name,
+        logs: json.data?.logs ?? [],
+        loading: false,
+      });
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
+      setHistoryModal(null);
+    }
+  }
+
+  async function handleUpdateReportStatus(
+    reportId: string,
+    status: BusinessReportStatus
+  ) {
+    try {
+      const res = await fetch("/api/admin/reports", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report_id: reportId, status }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Gagal memperbarui laporan",
+          description: json?.error?.message ?? "Silakan coba lagi.",
+          variant: "error",
+        });
+        return;
+      }
+      showToast({
+        title: "Status laporan diperbarui",
+        variant: "success",
+      });
+      await loadQueue();
+    } catch {
+      showToast({ title: "Gangguan jaringan", variant: "error" });
     }
   }
 
@@ -200,9 +336,12 @@ export default function AdminVerificationQueuePage() {
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setStatusFilter(opt.value)}
+                onClick={() => {
+                  setViewMode("queue");
+                  setStatusFilter(opt.value);
+                }}
                 className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  statusFilter === opt.value
+                  viewMode === "queue" && statusFilter === opt.value
                     ? "bg-[var(--color-primary)] text-white shadow-sm"
                     : "bg-white/70 text-[var(--color-ink-muted)] hover:bg-white"
                 }`}
@@ -210,6 +349,19 @@ export default function AdminVerificationQueuePage() {
                 {opt.label}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => setViewMode("reports")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === "reports"
+                  ? "bg-amber-600 text-white shadow-sm"
+                  : "bg-amber-50/90 text-amber-900 hover:bg-amber-100"
+              }`}
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Laporan Warga
+            </button>
           </div>
           <Button variant="outline" size="sm" onClick={loadQueue}>
             Muat Ulang
@@ -224,6 +376,76 @@ export default function AdminVerificationQueuePage() {
           </div>
         ) : errorMessage ? (
           <ErrorState description={errorMessage} onRetry={loadQueue} />
+        ) : viewMode === "reports" ? (
+          reports.length === 0 ? (
+            <EmptyState
+              title="Belum ada laporan tutup/pindah/koreksi dari warga"
+              description="Laporan perubahan kondisi usaha yang dikirim pengguna akan muncul di tab ini."
+            />
+          ) : (
+            <div className="space-y-3">
+              {reports.map((rep) => (
+                <Card key={rep.id} className="p-4">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone="revision">
+                          {REPORT_TYPE_LABELS[rep.report_type] ?? rep.report_type}
+                        </Badge>
+                        <Badge
+                          tone={
+                            rep.status === "RESOLVED"
+                              ? "approved"
+                              : rep.status === "DISMISSED"
+                              ? "inactive"
+                              : "pending"
+                          }
+                        >
+                          {rep.status}
+                        </Badge>
+                        <span className="text-[11px] text-[var(--color-ink-muted)]">
+                          {formatIndonesianDate(rep.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-[var(--color-ink)]">
+                        {rep.business?.name ?? "Usaha"}
+                      </p>
+                      <p className="text-xs text-[var(--color-ink)]">
+                        {rep.description}
+                      </p>
+                      <p className="text-[11px] text-[var(--color-ink-muted)]">
+                        Pelapor: {rep.reporter?.full_name ?? "-"} (
+                        {rep.reporter?.email ?? "-"})
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleUpdateReportStatus(rep.id, "REVIEWED")}
+                      >
+                        Ditinjau
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => handleUpdateReportStatus(rep.id, "RESOLVED")}
+                      >
+                        Selesai
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleUpdateReportStatus(rep.id, "DISMISSED")}
+                      >
+                        Abaikan
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )
         ) : items.length === 0 ? (
           <EmptyState
             title="Tidak ada antrean pada status ini"
@@ -236,6 +458,7 @@ export default function AdminVerificationQueuePage() {
                 biz.village?.type === "KELURAHAN"
                   ? `Kel. ${biz.village.name}`
                   : `Desa ${biz.village?.name ?? ""}`;
+              const dupCount = biz.potential_duplicates?.length ?? 0;
 
               return (
                 <Card key={biz.id} className="p-4 sm:p-5">
@@ -271,8 +494,17 @@ export default function AdminVerificationQueuePage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <BusinessStatusBadge status={biz.status} />
                           <NuAffiliationBadge affiliation={biz.nu_affiliation} />
+                          {biz.business_scale && (
+                            <BusinessScaleBadge scale={biz.business_scale} />
+                          )}
+                          {biz.institutional_affiliation && (
+                            <InstitutionalAffiliationBadge
+                              affiliation={biz.institutional_affiliation}
+                            />
+                          )}
                           <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
                             {biz.category?.name}
+                            {biz.subcategory ? ` • ${biz.subcategory}` : ""}
                           </span>
                         </div>
                         <span className="text-[11px] text-[var(--color-ink-muted)]">
@@ -280,19 +512,60 @@ export default function AdminVerificationQueuePage() {
                         </span>
                       </div>
 
+                      {dupCount > 0 && (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-2.5 text-xs text-rose-900">
+                          <p className="flex items-center gap-1.5 font-bold">
+                            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                            Terdeteksi {dupCount} Potensi Duplikasi:
+                          </p>
+                          <ul className="mt-1 list-disc pl-5 text-[11px]">
+                            {biz.potential_duplicates?.map((dup) => (
+                              <li key={dup.id}>
+                                <strong>{dup.name}</strong> — {dup.reason}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
                       <div>
                         <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
                           {biz.name}
                         </h3>
                         <p className="mt-0.5 text-xs text-[var(--color-ink-muted)] sm:text-sm">
-                          Pemilik: <strong>{biz.owner_name}</strong> · Akun:{" "}
-                          {biz.owner?.email ?? "-"}
+                          Penanggung jawab: <strong>{biz.owner_name}</strong>
+                          {biz.manager_role
+                            ? ` (${MANAGER_ROLE_LABELS[biz.manager_role]})`
+                            : ""}{" "}
+                          · Akun: {biz.owner?.email ?? "-"}
                         </p>
+                        {biz.institution_name && (
+                          <p className="text-xs font-medium text-[var(--color-primary)]">
+                            Lembaga / Pesantren / Koperasi Induk:{" "}
+                            {biz.institution_name}
+                          </p>
+                        )}
                       </div>
 
                       <p className="text-xs leading-relaxed text-[var(--color-ink)]">
                         {biz.description}
                       </p>
+
+                      {biz.products_summary && (
+                        <p className="text-xs text-[var(--color-ink-muted)]">
+                          <strong>Produk/Jasa:</strong> {biz.products_summary}
+                        </p>
+                      )}
+
+                      {Array.isArray(biz.partnership_needs) &&
+                        biz.partnership_needs.length > 0 && (
+                          <p className="text-xs text-[var(--color-ink-muted)]">
+                            <strong>Kebutuhan Kemitraan:</strong>{" "}
+                            {biz.partnership_needs
+                              .map((p) => PARTNERSHIP_NEED_LABELS[p] ?? p)
+                              .join(", ")}
+                          </p>
+                        )}
 
                       <div className="grid grid-cols-1 gap-1.5 rounded-xl bg-white/60 p-3 text-xs text-[var(--color-ink-muted)] sm:grid-cols-2">
                         <p className="flex items-start gap-1.5">
@@ -310,7 +583,15 @@ export default function AdminVerificationQueuePage() {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenHistory(biz)}
+                          >
+                            <History className="h-4 w-4 text-[var(--color-primary)]" />
+                            Riwayat Verifikasi
+                          </Button>
                           {biz.has_nib_doc ? (
                             <Button
                               variant="outline"
@@ -394,6 +675,62 @@ export default function AdminVerificationQueuePage() {
           </div>
         )}
       </div>
+
+      {/* Modal Riwayat Verifikasi */}
+      {historyModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+        >
+          <div className="glass-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[var(--color-ink)]">
+                  Riwayat Verifikasi — {historyModal.businessName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryModal(null)}
+                aria-label="Tutup riwayat"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {historyModal.loading ? (
+                <Skeleton className="h-24 rounded-xl" />
+              ) : historyModal.logs.length === 0 ? (
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  Belum ada log verifikasi tercatat.
+                </p>
+              ) : (
+                historyModal.logs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-slate-200 bg-white/80 p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <BusinessStatusBadge status={log.new_status} />
+                      <span className="text-[11px] text-[var(--color-ink-muted)]">
+                        {formatIndonesianDate(log.created_at)}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[var(--color-ink)]">
+                      {log.note ?? "-"}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
+                      Petugas: {log.actor?.full_name ?? "Sistem"}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal Pratinjau Signed URL NIB */}
       {nibPreview && (

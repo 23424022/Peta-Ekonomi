@@ -1,10 +1,12 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   Compass,
   MapPin,
   MessageSquare,
+  Network,
   PlusCircle,
   ShieldCheck,
   Store,
@@ -12,6 +14,7 @@ import {
 import { Badge, NuAffiliationBadge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
 import { HomeHeroSearch } from "@/components/map/HomeHeroSearch";
 import { SidoarjoHeroVectorMap } from "@/components/map/SidoarjoHeroVectorMap";
 import { PROTOTYPE_DISTRICTS } from "@/lib/data/prototype-businesses";
@@ -22,23 +25,23 @@ export const dynamic = "force-dynamic";
 const workflowSteps = [
   {
     number: "01",
-    title: "Daftarkan Usaha Secara Mandiri",
+    title: "Daftarkan & Perbarui Profil Usaha",
     description:
-      "Pemilik usaha mengisi profil, memilih kecamatan dan desa Sidoarjo, mengunggah 1–3 foto, serta menentukan titik lokasi lewat link Google Maps atau pin peta.",
+      "Pemilik mengisi profil usaha, subkategori, skala PP 7/2021, afiliasi kelembagaan, foto 1–3 buah, dan persetujuan data, serta dapat memperbarui atau mengonfirmasi status aktif kapan saja lewat Dashboard.",
     icon: Store,
   },
   {
     number: "02",
     title: "Verifikasi oleh Admin LPNU",
     description:
-      "Pengurus LPNU/PCNU memeriksa keaslian data, foto, dan titik peta sebelum menerbitkan usaha agar informasi yang tampil di peta publik tetap tepercaya.",
+      "Pengurus LPNU/PCNU memeriksa keaslian data, kelayakan klasifikasi, foto, dan titik peta sebelum menerbitkan usaha agar informasi publik tetap tepercaya dan tercatat riwayatnya.",
     icon: ShieldCheck,
   },
   {
     number: "03",
-    title: "Temukan & Terhubung Langsung",
+    title: "Pemetaan Potensi & Kemitraan",
     description:
-      "Warga NU dapat menjelajahi peta interaktif tanpa login dan langsung memulai percakapan dengan pemilik usaha melalui chat internal Supabase Realtime.",
+      "Warga NU dapat menjelajahi peta interaktif, statistik 18 kecamatan, jaringan pesantren/koperasi NU, peluang kemitraan, serta menghubungi pelaku usaha via Chat Internal.",
     icon: MessageSquare,
   },
 ];
@@ -46,6 +49,11 @@ const workflowSteps = [
 export default async function HomePage() {
   const { stats, categories, recommendedBusinesses, heroMapBusinesses } =
     await getPublicHomepageData();
+
+  const showTrialBanner =
+    stats.isPrototypeMode ||
+    stats.hasSimulationData ||
+    process.env.NEXT_PUBLIC_SHOW_TRIAL_DATA_BANNER === "true";
 
   const highlightedCategories = [...categories]
     .sort(
@@ -56,6 +64,16 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-3 pt-3 pb-4 sm:px-6 sm:pt-7 sm:pb-10">
+      {showTrialBanner && (
+        <div className="mb-3 sm:mb-4">
+          <SimulationDataBanner
+            simulationCount={
+              stats.simulationCount > 0 ? stats.simulationCount : undefined
+            }
+          />
+        </div>
+      )}
+
       {/* Hero Section: Clean Liquid Glass dengan refraksi latar & peta Sidoarjo */}
       <section className="glass-surface relative w-full max-w-full rounded-2xl p-4 sm:rounded-3xl sm:p-9 lg:p-11">
         <div
@@ -73,7 +91,7 @@ export default async function HomePage() {
                 aria-hidden="true"
                 className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse"
               />
-              Kolaborasi PCNU &amp; LPNU Kabupaten Sidoarjo
+              Pusat Data, Pemetaan Potensi &amp; Ekosistem Ekonomi PCNU–LPNU Sidoarjo
             </Badge>
             <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[var(--color-ink)] sm:text-4xl lg:text-5xl lg:leading-[1.14]">
               Temukan dan Dukung{" "}
@@ -83,10 +101,10 @@ export default async function HomePage() {
               di Seluruh Sidoarjo
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-base lg:text-lg">
-              Satu peta digital terintegrasi untuk mendata, memverifikasi, dan
-              mempertemukan pelaku usaha warga Nahdliyin di {stats.totalDistricts}{" "}
-              kecamatan ({stats.totalDesa} desa dan {stats.totalKelurahan}{" "}
-              kelurahan) Kabupaten Sidoarjo.
+              Platform pendataan, pemetaan potensi wilayah, dan pengembangan
+              ekosistem ekonomi warga Nahdliyin, pesantren, koperasi/BMT, dan
+              badan otonom di {stats.totalDistricts} kecamatan ({stats.totalDesa}{" "}
+              desa &amp; {stats.totalKelurahan} kelurahan) Kabupaten Sidoarjo.
             </p>
 
             <HomeHeroSearch
@@ -114,6 +132,20 @@ export default async function HomePage() {
                   aria-hidden="true"
                 />
                 <span className="truncate">Daftar Usaha</span>
+              </Link>
+              <Link
+                href="/statistik"
+                className="glass-btn-clear inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-semibold text-[var(--color-primary)] transition-all hover:bg-white/80 sm:min-h-12 sm:w-auto sm:gap-2 sm:rounded-full sm:px-5 sm:text-sm"
+              >
+                <BarChart3 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="truncate">Statistik Wilayah</span>
+              </Link>
+              <Link
+                href="/jaringan"
+                className="glass-btn-clear inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-semibold text-[var(--color-primary)] transition-all hover:bg-white/80 sm:min-h-12 sm:w-auto sm:gap-2 sm:rounded-full sm:px-5 sm:text-sm"
+              >
+                <Network className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="truncate">Jaringan &amp; Kemitraan</span>
               </Link>
             </div>
           </div>
@@ -150,7 +182,7 @@ export default async function HomePage() {
                     {stats.totalBusinesses}
                   </p>
                   <p className="text-[10px] text-[var(--color-ink-muted)] sm:text-xs">
-                    Usaha Aktif
+                    Usaha Terverifikasi
                   </p>
                 </div>
                 <div className="rounded-xl border border-emerald-900/8 bg-white/90 p-2 shadow-2xs tabular-nums sm:rounded-2xl sm:p-2.5">

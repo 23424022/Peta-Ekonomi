@@ -1,7 +1,17 @@
 import { jsonError, jsonSuccess, requireAdmin } from "@/lib/auth/guards";
+import {
+  BUSINESS_SCALE_OPTIONS,
+  INSTITUTIONAL_AFFILIATION_OPTIONS,
+  detectPotentialDuplicateBusinesses,
+  isMissingExtendedSchemaError,
+} from "@/lib/data/lpnu-taxonomy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
-import type { BusinessStatus } from "@/types/database";
+import type {
+  BusinessScale,
+  BusinessStatus,
+  InstitutionalAffiliation,
+} from "@/types/database";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -12,15 +22,18 @@ export async function GET() {
     : auth.context.supabase;
 
   const [
-    { data: businesses, error: bizErr },
+    bizExtRes,
     { data: districts, error: distErr },
     { data: categories, error: catErr },
     { count: usersCount, error: usersErr },
     { data: recentVerifs },
+    openReportsRes,
   ] = await Promise.all([
     admin
       .from("businesses")
-      .select("id, status, district_id, category_id, nu_affiliation"),
+      .select(
+        "id, name, status, district_id, category_id, latitude, longitude, nu_affiliation, business_scale, institutional_affiliation, is_simulation"
+      ),
     admin.from("districts").select("id, code, name").order("name"),
     admin
       .from("categories")
@@ -44,7 +57,22 @@ export async function GET() {
       )
       .order("created_at", { ascending: false })
       .limit(8),
+    admin
+      .from("business_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "OPEN"),
   ]);
+
+  let businesses = bizExtRes.data as Array<Record<string, unknown>> | null;
+  let bizErr = bizExtRes.error;
+
+  if (bizErr && isMissingExtendedSchemaError(bizErr)) {
+    const fallback = await admin
+      .from("businesses")
+      .select("id, name, status, district_id, category_id, latitude, longitude, nu_affiliation");
+    businesses = (fallback.data ?? []) as Array<Record<string, unknown>>;
+    bizErr = fallback.error;
+  }
 
   if (bizErr || distErr || catErr || usersErr) {
     return jsonError(
@@ -54,7 +82,13 @@ export async function GET() {
     );
   }
 
+  const openReportsCount =
+    openReportsRes.error && isMissingExtendedSchemaError(openReportsRes.error)
+      ? 0
+      : openReportsRes.count ?? 0;
+
   const statusCounts: Record<BusinessStatus, number> = {
+    DRAFT: 0,
     PENDING: 0,
     APPROVED: 0,
     REVISION: 0,
@@ -67,6 +101,11 @@ export async function GET() {
     { total: number; approved: number; pending: number }
   >();
   const categoryAgg = new Map<string, { total: number; approved: number }>();
+  const scaleAgg = new Map<BusinessScale, number>();
+  const affiliationAgg = new Map<InstitutionalAffiliation, number>();
+
+  let simulationCount = 0;
+  let realCount = 0;
 
   for (const row of businesses ?? []) {
     const st = row.status as BusinessStatus;
@@ -74,7 +113,14 @@ export async function GET() {
       statusCounts[st] += 1;
     }
 
-    const dEntry = districtAgg.get(row.district_id) ?? {
+    if (row.is_simulation) {
+      simulationCount += 1;
+    } else {
+      realCount += 1;
+    }
+
+    const dId = String(row.district_id);
+    const dEntry = districtAgg.get(dId) ?? {
       total: 0,
       approved: 0,
       pending: 0,
@@ -82,16 +128,37 @@ export async function GET() {
     dEntry.total += 1;
     if (st === "APPROVED") dEntry.approved += 1;
     if (st === "PENDING") dEntry.pending += 1;
-    districtAgg.set(row.district_id, dEntry);
+    districtAgg.set(dId, dEntry);
 
-    const cEntry = categoryAgg.get(row.category_id) ?? {
+    const cId = String(row.category_id);
+    const cEntry = categoryAgg.get(cId) ?? {
       total: 0,
       approved: 0,
     };
     cEntry.total += 1;
     if (st === "APPROVED") cEntry.approved += 1;
-    categoryAgg.set(row.category_id, cEntry);
+    categoryAgg.set(cId, cEntry);
+
+    if (row.business_scale) {
+      const sc = row.business_scale as BusinessScale;
+      scaleAgg.set(sc, (scaleAgg.get(sc) ?? 0) + 1);
+    }
+
+    if (row.institutional_affiliation) {
+      const aff = row.institutional_affiliation as InstitutionalAffiliation;
+      affiliationAgg.set(aff, (affiliationAgg.get(aff) ?? 0) + 1);
+    }
   }
+
+  const duplicateMap = detectPotentialDuplicateBusinesses(
+    (businesses ?? []).map((r) => ({
+      id: String(r.id),
+      name: String(r.name ?? ""),
+      district_id: String(r.district_id),
+      latitude: Number(r.latitude ?? 0),
+      longitude: Number(r.longitude ?? 0),
+    }))
+  );
 
   const byDistrict = (districts ?? []).map((d) => {
     const counts = districtAgg.get(d.id) ?? { total: 0, approved: 0, pending: 0 };
@@ -114,6 +181,18 @@ export async function GET() {
       ...counts,
     };
   });
+
+  const byScale = BUSINESS_SCALE_OPTIONS.map((o) => ({
+    key: o.value,
+    label: o.label,
+    count: scaleAgg.get(o.value) ?? 0,
+  }));
+
+  const byAffiliation = INSTITUTIONAL_AFFILIATION_OPTIONS.map((o) => ({
+    key: o.value,
+    label: o.label,
+    count: affiliationAgg.get(o.value) ?? 0,
+  }));
 
   const normalizedRecentVerifs = (recentVerifs ?? []).map((row) => {
     const business = Array.isArray(row.business)
@@ -141,13 +220,20 @@ export async function GET() {
   return jsonSuccess({
     summary: {
       total_businesses: businesses?.length ?? 0,
+      real_count: realCount,
+      simulation_count: simulationCount,
+      open_reports_count: openReportsCount,
+      potential_duplicates_count: duplicateMap.size,
       status_counts: statusCounts,
       total_users: usersCount ?? 0,
       active_categories: (categories ?? []).filter((c) => c.is_active).length,
       total_districts: districts?.length ?? 0,
+      updated_at: new Date().toISOString(),
     },
     by_district: byDistrict,
     by_category: byCategory,
+    by_scale: byScale,
+    by_affiliation: byAffiliation,
     recent_verifications: normalizedRecentVerifs,
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -23,6 +24,17 @@ import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
 import { useToast } from "@/components/ui/toast";
+import {
+  BUSINESS_SCALE_OPTIONS,
+  EMPLOYEE_COUNT_RANGE_OPTIONS,
+  INSTITUTIONAL_AFFILIATION_OPTIONS,
+  LEGAL_STATUS_OPTIONS,
+  MANAGER_ROLE_OPTIONS,
+  PARTNERSHIP_NEED_OPTIONS,
+  SCALE_BASIS_OPTIONS,
+  TARGET_MARKET_OPTIONS,
+  getSubcategoriesForCategory,
+} from "@/lib/data/lpnu-taxonomy";
 import { isPointInsideSidoarjoPolygon } from "@/lib/maps/sidoarjo-boundary";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
 import {
@@ -36,11 +48,18 @@ import {
   type OperationalHoursDraft,
 } from "@/lib/utils/business-formatters";
 import type {
+  BusinessScale,
   BusinessStatus,
   Category,
   District,
+  EmployeeCountRange,
+  InstitutionalAffiliation,
+  LegalStatus,
+  ManagerRole,
   NuAffiliation,
+  PartnershipNeed,
   ServedEvent,
+  TargetMarket,
   Village,
 } from "@/types/database";
 
@@ -79,6 +98,24 @@ export interface BusinessFormInitialData {
     nib_number: string | null;
     nib_document_path?: string | null;
   } | null;
+  subcategory?: string | null;
+  established_year?: number | null;
+  business_scale?: BusinessScale | null;
+  scale_basis?: string | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  manager_role?: ManagerRole | null;
+  institution_name?: string | null;
+  products_summary?: string | null;
+  production_capacity?: string | null;
+  target_market?: TargetMarket | null;
+  employee_count_range?: EmployeeCountRange | null;
+  legal_statuses?: LegalStatus[] | null;
+  partnership_needs?: PartnershipNeed[] | null;
+  partnership_note?: string | null;
+  show_whatsapp_public?: boolean | null;
+  show_employee_public?: boolean | null;
+  consent_data_processing?: boolean | null;
+  consent_public_display?: boolean | null;
 }
 
 // Pengguna sering menulis "instagram.com/namausaha" tanpa https://, padahal validasi
@@ -180,6 +217,65 @@ export function BusinessForm({
     initialData?.has_nib_doc ? "Dokumen NIB tersimpan aman (Privat)" : null
   );
 
+  // Atribut terstruktur LPNU & Persetujuan UU PDP
+  const [subcategory, setSubcategory] = React.useState(
+    initialData?.subcategory ?? ""
+  );
+  const [establishedYear, setEstablishedYear] = React.useState(
+    initialData?.established_year ? String(initialData.established_year) : ""
+  );
+  const [businessScale, setBusinessScale] = React.useState<BusinessScale | "">(
+    initialData?.business_scale ?? ""
+  );
+  const [scaleBasis, setScaleBasis] = React.useState(
+    initialData?.scale_basis ?? ""
+  );
+  const [institutionalAffiliation, setInstitutionalAffiliation] =
+    React.useState<InstitutionalAffiliation | "">(
+      initialData?.institutional_affiliation ?? "WARGA_NAHDLIYIN"
+    );
+  const [managerRole, setManagerRole] = React.useState<ManagerRole | "">(
+    initialData?.manager_role ?? "PEMILIK_LANGSUNG"
+  );
+  const [institutionName, setInstitutionName] = React.useState(
+    initialData?.institution_name ?? ""
+  );
+  const [productsSummary, setProductsSummary] = React.useState(
+    initialData?.products_summary ?? ""
+  );
+  const [productionCapacity, setProductionCapacity] = React.useState(
+    initialData?.production_capacity ?? ""
+  );
+  const [targetMarket, setTargetMarket] = React.useState<TargetMarket | "">(
+    initialData?.target_market ?? ""
+  );
+  const [employeeCountRange, setEmployeeCountRange] = React.useState<
+    EmployeeCountRange | ""
+  >(initialData?.employee_count_range ?? "");
+  const [legalStatuses, setLegalStatuses] = React.useState<LegalStatus[]>(
+    initialData?.legal_statuses ?? []
+  );
+  const [partnershipNeeds, setPartnershipNeeds] = React.useState<
+    PartnershipNeed[]
+  >(initialData?.partnership_needs ?? []);
+  const [partnershipNote, setPartnershipNote] = React.useState(
+    initialData?.partnership_note ?? ""
+  );
+  const [showWhatsappPublic, setShowWhatsappPublic] = React.useState<boolean>(
+    initialData?.show_whatsapp_public ?? true
+  );
+  const [showEmployeePublic, setShowEmployeePublic] = React.useState<boolean>(
+    initialData?.show_employee_public ?? true
+  );
+  const [consentDataProcessing, setConsentDataProcessing] =
+    React.useState<boolean>(
+      mode === "edit" ? (initialData?.consent_data_processing ?? true) : false
+    );
+  const [consentPublicDisplay, setConsentPublicDisplay] =
+    React.useState<boolean>(
+      mode === "edit" ? (initialData?.consent_public_display ?? true) : false
+    );
+
   const [locatingUser, setLocatingUser] = React.useState(false);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const [uploadingNib, setUploadingNib] = React.useState(false);
@@ -247,6 +343,15 @@ export function BusinessForm({
   const selectedCategory = React.useMemo(
     () => categories.find((c) => c.id === categoryId) ?? null,
     [categories, categoryId]
+  );
+
+  const availableSubcategories = React.useMemo(
+    () =>
+      getSubcategoriesForCategory(
+        selectedCategory?.slug,
+        selectedCategory?.subcategories
+      ),
+    [selectedCategory]
   );
 
   const selectedDistrict = React.useMemo(
@@ -492,6 +597,18 @@ export function BusinessForm({
     );
   }
 
+  function toggleLegalStatus(ls: LegalStatus) {
+    setLegalStatuses((prev) =>
+      prev.includes(ls) ? prev.filter((item) => item !== ls) : [...prev, ls]
+    );
+  }
+
+  function togglePartnershipNeed(pn: PartnershipNeed) {
+    setPartnershipNeeds((prev) =>
+      prev.includes(pn) ? prev.filter((item) => item !== pn) : [...prev, pn]
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
@@ -525,6 +642,17 @@ export function BusinessForm({
       return;
     }
 
+    if (mode === "create" && (!consentDataProcessing || !consentPublicDisplay)) {
+      setFormError(
+        "Centang persetujuan pemrosesan data dan persetujuan publikasi profil usaha terlebih dahulu."
+      );
+      return;
+    }
+
+    const parsedYear = establishedYear.trim()
+      ? Number(establishedYear.trim())
+      : null;
+
     const formattedHours = formatOperationalHours(hoursDraft);
     const formattedPrice = formatPriceRange(minPrice, maxPrice);
 
@@ -540,6 +668,9 @@ export function BusinessForm({
       name: name.trim(),
       owner_name: ownerName.trim(),
       category_id: categoryId,
+      subcategory: subcategory.trim() || null,
+      established_year:
+        parsedYear && Number.isInteger(parsedYear) ? parsedYear : null,
       district_id: districtId,
       village_id: villageId,
       address_street: addressStreet.trim(),
@@ -548,6 +679,22 @@ export function BusinessForm({
       whatsapp_number: whatsappNumber.trim(),
       description: description.trim(),
       nu_affiliation: nuAffiliation,
+      business_scale: businessScale || null,
+      scale_basis: scaleBasis.trim() || null,
+      institutional_affiliation: institutionalAffiliation || null,
+      manager_role: managerRole || null,
+      institution_name: institutionName.trim() || null,
+      products_summary: productsSummary.trim() || null,
+      production_capacity: productionCapacity.trim() || null,
+      target_market: targetMarket || null,
+      employee_count_range: employeeCountRange || null,
+      legal_statuses: legalStatuses,
+      partnership_needs: partnershipNeeds,
+      partnership_note: partnershipNote.trim() || null,
+      show_whatsapp_public: showWhatsappPublic,
+      show_employee_public: showEmployeePublic,
+      consent_data_processing: consentDataProcessing,
+      consent_public_display: consentPublicDisplay,
       operational_hours: formattedHours,
       price_range: formattedPrice,
       social_media_links: socialLinks,
@@ -736,7 +883,10 @@ export function BusinessForm({
             </label>
             <select
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setSubcategory("");
+              }}
               disabled={masterLoading}
               required
               className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
@@ -772,6 +922,33 @@ export function BusinessForm({
                   (tampil otomatis di peta &amp; direktori)
                 </span>
               </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Subkategori Usaha (Opsional)
+            </label>
+            {availableSubcategories.length > 0 ? (
+              <select
+                value={subcategory}
+                onChange={(e) => setSubcategory(e.target.value)}
+                disabled={masterLoading || !categoryId}
+                className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+              >
+                <option value="">-- Pilih Subkategori (Sesuai Kategori) --</option>
+                {availableSubcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                placeholder="Contoh: Tambak Bandeng / Warung Kopi"
+                value={subcategory}
+                onChange={(e) => setSubcategory(e.target.value)}
+              />
             )}
           </div>
 
@@ -1372,6 +1549,343 @@ export function BusinessForm({
               )}
             </div>
           </div>
+        </div>
+      </Card>
+
+      {/* Bagian 5: Klasifikasi Skala, Kelembagaan NU, Kegiatan Usaha & Kemitraan */}
+      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+            5
+          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Klasifikasi Skala (PP 7/2021), Kelembagaan &amp; Kebutuhan Kemitraan
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Membantu PCNU &amp; LPNU memetakan potensi usaha, memperjelas afiliasi kelembagaan, dan mencocokkan peluang mitra.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Skala Usaha (Mengacu PP No. 7 Tahun 2021)
+            </label>
+            <select
+              value={businessScale}
+              onChange={(e) =>
+                setBusinessScale(e.target.value as BusinessScale | "")
+              }
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              <option value="">-- Pilih Skala Usaha --</option>
+              {BUSINESS_SCALE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            {businessScale && (
+              <p className="text-[11px] text-[var(--color-ink-muted)]">
+                {
+                  BUSINESS_SCALE_OPTIONS.find((o) => o.value === businessScale)
+                    ?.description
+                }
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Dasar Klasifikasi Skala
+            </label>
+            <select
+              value={scaleBasis}
+              onChange={(e) => setScaleBasis(e.target.value)}
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              <option value="">-- Pilih Dasar Penetapan Skala --</option>
+              {SCALE_BASIS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Status Afiliasi Kelembagaan
+            </label>
+            <select
+              value={institutionalAffiliation}
+              onChange={(e) =>
+                setInstitutionalAffiliation(
+                  e.target.value as InstitutionalAffiliation | ""
+                )
+              }
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              {INSTITUTIONAL_AFFILIATION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Peran Penanggung Jawab
+            </label>
+            <select
+              value={managerRole}
+              onChange={(e) =>
+                setManagerRole(e.target.value as ManagerRole | "")
+              }
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              {MANAGER_ROLE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Input
+            label="Nama Lembaga / Pesantren / Banom / Koperasi Induk (Jika Ada)"
+            placeholder="Contoh: MWC NU Waru / Ponpes Bumi Shalawat / Kopontren"
+            value={institutionName}
+            onChange={(e) => setInstitutionName(e.target.value)}
+            maxLength={120}
+          />
+
+          <Input
+            label="Tahun Mulai Beroperasi (Opsional)"
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={new Date().getFullYear()}
+            placeholder="Contoh: 2018"
+            value={establishedYear}
+            onChange={(e) => setEstablishedYear(e.target.value)}
+            error={fieldErrors.established_year?.[0]}
+          />
+
+          <div className="sm:col-span-2">
+            <Input
+              label="Produk / Jasa Utama yang Dihasilkan (Opsional)"
+              placeholder="Contoh: Bandeng presto vacuum, katering nasi kotak harian, jasa desain kemasan"
+              value={productsSummary}
+              onChange={(e) => setProductsSummary(e.target.value)}
+              maxLength={240}
+            />
+          </div>
+
+          <Input
+            label="Kapasitas / Kisaran Produksi (Opsional)"
+            placeholder="Contoh: 200 porsi/hari atau 500 kg/bulan"
+            value={productionCapacity}
+            onChange={(e) => setProductionCapacity(e.target.value)}
+            maxLength={120}
+          />
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Pasar yang Dilayani
+            </label>
+            <select
+              value={targetMarket}
+              onChange={(e) =>
+                setTargetMarket(e.target.value as TargetMarket | "")
+              }
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              <option value="">-- Pilih Jangkauan Pasar --</option>
+              {TARGET_MARKET_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Rentang Jumlah Tenaga Kerja
+            </label>
+            <select
+              value={employeeCountRange}
+              onChange={(e) =>
+                setEmployeeCountRange(e.target.value as EmployeeCountRange | "")
+              }
+              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+            >
+              <option value="">-- Pilih Rentang Tenaga Kerja --</option>
+              {EMPLOYEE_COUNT_RANGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Status Legalitas yang Dimiliki (Informasi Publik Tanpa Nomor Dokumen)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {LEGAL_STATUS_OPTIONS.map((opt) => {
+                const active = legalStatuses.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => toggleLegalStatus(opt.value)}
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              Kebutuhan &amp; Peluang Kemitraan Usaha (Opsional)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {PARTNERSHIP_NEED_OPTIONS.map((opt) => {
+                const active = partnershipNeeds.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => togglePartnershipNeed(opt.value)}
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-[var(--color-primary)] bg-[var(--color-soft-tint)] text-[var(--color-primary)]"
+                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <Input
+              label="Detail Kebutuhan Kemitraan / Bahan Baku (Opsional)"
+              placeholder="Contoh: Membutuhkan pemasok tepung beras rutin atau mitra reseller di wilayah Porong & Jabon"
+              value={partnershipNote}
+              onChange={(e) => setPartnershipNote(e.target.value)}
+              maxLength={240}
+            />
+          </div>
+        </div>
+      </Card>
+
+      {/* Bagian 6: Pengaturan Privasi & Persetujuan Pemrosesan Data (UU PDP) */}
+      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
+            6
+          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Pengaturan Privasi &amp; Persetujuan Data (UU No. 27 Tahun 2022)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Anda mengontrol keterbukaan kontak dan memberi persetujuan resmi sebelum profil diverifikasi dan ditayangkan.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-3 text-xs sm:text-sm">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fbf9] p-3">
+            <input
+              type="checkbox"
+              checked={showWhatsappPublic}
+              onChange={(e) => setShowWhatsappPublic(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+            />
+            <span>
+              <strong className="text-[var(--color-ink)]">
+                Tampilkan nomor WhatsApp usaha di halaman publik
+              </strong>
+              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+                Jika dinonaktifkan, nomor WhatsApp tetap tersimpan untuk keperluan Admin LPNU dan pengunjung hanya dapat menghubungi melalui Chat Internal.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fbf9] p-3">
+            <input
+              type="checkbox"
+              checked={showEmployeePublic}
+              onChange={(e) => setShowEmployeePublic(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+            />
+            <span>
+              <strong className="text-[var(--color-ink)]">
+                Izinkan rentang jumlah tenaga kerja ditampilkan pada statistik &amp; profil publik
+              </strong>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-emerald-200 bg-[var(--color-soft-tint)]/55 p-3">
+            <input
+              type="checkbox"
+              checked={consentDataProcessing}
+              onChange={(e) => setConsentDataProcessing(e.target.checked)}
+              required={mode === "create"}
+              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+            />
+            <span>
+              <strong className="text-[var(--color-ink)]">
+                Persetujuan Pemrosesan Data {mode === "create" ? "*" : ""}
+              </strong>
+              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+                Saya menyatakan data usaha di atas benar dan menyetujui pemrosesannya oleh PCNU &amp; LPNU Kabupaten Sidoarjo sesuai{" "}
+                <Link
+                  href="/privasi"
+                  target="_blank"
+                  className="font-semibold text-[var(--color-primary)] underline"
+                >
+                  Kebijakan Privasi &amp; Tata Kelola Data
+                </Link>
+                .
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-emerald-200 bg-[var(--color-soft-tint)]/55 p-3">
+            <input
+              type="checkbox"
+              checked={consentPublicDisplay}
+              onChange={(e) => setConsentPublicDisplay(e.target.checked)}
+              required={mode === "create"}
+              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+            />
+            <span>
+              <strong className="text-[var(--color-ink)]">
+                Persetujuan Publikasi Profil Usaha {mode === "create" ? "*" : ""}
+              </strong>
+              <span className="block text-[11px] text-[var(--color-ink-muted)]">
+                Saya menyetujui informasi profil usaha non-privat (tanpa dokumen NIB) ditayangkan di peta, direktori, dan kemitraan setelah diverifikasi Admin LPNU.
+              </span>
+            </span>
+          </label>
         </div>
       </Card>
 

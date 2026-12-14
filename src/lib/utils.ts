@@ -7,6 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const BUSINESS_STATUS_LABELS: Record<BusinessStatus, string> = {
+  DRAFT: "Draf",
   PENDING: "Menunggu Verifikasi",
   APPROVED: "Terverifikasi",
   REVISION: "Perlu Revisi",

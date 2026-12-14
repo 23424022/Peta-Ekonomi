@@ -5,6 +5,7 @@ import {
   jsonSuccess,
   requireAuth,
 } from "@/lib/auth/guards";
+import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { notifyAdminsNewSubmission } from "@/lib/notifications/dispatch";
 import {
@@ -42,11 +43,7 @@ export async function GET(
 
   const supabase = await createSupabaseServerClient();
 
-  // Query detail publik/terotorisasi; tidak pernah menyentuh business_private_docs
-  const { data, error } = await supabase
-    .from("businesses")
-    .select(
-      `
+  const BASE_GET_SELECT = `
       id,
       owner_id,
       name,
@@ -69,23 +66,121 @@ export async function GET(
       district:districts!inner(id, code, name, center_lat, center_lng),
       village:villages!inner(id, district_id, name, type),
       photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
-      `
-    )
+  `;
+
+  const EXT_GET_SELECT = `
+      id,
+      owner_id,
+      name,
+      owner_name,
+      address_street,
+      regency,
+      latitude,
+      longitude,
+      whatsapp_number,
+      description,
+      nu_affiliation,
+      operational_hours,
+      price_range,
+      social_media_links,
+      google_maps_url,
+      served_events,
+      status,
+      verified_at,
+      subcategory,
+      established_year,
+      business_scale,
+      scale_basis,
+      institutional_affiliation,
+      manager_role,
+      institution_name,
+      products_summary,
+      production_capacity,
+      target_market,
+      employee_count_range,
+      legal_statuses,
+      partnership_needs,
+      partnership_note,
+      show_whatsapp_public,
+      show_employee_public,
+      is_simulation,
+      last_data_confirmed_at,
+      category:categories!inner(id, name, slug, icon_name, marker_color, sort_order, is_active),
+      district:districts!inner(id, code, name, center_lat, center_lng),
+      village:villages!inner(id, district_id, name, type),
+      photos:business_photos(id, business_id, storage_path, public_url, sort_order, file_size_bytes, mime_type, created_at)
+  `;
+
+  // Query detail publik/terotorisasi; tidak pernah menyentuh business_private_docs
+  let { data, error } = await supabase
+    .from("businesses")
+    .select(EXT_GET_SELECT)
     .eq("id", id)
     .single();
+
+  if (error && isMissingExtendedSchemaError(error)) {
+    const fallback = await supabase
+      .from("businesses")
+      .select(BASE_GET_SELECT)
+      .eq("id", id)
+      .single();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error || !data) {
     return jsonError("NOT_FOUND", "Data usaha tidak ditemukan.", 404);
   }
 
-  const sortedPhotos = Array.isArray(data.photos)
-    ? [...data.photos].sort((a, b) => a.sort_order - b.sort_order)
-    : [];
+  const rawData = data as unknown as Record<string, unknown>;
+  const rawPhotos = Array.isArray(rawData.photos) ? rawData.photos : [];
+  const sortedPhotos = [...rawPhotos].sort(
+    (a: { sort_order?: number }, b: { sort_order?: number }) =>
+      (a.sort_order ?? 99) - (b.sort_order ?? 99)
+  );
+
+  // Periksa apakah pemanggil adalah pemilik atau admin untuk menghormati kontrol privasi kontak/tenaga kerja
+  let isOwnerOrAdmin = false;
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      if (user.id === String(rawData.owner_id)) {
+        isOwnerOrAdmin = true;
+      } else if (isSupabaseServiceRoleConfigured()) {
+        const admin = createSupabaseAdminClient();
+        const { data: uProf } = await admin
+          .from("users")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (uProf?.role === "ADMIN") isOwnerOrAdmin = true;
+      }
+    }
+  } catch {
+    isOwnerOrAdmin = false;
+  }
+
+  const showWhatsappPublic =
+    typeof rawData.show_whatsapp_public === "boolean"
+      ? rawData.show_whatsapp_public
+      : true;
+  const showEmployeePublic =
+    typeof rawData.show_employee_public === "boolean"
+      ? rawData.show_employee_public
+      : true;
 
   return jsonSuccess({
-    ...data,
-    latitude: Number(data.latitude),
-    longitude: Number(data.longitude),
+    ...rawData,
+    whatsapp_number:
+      isOwnerOrAdmin || showWhatsappPublic ? rawData.whatsapp_number : "",
+    employee_count_range:
+      isOwnerOrAdmin || showEmployeePublic
+        ? rawData.employee_count_range ?? null
+        : null,
+    latitude: Number(rawData.latitude),
+    longitude: Number(rawData.longitude),
     photos: sortedPhotos,
   });
 }
@@ -161,11 +256,51 @@ export async function PATCH(
     "served_events",
   ] as const;
 
+  const extendedScalarKeys = [
+    "subcategory",
+    "established_year",
+    "business_scale",
+    "scale_basis",
+    "institutional_affiliation",
+    "manager_role",
+    "institution_name",
+    "products_summary",
+    "production_capacity",
+    "target_market",
+    "employee_count_range",
+    "legal_statuses",
+    "partnership_needs",
+    "partnership_note",
+    "show_whatsapp_public",
+    "show_employee_public",
+    "consent_data_processing",
+    "consent_public_display",
+  ] as const;
+
   for (const key of scalarKeys) {
     if (input[key] !== undefined) {
       updateFields[key] = input[key] === "" ? null : input[key];
     }
   }
+
+  const extendedUpdateFields: Record<string, unknown> = {};
+  for (const key of extendedScalarKeys) {
+    if (input[key] !== undefined) {
+      extendedUpdateFields[key] = input[key] === "" ? null : input[key];
+    }
+  }
+
+  if (input.consent_data_processing && input.consent_public_display) {
+    extendedUpdateFields.consent_accepted_at = new Date().toISOString();
+  }
+  if (input.confirm_data_accurate) {
+    extendedUpdateFields.last_data_confirmed_at = new Date().toISOString();
+  }
+  if (profile.role === "ADMIN" && input.is_simulation !== undefined) {
+    extendedUpdateFields.is_simulation = Boolean(input.is_simulation);
+  }
+
+  Object.assign(updateFields, extendedUpdateFields);
 
   let useAdminDirectReactivate = false;
 
@@ -203,12 +338,54 @@ export async function PATCH(
     const writeClient = useAdminDirectReactivate
       ? createSupabaseAdminClient()
       : supabase;
-    const { data, error: updateError } = await writeClient
+    let { data, error: updateError } = await writeClient
       .from("businesses")
       .update(updateFields)
       .eq("id", id)
       .select("id, owner_id, name, status, verified_at")
       .single();
+
+    if (updateError && isMissingExtendedSchemaError(updateError)) {
+      const baseOnlyUpdate = { ...updateFields };
+      for (const k of [
+        "subcategory",
+        "established_year",
+        "business_scale",
+        "scale_basis",
+        "institutional_affiliation",
+        "manager_role",
+        "institution_name",
+        "products_summary",
+        "production_capacity",
+        "target_market",
+        "employee_count_range",
+        "legal_statuses",
+        "partnership_needs",
+        "partnership_note",
+        "show_whatsapp_public",
+        "show_employee_public",
+        "consent_data_processing",
+        "consent_public_display",
+        "consent_accepted_at",
+        "is_simulation",
+        "last_data_confirmed_at",
+      ]) {
+        delete baseOnlyUpdate[k];
+      }
+      if (Object.keys(baseOnlyUpdate).length > 0) {
+        const fallbackUpd = await writeClient
+          .from("businesses")
+          .update(baseOnlyUpdate)
+          .eq("id", id)
+          .select("id, owner_id, name, status, verified_at")
+          .single();
+        data = fallbackUpd.data;
+        updateError = fallbackUpd.error;
+      } else {
+        data = existing;
+        updateError = null;
+      }
+    }
 
     if (updateError || !data) {
       return jsonError(

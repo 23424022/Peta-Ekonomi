@@ -20,13 +20,23 @@ import type {
   MapBounds,
   MapFocusTarget,
 } from "@/components/map/SidoarjoLeafletMap";
-import { NuAffiliationBadge } from "@/components/ui/badge";
+import {
+  Badge,
+  BusinessScaleBadge,
+  InstitutionalAffiliationBadge,
+  NuAffiliationBadge,
+} from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Select } from "@/components/ui/input";
 import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
+import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
 import { MapShellSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import {
+  BUSINESS_SCALE_OPTIONS,
+  INSTITUTIONAL_AFFILIATION_OPTIONS,
+} from "@/lib/data/lpnu-taxonomy";
 import { PROTOTYPE_VILLAGES } from "@/lib/data/prototype-businesses";
 import { SIDOARJO_CENTER } from "@/lib/sidoarjo-regions";
 import { cn } from "@/lib/utils";
@@ -53,6 +63,8 @@ interface InteractiveMapClientProps {
   categories: Category[];
   initialBusinesses: PublicBusinessMapItem[];
   isPrototypeMode: boolean;
+  hasSimulationData?: boolean;
+  simulationCount?: number;
 }
 
 export function InteractiveMapClient({
@@ -60,6 +72,8 @@ export function InteractiveMapClient({
   categories,
   initialBusinesses,
   isPrototypeMode,
+  hasSimulationData = false,
+  simulationCount = 0,
 }: InteractiveMapClientProps) {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
@@ -146,6 +160,8 @@ export function InteractiveMapClient({
     matchedInitialDistrict?.id ?? ""
   );
   const [selectedVillageId, setSelectedVillageId] = React.useState("");
+  const [selectedScale, setSelectedScale] = React.useState("");
+  const [selectedAffiliation, setSelectedAffiliation] = React.useState("");
 
   const [villages, setVillages] = React.useState<Village[]>([]);
   const [loadingVillages, setLoadingVillages] = React.useState(false);
@@ -233,7 +249,12 @@ export function InteractiveMapClient({
           !selectedDistrictId || b.district.id === selectedDistrictId;
         const matchVil =
           !selectedVillageId || b.village.id === selectedVillageId;
-        return matchQ && matchCat && matchDist && matchVil;
+        const matchScale =
+          !selectedScale || b.business_scale === selectedScale;
+        const matchAff =
+          !selectedAffiliation ||
+          b.institutional_affiliation === selectedAffiliation;
+        return matchQ && matchCat && matchDist && matchVil && matchScale && matchAff;
       });
       setBusinesses(filtered);
       return;
@@ -245,6 +266,10 @@ export function InteractiveMapClient({
     if (selectedCategoryId) params.set("category_id", selectedCategoryId);
     if (selectedDistrictId) params.set("district_id", selectedDistrictId);
     if (selectedVillageId) params.set("village_id", selectedVillageId);
+    if (selectedScale) params.set("business_scale", selectedScale);
+    if (selectedAffiliation) {
+      params.set("institutional_affiliation", selectedAffiliation);
+    }
     params.set("limit", "200");
 
     fetch(`/api/businesses/public?${params.toString()}`, {
@@ -273,6 +298,8 @@ export function InteractiveMapClient({
     selectedCategoryId,
     selectedDistrictId,
     selectedVillageId,
+    selectedScale,
+    selectedAffiliation,
   ]);
 
   // Daftar usaha yang sinkron dengan bounding box area peta yang sedang dilihat
@@ -368,6 +395,8 @@ export function InteractiveMapClient({
     setSelectedCategoryId("");
     setSelectedDistrictId("");
     setSelectedVillageId("");
+    setSelectedScale("");
+    setSelectedAffiliation("");
     setSelectedBusinessId(null);
     setFocusTarget((prev) => ({
       lat: SIDOARJO_CENTER[0],
@@ -479,8 +508,19 @@ export function InteractiveMapClient({
                         .filter(Boolean)
                         .join(", ")}
                     </p>
-                    <div className="pt-0.5">
+                    <div className="flex flex-wrap gap-1 pt-0.5">
                       <NuAffiliationBadge affiliation={biz.nu_affiliation} />
+                      {biz.business_scale && (
+                        <BusinessScaleBadge scale={biz.business_scale} />
+                      )}
+                      {biz.institutional_affiliation && (
+                        <InstitutionalAffiliationBadge
+                          affiliation={biz.institutional_affiliation}
+                        />
+                      )}
+                      {biz.is_simulation && (
+                        <Badge tone="revision">Simulasi</Badge>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -585,6 +625,41 @@ export function InteractiveMapClient({
             loading={loadingVillages}
             ariaLabel="Cari dan filter desa atau kelurahan"
           />
+
+          <div className="grid grid-cols-2 gap-2">
+            <Select
+              aria-label="Filter skala usaha"
+              value={selectedScale}
+              onChange={(e) => setSelectedScale(e.target.value)}
+            >
+              <option value="">Semua Skala</option>
+              {BUSINESS_SCALE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              aria-label="Filter afiliasi kelembagaan"
+              value={selectedAffiliation}
+              onChange={(e) => setSelectedAffiliation(e.target.value)}
+            >
+              <option value="">Semua Afiliasi</option>
+              {INSTITUTIONAL_AFFILIATION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {(isPrototypeMode || hasSimulationData) && (
+            <SimulationDataBanner
+              compact
+              simulationCount={simulationCount > 0 ? simulationCount : undefined}
+            />
+          )}
 
           <div className="flex gap-2">
             <Button
@@ -823,6 +898,32 @@ export function InteractiveMapClient({
                     loading={loadingVillages}
                     ariaLabel="Cari dan filter desa atau kelurahan di mobile"
                   />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Select
+                      aria-label="Filter skala usaha mobile"
+                      value={selectedScale}
+                      onChange={(e) => setSelectedScale(e.target.value)}
+                    >
+                      <option value="">Semua Skala</option>
+                      {BUSINESS_SCALE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select
+                      aria-label="Filter afiliasi kelembagaan mobile"
+                      value={selectedAffiliation}
+                      onChange={(e) => setSelectedAffiliation(e.target.value)}
+                    >
+                      <option value="">Semua Afiliasi</option>
+                      {INSTITUTIONAL_AFFILIATION_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                   <Button
                     variant="outline"
                     size="sm"

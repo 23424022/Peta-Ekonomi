@@ -1,12 +1,26 @@
 import crypto from "node:crypto";
 import {
+  BUSINESS_SCALE_LABELS,
+  INSTITUTIONAL_AFFILIATION_LABELS,
+  LEGAL_STATUS_LABELS,
+  PARTNERSHIP_NEED_LABELS,
+  TARGET_MARKET_LABELS,
+} from "@/lib/data/lpnu-taxonomy";
+import {
   SIDOARJO_DESA_COUNT,
   SIDOARJO_KELURAHAN_COUNT,
   SIDOARJO_VILLAGES_MASTER,
 } from "@/lib/data/sidoarjo-villages";
 import { SIDOARJO_DISTRICTS } from "@/lib/sidoarjo-regions";
 import { NU_AFFILIATION_LABELS } from "@/lib/utils";
-import type { NuAffiliation } from "@/types/database";
+import type {
+  BusinessScale,
+  InstitutionalAffiliation,
+  LegalStatus,
+  NuAffiliation,
+  PartnershipNeed,
+  TargetMarket,
+} from "@/types/database";
 
 export type RagSourceType = "business" | "category" | "platform_guide";
 
@@ -31,6 +45,14 @@ export interface IndexableBusinessRow {
   operational_hours?: string | null;
   price_range?: string | null;
   served_events?: string[] | null;
+  subcategory?: string | null;
+  business_scale?: BusinessScale | null;
+  institutional_affiliation?: InstitutionalAffiliation | null;
+  institution_name?: string | null;
+  products_summary?: string | null;
+  target_market?: TargetMarket | null;
+  legal_statuses?: LegalStatus[] | null;
+  partnership_needs?: PartnershipNeed[] | null;
   category?: { id?: string; name?: string; slug?: string } | null;
   district?: { id?: string; name?: string } | null;
   village?: { id?: string; name?: string; type?: string } | null;
@@ -120,14 +142,44 @@ export function buildBusinessRagChunks(row: IndexableBusinessRow): RagChunkDraft
 
   const lines = [
     `Nama Usaha / Lembaga: ${row.name}`,
-    `Kategori Bidang: ${categoryName}`,
-    `Afiliasi: ${affiliationLabel}`,
+    `Kategori Bidang: ${categoryName}${row.subcategory ? ` (${row.subcategory})` : ""}`,
+    `Afiliasi: ${affiliationLabel}${
+      row.institutional_affiliation
+        ? ` — ${INSTITUTIONAL_AFFILIATION_LABELS[row.institutional_affiliation]}`
+        : ""
+    }`,
     `Lokasi: ${locationText}`,
     `Alamat Lengkap: ${row.address_street}`,
     `Pengelola / Pemilik: ${row.owner_name}`,
     `Deskripsi Usaha: ${row.description}`,
   ];
 
+  if (row.institution_name?.trim()) {
+    lines.push(`Lembaga / Pesantren / Koperasi Induk: ${row.institution_name.trim()}`);
+  }
+  if (row.business_scale) {
+    lines.push(`Skala Usaha: ${BUSINESS_SCALE_LABELS[row.business_scale]}`);
+  }
+  if (row.products_summary?.trim()) {
+    lines.push(`Produk / Jasa Utama: ${row.products_summary.trim()}`);
+  }
+  if (row.target_market) {
+    lines.push(`Jangkauan Pasar: ${TARGET_MARKET_LABELS[row.target_market]}`);
+  }
+  if (Array.isArray(row.legal_statuses) && row.legal_statuses.length > 0) {
+    lines.push(
+      `Status Legalitas: ${row.legal_statuses
+        .map((l) => LEGAL_STATUS_LABELS[l] ?? l)
+        .join(", ")}`
+    );
+  }
+  if (Array.isArray(row.partnership_needs) && row.partnership_needs.length > 0) {
+    lines.push(
+      `Kebutuhan Kemitraan: ${row.partnership_needs
+        .map((p) => PARTNERSHIP_NEED_LABELS[p] ?? p)
+        .join(", ")}`
+    );
+  }
   if (row.operational_hours?.trim()) {
     lines.push(`Jam Operasional: ${row.operational_hours.trim()}`);
   }

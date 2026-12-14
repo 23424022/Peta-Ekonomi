@@ -4,8 +4,11 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 
 const footerLinks = [
   { href: "/peta", label: "Buka peta usaha" },
+  { href: "/statistik", label: "Statistik & peta potensi" },
+  { href: "/jaringan", label: "Jaringan & kemitraan NU" },
   { href: "/dashboard/usaha/baru", label: "Daftarkan usaha" },
   { href: "/dashboard", label: "Dashboard pemilik" },
+  { href: "/privasi", label: "Privasi & tata kelola data" },
   { href: "/admin/login", label: "Masuk admin PCNU" },
 ];
 
@@ -20,8 +23,9 @@ export function PublicFooter() {
           <div className="space-y-3">
             <BrandLogo href="/" />
             <p className="max-w-sm text-[13px] leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
-              Direktori usaha warga Nahdliyin di 18 kecamatan Sidoarjo, dikelola
-              PCNU dan LPNU Kabupaten Sidoarjo.
+              Pusat Data, Pemetaan Potensi, dan Pengembangan Ekosistem Ekonomi
+              Warga Nahdliyin di 18 kecamatan Sidoarjo, dikelola PCNU &amp; LPNU
+              Kabupaten Sidoarjo.
             </p>
           </div>
 
@@ -47,14 +51,21 @@ export function PublicFooter() {
             </ul>
           </nav>
 
-          <div>
+          <div className="space-y-2.5">
             <h2 className="mb-2 text-[11px] font-bold tracking-wider text-[var(--color-secondary)] uppercase">
-              Soal data
+              Soal Data &amp; Privasi
             </h2>
             <p className="text-[13px] leading-relaxed text-[var(--color-ink-muted)] sm:text-sm">
-              Usaha baru tampil di peta setelah dicek admin. Dokumen NIB hanya
-              bisa dibuka pemilik dan admin, tidak pernah ditampilkan ke publik.
+              Usaha baru tampil di peta setelah diperiksa Admin LPNU. Dokumen
+              NIB hanya dapat diakses pemilik usaha dan admin berwenang, tidak
+              pernah dipublikasikan.
             </p>
+            <Link
+              href="/privasi"
+              className="inline-flex text-xs font-semibold text-[var(--color-primary)] hover:underline"
+            >
+              Baca Kebijakan Privasi &amp; Hak Koreksi Data &rarr;
+            </Link>
           </div>
         </div>
 

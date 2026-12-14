@@ -3,9 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock3,
   Download,
+  Flag,
   MapPin,
   Store,
   Tags,
@@ -22,6 +24,11 @@ import type { BusinessStatus } from "@/types/database";
 interface AdminStatsPayload {
   summary: {
     total_businesses: number;
+    real_count?: number;
+    simulation_count?: number;
+    open_reports_count?: number;
+    potential_duplicates_count?: number;
+    updated_at?: string;
     status_counts: Record<BusinessStatus, number>;
     total_users: number;
     active_categories: number;
@@ -42,6 +49,8 @@ interface AdminStatsPayload {
     total: number;
     approved: number;
   }>;
+  by_scale?: Array<{ key: string; label: string; count: number }>;
+  by_affiliation?: Array<{ key: string; label: string; count: number }>;
   recent_verifications: Array<{
     id: string;
     new_status: BusinessStatus;
@@ -113,6 +122,12 @@ export default function AdminDashboardPage() {
               <h2 className="mt-1 text-base font-extrabold leading-snug tracking-tight text-[var(--color-ink)] sm:text-xl">
                 Ringkasan Ekosistem Usaha Nahdliyin
               </h2>
+              {stats.summary.updated_at && (
+                <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                  Pembaruan statistik:{" "}
+                  {formatIndonesianDate(stats.summary.updated_at)}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <Link href="/admin/verifikasi">
@@ -129,19 +144,20 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
-                  Total Usaha
+                  Data Riil / Total
                 </span>
                 <Store className="h-4 w-4 text-[var(--color-primary)]" />
               </div>
               <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
-                {stats.summary.total_businesses}
+                {stats.summary.real_count ?? stats.summary.total_businesses}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
-                {stats.summary.status_counts.APPROVED} disetujui publik
+                {stats.summary.status_counts.APPROVED} disetujui ·{" "}
+                {stats.summary.simulation_count ?? 0} simulasi
               </p>
             </Card>
 
@@ -163,6 +179,38 @@ export default function AdminDashboardPage() {
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  Laporan Warga
+                </span>
+                <Flag className="h-4 w-4 text-amber-600" />
+              </div>
+              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
+                {stats.summary.open_reports_count ?? 0}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                <Link href="/admin/verifikasi" className="underline">
+                  Tinjau laporan terbuka
+                </Link>
+              </p>
+            </Card>
+
+            <Card className="p-3 sm:p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
+                  Potensi Duplikat
+                </span>
+                <AlertTriangle className="h-4 w-4 text-rose-600" />
+              </div>
+              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
+                {stats.summary.potential_duplicates_count ?? 0}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+                Entri mirip / &lt;100m
+              </p>
+            </Card>
+
+            <Card className="p-3 sm:p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
                   Akun Terdaftar
                 </span>
                 <Users className="h-4 w-4 text-[var(--color-primary)]" />
@@ -178,7 +226,7 @@ export default function AdminDashboardPage() {
             <Card className="p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] sm:text-xs">
-                  Kategori &amp; Wilayah
+                  Kategori Aktif
                 </span>
                 <Tags className="h-4 w-4 text-emerald-600" />
               </div>
@@ -223,13 +271,62 @@ export default function AdminDashboardPage() {
                       <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
                         <div
                           className="h-full rounded-full bg-[var(--color-primary)] transition-all"
-                          style={{ width: `${Math.max(pct, dist.total > 0 ? 8 : 0)}%` }}
+                          style={{
+                            width: `${Math.max(pct, dist.total > 0 ? 8 : 0)}%`,
+                          }}
                         />
                       </div>
                     </div>
                   );
                 })}
               </div>
+
+              {/* Skala & Afiliasi LPNU */}
+              {(stats.by_scale || stats.by_affiliation) && (
+                <div className="mt-5 grid gap-4 border-t border-slate-200/70 pt-4 sm:grid-cols-2">
+                  {stats.by_scale && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+                        Klasifikasi Skala Usaha
+                      </h4>
+                      {stats.by_scale.map((s) => (
+                        <div
+                          key={s.key}
+                          className="flex items-center justify-between rounded-lg bg-white/65 px-3 py-1.5 text-xs"
+                        >
+                          <span className="text-[var(--color-ink)]">
+                            {s.label}
+                          </span>
+                          <span className="font-bold tabular-nums text-[var(--color-primary)]">
+                            {s.count}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {stats.by_affiliation && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+                        Afiliasi Kelembagaan NU
+                      </h4>
+                      {stats.by_affiliation.map((a) => (
+                        <div
+                          key={a.key}
+                          className="flex items-center justify-between rounded-lg bg-white/65 px-3 py-1.5 text-xs"
+                        >
+                          <span className="text-[var(--color-ink)]">
+                            {a.label}
+                          </span>
+                          <span className="font-bold tabular-nums text-[var(--color-primary)]">
+                            {a.count}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </Card>
 
             {/* Aktivitas Verifikasi Terakhir & Kategori */}

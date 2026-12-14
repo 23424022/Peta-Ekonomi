@@ -1,3 +1,4 @@
+import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import {
   buildBusinessRagChunks,
   buildCategoryRagChunks,
@@ -61,13 +62,29 @@ function normalizeBusinessJoinRow(raw: Record<string, unknown>): IndexableBusine
     served_events: Array.isArray(raw.served_events)
       ? (raw.served_events as string[])
       : [],
+    subcategory: raw.subcategory ? String(raw.subcategory) : null,
+    business_scale:
+      (raw.business_scale as IndexableBusinessRow["business_scale"]) ?? null,
+    institutional_affiliation:
+      (raw.institutional_affiliation as IndexableBusinessRow["institutional_affiliation"]) ??
+      null,
+    institution_name: raw.institution_name ? String(raw.institution_name) : null,
+    products_summary: raw.products_summary ? String(raw.products_summary) : null,
+    target_market:
+      (raw.target_market as IndexableBusinessRow["target_market"]) ?? null,
+    legal_statuses: Array.isArray(raw.legal_statuses)
+      ? (raw.legal_statuses as IndexableBusinessRow["legal_statuses"])
+      : [],
+    partnership_needs: Array.isArray(raw.partnership_needs)
+      ? (raw.partnership_needs as IndexableBusinessRow["partnership_needs"])
+      : [],
     category: (cat ?? null) as IndexableBusinessRow["category"],
     district: (dist ?? null) as IndexableBusinessRow["district"],
     village: (vil ?? null) as IndexableBusinessRow["village"],
   };
 }
 
-const BUSINESS_RAG_SELECT = `
+const BUSINESS_RAG_SELECT_BASE = `
   id,
   name,
   owner_name,
@@ -78,6 +95,30 @@ const BUSINESS_RAG_SELECT = `
   operational_hours,
   price_range,
   served_events,
+  category:categories!inner(id, name, slug),
+  district:districts!inner(id, name),
+  village:villages!inner(id, name, type)
+`;
+
+const BUSINESS_RAG_SELECT_EXT = `
+  id,
+  name,
+  owner_name,
+  address_street,
+  regency,
+  description,
+  nu_affiliation,
+  operational_hours,
+  price_range,
+  served_events,
+  subcategory,
+  business_scale,
+  institutional_affiliation,
+  institution_name,
+  products_summary,
+  target_market,
+  legal_statuses,
+  partnership_needs,
   category:categories!inner(id, name, slug),
   district:districts!inner(id, name),
   village:villages!inner(id, name, type)
@@ -134,10 +175,10 @@ export async function syncAllRagDocuments(options?: {
   const provider = resolveEmbeddingProviderKind();
   const batchSize = options?.batchSize ?? 8;
 
-  const [businessesRes, categoriesRes, existingRes] = await Promise.all([
+  const [initialBusinessesRes, categoriesRes, existingRes] = await Promise.all([
     db
       .from("businesses")
-      .select(BUSINESS_RAG_SELECT)
+      .select(BUSINESS_RAG_SELECT_EXT)
       .eq("status", "APPROVED")
       .order("verified_at", { ascending: false, nullsFirst: false }),
     db
@@ -149,6 +190,16 @@ export async function syncAllRagDocuments(options?: {
       .from("rag_documents")
       .select("id, source_type, source_id, chunk_index, content_hash"),
   ]);
+  let businessesRes = initialBusinessesRes;
+
+  if (businessesRes.error && isMissingExtendedSchemaError(businessesRes.error)) {
+    const fallbackBiz = await db
+      .from("businesses")
+      .select(BUSINESS_RAG_SELECT_BASE)
+      .eq("status", "APPROVED")
+      .order("verified_at", { ascending: false, nullsFirst: false });
+    businessesRes = fallbackBiz as typeof businessesRes;
+  }
 
   if (businessesRes.error) {
     throw new Error(`Gagal membaca businesses: ${businessesRes.error.message}`);
@@ -232,11 +283,21 @@ export async function syncBusinessRagDocument(
   if (!isSupabaseConfigured() || !isSupabaseServiceRoleConfigured()) return;
 
   const db = createSupabaseAdminClient();
-  const { data: row, error: fetchErr } = await db
+  let { data: row, error: fetchErr } = await db
     .from("businesses")
-    .select(`${BUSINESS_RAG_SELECT}, status`)
+    .select(`${BUSINESS_RAG_SELECT_EXT}, status`)
     .eq("id", businessId)
     .maybeSingle();
+
+  if (fetchErr && isMissingExtendedSchemaError(fetchErr)) {
+    const fallbackRow = await db
+      .from("businesses")
+      .select(`${BUSINESS_RAG_SELECT_BASE}, status`)
+      .eq("id", businessId)
+      .maybeSingle();
+    row = fallbackRow.data as typeof row;
+    fetchErr = fallbackRow.error;
+  }
 
   if (fetchErr) return;
 

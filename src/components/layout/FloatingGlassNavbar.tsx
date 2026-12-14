@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   Compass,
   Home,
   LayoutDashboard,
   LogIn,
+  Network,
   PlusCircle,
   ShieldCheck,
-  Workflow,
 } from "lucide-react";
 import { ChatNotificationButton } from "@/components/chat/ChatNotificationCenter";
 import { BrandLogo } from "@/components/ui/brand-logo";
@@ -19,7 +20,8 @@ import type { UserRole } from "@/types/database";
 const publicLinks = [
   { href: "/", label: "Beranda", icon: Home, exact: true },
   { href: "/peta", label: "Peta Usaha", icon: Compass, exact: false },
-  { href: "/#alur", label: "Alur", icon: Workflow, exact: false },
+  { href: "/statistik", label: "Statistik", icon: BarChart3, exact: false },
+  { href: "/jaringan", label: "Jaringan NU", icon: Network, exact: false },
 ];
 
 export interface NavbarUserSummary {
@@ -95,7 +97,7 @@ export function FloatingGlassNavbar({
                 ? pathname === item.href
                 : item.href === "/peta"
                 ? pathname.startsWith("/peta") || pathname.startsWith("/usaha")
-                : false;
+                : pathname.startsWith(item.href);
 
               return (
                 <Link
