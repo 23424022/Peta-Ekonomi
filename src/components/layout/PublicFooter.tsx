@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 
+// 4 link pertama tampil di mobile; sisanya hanya md+
 const footerLinks = [
   { href: "/peta", label: "Peta usaha" },
   { href: "/dashboard/usaha/baru", label: "Daftarkan usaha" },
@@ -17,28 +18,31 @@ export function PublicFooter() {
   const year = new Date().getFullYear();
 
   return (
-    // pb-32 di mobile: ruang untuk bottom nav + tombol Asisten NU yang melayang
-    <footer className="mt-16 border-t border-slate-200/80 bg-slate-50/80 pt-10 pb-32 md:pb-10">
+    // pb-28 di mobile: ruang untuk bottom nav + tombol Asisten NU yang melayang
+    <footer className="mt-8 border-t border-[#D5DFD9] bg-[#E4EFE9]/60 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:mt-14 md:pt-10 md:pb-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-8 md:grid-cols-12 md:gap-10">
-          <div className="space-y-3 md:col-span-5">
+        <div className="grid gap-5 md:grid-cols-12 md:gap-10">
+          <div className="space-y-2 md:col-span-5 md:space-y-3">
             <BrandLogo href="/" />
-            <p className="max-w-sm text-sm leading-relaxed text-slate-600">
+            <p className="hidden max-w-sm text-sm leading-relaxed text-slate-600 md:block">
               Pusat data dan pemetaan usaha warga Nahdliyin di 18 kecamatan
               Sidoarjo, dikelola PCNU &amp; LPNU Kabupaten&nbsp;Sidoarjo.
             </p>
           </div>
 
           <nav aria-label="Tautan footer" className="md:col-span-7">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 md:mb-3 md:text-xs">
               Tautan
             </p>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
-              {footerLinks.map((link) => (
-                <li key={link.href} className="min-w-0">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs md:gap-x-6 md:gap-y-2.5 md:text-sm">
+              {footerLinks.map((link, index) => (
+                <li
+                  key={link.href}
+                  className={index < 4 ? "min-w-0" : "hidden min-w-0 md:block"}
+                >
                   <Link
                     href={link.href}
-                    className="block truncate py-0.5 text-slate-600 transition-colors hover:text-emerald-600"
+                    className="block truncate py-2 text-slate-600 md:py-0.5 transition-colors hover:text-[var(--color-primary)]"
                   >
                     {link.label}
                   </Link>
@@ -48,9 +52,9 @@ export function PublicFooter() {
           </nav>
         </div>
 
-        <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 text-sm leading-relaxed text-slate-600">
+        <div className="mt-8 hidden items-start gap-2.5 rounded-xl border border-[#D5DFD9] bg-[#F9FBF9] p-3.5 text-sm leading-relaxed text-slate-600 md:flex">
           <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
             aria-hidden="true"
           />
           <p>
@@ -59,14 +63,16 @@ export function PublicFooter() {
           </p>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2 border-t border-slate-200/80 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            &copy; {year} Peta Perekonomian NU Sidoarjo. PCNU &amp; LPNU
-            Kabupaten&nbsp;Sidoarjo.
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#D5DFD9] pt-4 text-[11px] text-slate-500 md:mt-6 md:pt-5 md:text-xs">
+          <p className="min-w-0 truncate md:whitespace-normal">
+            &copy; {year} Peta Perekonomian NU Sidoarjo
+            <span className="hidden md:inline">
+              . PCNU &amp; LPNU Kabupaten&nbsp;Sidoarjo.
+            </span>
           </p>
           <Link
             href="/privasi"
-            className="font-semibold text-emerald-700 hover:underline"
+            className="hidden font-semibold text-[var(--color-primary)] hover:underline md:inline"
           >
             Kebijakan Privasi
           </Link>

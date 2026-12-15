@@ -61,7 +61,7 @@ export default async function HomePage() {
     .slice(0, 8);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-3 pt-3 pb-4 sm:px-6 sm:pt-7 sm:pb-10">
+    <div className="mx-auto w-full max-w-7xl px-3.5 pt-3 pb-6 sm:px-6 sm:pt-7 sm:pb-10">
       {showTrialBanner && (
         <div className="mb-3 sm:mb-4">
           <SimulationDataBanner
@@ -73,36 +73,34 @@ export default async function HomePage() {
       )}
 
       {/* Hero Section: Clean Liquid Glass dengan refraksi latar & peta Sidoarjo */}
-      <section className="glass-surface relative w-full max-w-full rounded-2xl p-4 sm:rounded-3xl sm:p-9 lg:p-11">
+      <section className="relative w-full max-w-full border-0 bg-transparent p-0 shadow-none sm:glass-surface sm:rounded-3xl sm:border sm:border-[#D5DFD9] sm:bg-[#F9FBF9] sm:p-8 lg:p-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
+          className="pointer-events-none absolute inset-x-10 top-0 hidden h-px bg-gradient-to-r sm:block from-transparent via-white to-transparent"
         />
 
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          <div className="min-w-0 space-y-3.5 sm:space-y-5 lg:col-span-7">
+        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 space-y-2.5 sm:space-y-4 lg:col-span-7">
             <Badge
               tone="gold"
-              className="max-w-full whitespace-normal text-left leading-tight"
+              className="max-w-full whitespace-normal text-left text-[11px] leading-tight"
             >
               <span
                 aria-hidden="true"
                 className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)]"
               />
-              PCNU &amp; LPNU Kabupaten Sidoarjo
+              PCNU &amp; LPNU Sidoarjo
             </Badge>
-            <h1 className="font-display text-balance text-[1.75rem] font-bold leading-[1.18] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.625rem] lg:leading-[1.12]">
+            <h1 className="font-display text-balance text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-3xl">
               Temukan dan Dukung{" "}
               <span className="text-[var(--color-primary)]">
                 Usaha Warga NU
               </span>{" "}
               di Seluruh Sidoarjo
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-              Platform pendataan, pemetaan potensi wilayah, dan pengembangan
-              ekosistem ekonomi warga Nahdliyin, pesantren, koperasi/BMT, dan
-              badan otonom di {stats.totalDistricts} kecamatan ({stats.totalDesa}{" "}
-              desa &amp; {stats.totalKelurahan} kelurahan) Kabupaten Sidoarjo.
+            <p className="max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Direktori &amp; peta digital usaha warga Nahdliyin di{" "}
+              {stats.totalDistricts} kecamatan Sidoarjo.
             </p>
 
             <HomeHeroSearch
@@ -110,11 +108,11 @@ export default async function HomePage() {
               districts={PROTOTYPE_DISTRICTS}
             />
 
-            <div className="pt-0.5 sm:pt-1">
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="hidden pt-1 sm:flex">
+              <div className="flex flex-row flex-wrap items-center gap-3">
                 <Link
                   href="/peta"
-                  className="glass-btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-all hover:brightness-105 sm:h-12 sm:w-auto sm:rounded-full sm:px-6 sm:text-[15px]"
+                  className="glass-btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-all hover:glass-btn-primary-hover"
                 >
                   <Compass
                     className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
@@ -124,21 +122,21 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href="/dashboard/usaha/baru"
-                  className="glass-btn-clear inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-[var(--color-ink)] transition-all hover:border-[var(--color-primary)]/30 hover:bg-white sm:h-12 sm:w-auto sm:rounded-full sm:px-6 sm:text-[15px]"
+                  className="glass-btn-clear inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-[var(--color-ink)] transition-all hover:border-[var(--color-primary)]/30 hover:bg-[#E4EFE9]"
                 >
                   <PlusCircle
                     className="h-4 w-4 shrink-0 text-[var(--color-primary)] sm:h-5 sm:w-5"
                     aria-hidden="true"
                   />
-                  <span className="truncate">Daftarkan Usaha</span>
+                  <span className="truncate">Daftar Usaha</span>
                 </Link>
               </div>
             </div>
           </div>
 
-          {/* Kartu Pratinjau Peta Sidoarjo (Nested Liquid Glass Panel) */}
-          <div className="min-w-0 lg:col-span-5">
-            <div className="glass-panel relative overflow-hidden rounded-2xl p-3 sm:rounded-3xl sm:p-4">
+          {/* Kartu Pratinjau Peta Sidoarjo (Terbuka di Mobile, Nested Panel di Desktop) */}
+          <div className="hidden min-w-0 lg:col-span-5 lg:block">
+            <div className="glass-panel relative overflow-hidden rounded-3xl p-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[var(--color-secondary)]">
@@ -162,29 +160,29 @@ export default async function HomePage() {
                 totalDistricts={stats.totalDistricts}
               />
 
-              <div className="mt-2.5 grid grid-cols-3 divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-white text-center shadow-2xs tabular-nums sm:mt-3 sm:rounded-2xl">
-                <div className="p-2.5 sm:p-3">
-                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
+              <div className="mt-2.5 grid grid-cols-3 divide-x divide-[#D5DFD9] overflow-hidden rounded-xl border border-[#D5DFD9] bg-[#F9FBF9] text-center shadow-2xs tabular-nums sm:mt-3 sm:rounded-2xl">
+                <div className="px-1.5 py-2.5 sm:p-3">
+                  <p className="font-mono text-lg font-bold tabular-nums text-slate-900 sm:text-[22px]">
                     {stats.totalBusinesses}
                   </p>
-                  <p className="text-xs font-medium text-[var(--color-ink-muted)]">
-                    Terverifikasi
+                  <p className="truncate text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">
+                    Usaha
                   </p>
                 </div>
-                <div className="p-2.5 sm:p-3">
-                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
+                <div className="px-1.5 py-2.5 sm:p-3">
+                  <p className="font-mono text-lg font-bold tabular-nums text-slate-900 sm:text-[22px]">
                     {stats.totalDistricts}
                   </p>
-                  <p className="text-xs font-medium text-[var(--color-ink-muted)]">
+                  <p className="truncate text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">
                     Kecamatan
                   </p>
                 </div>
-                <div className="p-2.5 sm:p-3">
-                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
-                    {stats.totalDesa}
+                <div className="px-1.5 py-2.5 sm:p-3">
+                  <p className="font-mono text-lg font-bold tabular-nums text-slate-900 sm:text-[22px]">
+                    {stats.totalDesa + stats.totalKelurahan}
                   </p>
-                  <p className="text-xs font-medium text-[var(--color-ink-muted)]">
-                    Desa (+{stats.totalKelurahan} Kel.)
+                  <p className="truncate text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">
+                    Desa &amp; Kel.
                   </p>
                 </div>
               </div>
@@ -194,42 +192,64 @@ export default async function HomePage() {
       </section>
 
       {/* Kategori Usaha Pilihan dengan Hitungan Dinamis */}
-      <section className="mt-7 space-y-3 sm:mt-12 sm:space-y-5">
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
+      <section className="mt-6 space-y-3 sm:mt-10 sm:space-y-4">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">
               Kategori Usaha Pilihan
             </h2>
-            <p className="text-sm text-slate-600">
-              Jelajahi bidang usaha warga NU terverifikasi di Sidoarjo.
-            </p>
+            <Link
+              href="/peta"
+              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/30 hover:bg-[#E4EFE9] sm:min-h-9 sm:px-4 sm:text-sm"
+            >
+              Semua
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Link
-            href="/peta"
-            className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/30 hover:bg-white sm:min-h-10 sm:px-4 sm:text-sm"
-          >
-            Semua
-            <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-          </Link>
+          <p className="mt-1 hidden text-sm text-slate-600 sm:block">
+            Jelajahi bidang usaha warga NU terverifikasi di Sidoarjo.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {/* Mobile: chip horizontal scroll. Desktop: grid 4 kolom */}
+        <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+          {highlightedCategories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D5DFD9] bg-[#F9FBF9] px-3 py-1.5 text-xs font-medium text-slate-800 transition-colors active:bg-[#E4EFE9]"
+            >
+              <CategoryIcon
+                name={cat.icon_name}
+                className="h-3.5 w-3.5 shrink-0 text-[#047857]"
+              />
+              <span>
+                {cat.name}{" "}
+                <span className="font-mono tabular-nums text-slate-500">
+                  ({cat.businessCount})
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="hidden gap-3 md:grid md:grid-cols-4">
           {highlightedCategories.map((cat) => (
             <Link
               key={cat.id}
               href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
               className="group block min-w-0"
             >
-              <Card className="h-full min-w-0 overflow-hidden rounded-xl border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-emerald-600/30 group-hover:shadow-md">
-                <CardContent className="flex items-center gap-2.5 p-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <Card className="h-full min-w-0 overflow-hidden rounded-xl border-[#D5DFD9] bg-[#F9FBF9] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#047857]/30 group-hover:shadow-md">
+                <CardContent className="flex flex-row items-center gap-3 p-3.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-soft-tint)] text-[var(--color-primary)]">
                     <CategoryIcon
                       name={cat.icon_name}
                       className="h-4 w-4"
                     />
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <p className="line-clamp-1 text-sm font-semibold leading-snug text-slate-900">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
                       {cat.name}
                     </p>
                     <p className="text-xs text-slate-500">
@@ -244,28 +264,28 @@ export default async function HomePage() {
       </section>
 
       {/* Rekomendasi Usaha Terverifikasi */}
-      <section className="mt-7 space-y-3 sm:mt-12 sm:space-y-5">
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
+      <section className="mt-6 space-y-3 sm:mt-10 sm:space-y-4">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">
               Rekomendasi Usaha Terverifikasi
             </h2>
-            <p className="text-sm text-slate-600">
-              {stats.isPrototypeMode
-                ? "Menampilkan direktori institusi dan unit usaha NU Kabupaten Sidoarjo sebelum koneksi Supabase diisi."
-                : "Usaha warga NU yang telah diperiksa dan disetujui Admin LPNU."}
-            </p>
+            <Link
+              href="/peta"
+              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/30 hover:bg-[#E4EFE9] sm:min-h-9 sm:px-4 sm:text-sm"
+            >
+              Lihat di Peta
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Link
-            href="/peta"
-            className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/30 hover:bg-white sm:min-h-10 sm:px-4 sm:text-sm"
-          >
-            Lihat di Peta
-            <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-          </Link>
+          <p className="mt-1 hidden text-sm text-slate-600 sm:block">
+            {stats.isPrototypeMode
+              ? "Menampilkan direktori institusi dan unit usaha NU Kabupaten Sidoarjo sebelum koneksi Supabase diisi."
+              : "Usaha warga NU yang telah diperiksa dan disetujui Admin LPNU."}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {recommendedBusinesses.map((biz) => (
             <BusinessCard key={biz.id} business={biz} />
           ))}
@@ -275,13 +295,13 @@ export default async function HomePage() {
       {/* Alur Pendataan & Pemetaan Usaha */}
       <section
         id="alur"
-        className="mt-7 scroll-mt-24 space-y-3 sm:mt-12 sm:space-y-5"
+        className="mt-6 scroll-mt-24 space-y-3 sm:mt-10 sm:space-y-4"
       >
         <div>
-          <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
+          <h2 className="font-display text-base font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">
             Alur Pendataan &amp; Pemetaan Usaha
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="mt-1 hidden text-sm text-slate-600 sm:block">
             Dirancang ringkas untuk pelaku UMKM di desktop maupun HP.
           </p>
         </div>
@@ -290,8 +310,8 @@ export default async function HomePage() {
           {workflowSteps.map((step) => {
             const Icon = step.icon;
             return (
-              <Card key={step.title} className="rounded-xl sm:rounded-2xl">
-                <CardContent className="flex items-start gap-3 p-4 md:block md:space-y-3 md:p-6">
+              <Card key={step.title} className="rounded-xl border-[#D5DFD9] bg-[#F9FBF9] sm:rounded-2xl">
+                <CardContent className="flex items-center gap-3 p-3 sm:items-start sm:p-4 md:block md:space-y-3 md:p-5">
                   <div className="flex shrink-0 items-center justify-between md:w-full">
                     <span className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--color-primary)] md:h-11 md:w-11 md:rounded-2xl">
                       <Icon
@@ -308,11 +328,11 @@ export default async function HomePage() {
                       <span className="font-mono text-xs font-semibold text-[var(--color-accent)] md:hidden">
                         {step.number}
                       </span>
-                      <h3 className="font-display text-[15px] font-semibold tracking-[-0.015em] text-[var(--color-ink)] sm:text-base">
+                      <h3 className="font-display text-sm font-semibold tracking-[-0.015em] text-[var(--color-ink)] sm:text-[15px]">
                         {step.title}
                       </h3>
                     </div>
-                    <p className="text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                    <p className="hidden text-sm leading-relaxed text-[var(--color-ink-muted)] sm:block">
                       {step.description}
                     </p>
                   </div>
