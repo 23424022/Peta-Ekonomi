@@ -10,7 +10,7 @@ export function SimulationDataBanner({
   return (
     <div
       role="status"
-      className="rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-amber-950 shadow-2xs"
+      className="rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-amber-950 shadow-[0_1px_2px_rgba(120,53,15,0.06)]"
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle
@@ -19,17 +19,16 @@ export function SimulationDataBanner({
         />
         <div className="space-y-1 text-xs leading-relaxed sm:text-sm">
           <p className="font-extrabold tracking-tight text-amber-900">
-            PERHATIAN — DATA SIMULASI / UJI COBA
+            PERHATIAN: DATA SIMULASI / UJI COBA
             {typeof simulationCount === "number" && simulationCount > 0
               ? ` (${simulationCount} entri uji coba)`
               : ""}
           </p>
           {!compact && (
             <p className="text-amber-900/90">
-              Sebagian atau seluruh informasi usaha uji coba yang ditampilkan saat
-              ini merupakan data contoh untuk pengujian sistem. Data simulasi
-              dipisahkan dan tidak dicampur ke dalam statistik resmi perekonomian
-              warga NU Kabupaten Sidoarjo.
+              Informasi usaha yang ditampilkan merupakan data contoh untuk
+              pengujian sistem dan bukan statistik resmi perekonomian NU
+              Sidoarjo.
             </p>
           )}
         </div>

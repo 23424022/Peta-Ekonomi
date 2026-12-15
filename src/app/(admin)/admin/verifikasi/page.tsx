@@ -114,6 +114,15 @@ interface NibPreviewData {
   expires_in_seconds: number;
 }
 
+const QUEUE_TABS = [
+  { value: "PENDING", label: "Menunggu", kpi: "Menunggu verifikasi", tone: "text-amber-700", dot: "bg-amber-500" },
+  { value: "REVISION", label: "Perlu revisi", kpi: "Menunggu revisi pemilik", tone: "text-orange-700", dot: "bg-orange-500" },
+  { value: "REJECTED", label: "Ditolak", kpi: "Ditolak", tone: "text-rose-700", dot: "bg-rose-500" },
+  { value: "INACTIVE", label: "Nonaktif", kpi: "Nonaktif", tone: "text-slate-700", dot: "bg-slate-400" },
+] as const;
+
+type QueueStatus = (typeof QUEUE_TABS)[number]["value"];
+
 export default function AdminVerificationQueuePage() {
   const { showToast } = useToast();
   const [viewMode, setViewMode] = React.useState<"queue" | "reports">("queue");
@@ -142,6 +151,37 @@ export default function AdminVerificationQueuePage() {
   } | null>(null);
   const [noteInput, setNoteInput] = React.useState("");
   const [submittingDecision, setSubmittingDecision] = React.useState(false);
+  const [statusCounts, setStatusCounts] = React.useState<
+    Partial<Record<QueueStatus, number>>
+  >({});
+
+  // Hitung jumlah per status dari endpoint yang sudah ada (meta.total, limit=1)
+  const loadCounts = React.useCallback(async () => {
+    const entries = await Promise.all(
+      QUEUE_TABS.map(async (tab) => {
+        try {
+          const res = await fetch(
+            `/api/admin/businesses?status=${tab.value}&limit=1`
+          );
+          const json = await res.json();
+          if (!res.ok || !json.success) return [tab.value, undefined] as const;
+          const total = Number(json?.meta?.total);
+          return [tab.value, Number.isFinite(total) ? total : undefined] as const;
+        } catch {
+          return [tab.value, undefined] as const;
+        }
+      })
+    );
+    const next: Partial<Record<QueueStatus, number>> = {};
+    for (const [key, value] of entries) {
+      if (typeof value === "number") next[key] = value;
+    }
+    setStatusCounts(next);
+  }, []);
+
+  React.useEffect(() => {
+    void loadCounts();
+  }, [loadCounts]);
 
   const loadQueue = React.useCallback(async () => {
     setLoading(true);
@@ -312,7 +352,7 @@ export default function AdminVerificationQueuePage() {
       });
       setDecisionModal(null);
       setNoteInput("");
-      await loadQueue();
+      await Promise.all([loadQueue(), loadCounts()]);
     } catch {
       showToast({ title: "Gangguan jaringan", variant: "error" });
     } finally {
@@ -323,47 +363,94 @@ export default function AdminVerificationQueuePage() {
   return (
     <>
       <div className="space-y-4">
-        <div className="glass-surface flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { value: "PENDING", label: "Menunggu Verifikasi" },
-                { value: "REVISION", label: "Menunggu Revisi Pemilik" },
-                { value: "REJECTED", label: "Ditolak" },
-                { value: "INACTIVE", label: "Nonaktif" },
-              ] as const
-            ).map((opt) => (
+        {/* KPI per status */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {QUEUE_TABS.map((tab) => {
+            const active = viewMode === "queue" && statusFilter === tab.value;
+            const count = statusCounts[tab.value];
+            return (
               <button
-                key={opt.value}
+                key={tab.value}
                 type="button"
                 onClick={() => {
                   setViewMode("queue");
-                  setStatusFilter(opt.value);
+                  setStatusFilter(tab.value);
                 }}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  viewMode === "queue" && statusFilter === opt.value
-                    ? "bg-[var(--color-primary)] text-white shadow-sm"
-                    : "bg-white/70 text-[var(--color-ink-muted)] hover:bg-white"
+                className={`cursor-pointer rounded-2xl border bg-white p-3.5 text-left transition-all hover:-translate-y-0.5 sm:p-4 ${
+                  active
+                    ? "border-emerald-600/40 ring-1 ring-emerald-600/20"
+                    : "border-slate-200/80 hover:border-emerald-600/30"
                 }`}
               >
-                {opt.label}
+                <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                  <span className={`h-1.5 w-1.5 rounded-full ${tab.dot}`} aria-hidden="true" />
+                  {tab.kpi}
+                </span>
+                <span className={`mt-1.5 block font-mono text-2xl font-bold tabular-nums ${tab.tone}`}>
+                  {typeof count === "number" ? count : "–"}
+                </span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+
+        {/* Tab status & aksi */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-2">
+          <div className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto">
+            {QUEUE_TABS.map((opt) => {
+              const active = viewMode === "queue" && statusFilter === opt.value;
+              const count = statusCounts[opt.value];
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setViewMode("queue");
+                    setStatusFilter(opt.value);
+                  }}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+                    active
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  {opt.label}
+                  {typeof count === "number" && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                        active ? "bg-white text-emerald-700" : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
 
             <button
               type="button"
               onClick={() => setViewMode("reports")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
                 viewMode === "reports"
-                  ? "bg-amber-600 text-white shadow-sm"
-                  : "bg-amber-50/90 text-amber-900 hover:bg-amber-100"
+                  ? "bg-amber-50 text-amber-800"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
               <Flag className="h-3.5 w-3.5" />
-              Laporan Warga
+              Laporan warga
             </button>
           </div>
-          <Button variant="outline" size="sm" onClick={loadQueue}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void loadQueue();
+              void loadCounts();
+            }}
+          >
             Muat Ulang
           </Button>
         </div>
@@ -461,7 +548,7 @@ export default function AdminVerificationQueuePage() {
               const dupCount = biz.potential_duplicates?.length ?? 0;
 
               return (
-                <Card key={biz.id} className="p-4 sm:p-5">
+                <Card key={biz.id} className="border-slate-200/80 p-4 sm:p-5">
                   <div className="flex flex-col gap-4 lg:flex-row">
                     {/* Foto Preview */}
                     <div className="grid grid-cols-3 gap-1.5 lg:w-56 lg:shrink-0 lg:grid-cols-1">
@@ -502,12 +589,12 @@ export default function AdminVerificationQueuePage() {
                               affiliation={biz.institutional_affiliation}
                             />
                           )}
-                          <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)]">
+                          <span className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
                             {biz.category?.name}
                             {biz.subcategory ? ` • ${biz.subcategory}` : ""}
                           </span>
                         </div>
-                        <span className="text-xs text-[var(--color-ink-muted)]">
+                        <span className="text-xs tabular-nums text-slate-500">
                           Diajukan: {formatIndonesianDate(biz.submitted_at)}
                         </span>
                       </div>
@@ -529,7 +616,7 @@ export default function AdminVerificationQueuePage() {
                       )}
 
                       <div>
-                        <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+                        <h3 className="text-base font-semibold tracking-tight text-slate-900">
                           {biz.name}
                         </h3>
                         <p className="mt-0.5 text-xs text-[var(--color-ink-muted)] sm:text-sm">
@@ -567,22 +654,57 @@ export default function AdminVerificationQueuePage() {
                           </p>
                         )}
 
-                      <div className="grid grid-cols-1 gap-1.5 rounded-xl bg-white/60 p-3 text-xs text-[var(--color-ink-muted)] sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs text-slate-600 sm:grid-cols-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 sm:col-span-2">
+                          Data publik
+                        </p>
                         <p className="flex items-start gap-1.5">
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
                           <span>
                             {biz.address_street}, {villageLabel}, Kec.{" "}
-                            {biz.district?.name} ({biz.latitude.toFixed(5)},{" "}
-                            {biz.longitude.toFixed(5)})
+                            {biz.district?.name}{" "}
+                            <span className="font-mono tabular-nums text-slate-500">
+                              ({biz.latitude.toFixed(5)}, {biz.longitude.toFixed(5)})
+                            </span>
                           </span>
                         </p>
                         <p className="flex items-center gap-1.5">
                           <Phone className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
-                          <span>WhatsApp: {biz.whatsapp_number}</span>
+                          <span className="tabular-nums">WhatsApp: {biz.whatsapp_number}</span>
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {/* Dokumen legalitas (privat) dipisah dari data publik */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-white p-3">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                            <FileLock2 className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-slate-900">
+                              Legalitas (NIB) · privat
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {biz.has_nib_doc
+                                ? "Hanya admin & pemilik yang bisa membuka."
+                                : "Pemilik tidak melampirkan NIB (opsional)."}
+                            </p>
+                          </div>
+                        </div>
+                        {biz.has_nib_doc && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isLoading={nibLoadingId === biz.id}
+                            onClick={() => handlePreviewNib(biz)}
+                          >
+                            <Eye className="h-4 w-4 text-[var(--color-primary)]" />
+                            Lihat NIB
+                          </Button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="outline"
@@ -592,21 +714,6 @@ export default function AdminVerificationQueuePage() {
                             <History className="h-4 w-4 text-[var(--color-primary)]" />
                             Riwayat Verifikasi
                           </Button>
-                          {biz.has_nib_doc ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              isLoading={nibLoadingId === biz.id}
-                              onClick={() => handlePreviewNib(biz)}
-                            >
-                              <FileLock2 className="h-4 w-4 text-[var(--color-primary)]" />
-                              Pratinjau Dokumen NIB (Privat)
-                            </Button>
-                          ) : (
-                            <span className="text-xs italic text-[var(--color-ink-muted)]">
-                              Tidak melampirkan berkas NIB (opsional)
-                            </span>
-                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -681,7 +788,7 @@ export default function AdminVerificationQueuePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
         >
           <div className="glass-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -737,7 +844,7 @@ export default function AdminVerificationQueuePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
         >
           <div className="glass-panel w-full max-w-2xl rounded-2xl p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -818,7 +925,7 @@ export default function AdminVerificationQueuePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
         >
           <form
             onSubmit={handleConfirmDecision}

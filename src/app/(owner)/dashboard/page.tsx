@@ -139,7 +139,7 @@ export default function OwnerDashboardPage() {
                   </span>
                   <Store className="h-4 w-4 text-[var(--color-primary)]" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
+                <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                   {counts.total}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -154,7 +154,7 @@ export default function OwnerDashboardPage() {
                   </span>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
+                <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                   {counts.approved}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -169,7 +169,7 @@ export default function OwnerDashboardPage() {
                   </span>
                   <Clock3 className="h-4 w-4 text-[#1f6e55]" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
+                <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                   {counts.pending}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -184,7 +184,7 @@ export default function OwnerDashboardPage() {
                   </span>
                   <AlertCircle className="h-4 w-4 text-rose-600" />
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
+                <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
                   {counts.revision}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">

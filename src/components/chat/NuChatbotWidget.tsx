@@ -157,7 +157,7 @@ export function NuChatbotWidget({
   return (
     <div
       className={cn(
-        "fixed right-3.5 bottom-20 z-40 flex flex-col items-end gap-2.5 md:right-6 md:bottom-6",
+        "fixed right-4 bottom-24 z-40 flex flex-col items-end gap-2.5 md:right-6 md:bottom-6",
         desktopOnly && "hidden md:flex"
       )}
     >
@@ -384,10 +384,11 @@ export function NuChatbotWidget({
         suppressHydrationWarning
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-[#143e31] px-4 text-xs font-bold text-white shadow-[0_12px_28px_-8px_rgba(14,45,35,0.48)] transition hover:bg-[#0e2d23] active:scale-95"
+        aria-label={open ? "Tutup Asisten NU" : "Buka Asisten NU"}
+        className="flex h-12 w-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-emerald-700/20 bg-[#059669] text-xs font-bold text-white shadow-lg transition hover:bg-[#047857] active:scale-95 md:inline-flex md:h-11 md:w-auto md:px-4"
       >
-        <MessageSquare className="h-4 w-4 text-emerald-200" aria-hidden="true" />
-        <span>{open ? "Tutup Asisten" : "Asisten NU"}</span>
+        <MessageSquare className="h-5 w-5 text-white md:h-4 md:w-4" aria-hidden="true" />
+        <span className="hidden md:inline">{open ? "Tutup Asisten" : "Asisten NU"}</span>
       </button>
     </div>
   );

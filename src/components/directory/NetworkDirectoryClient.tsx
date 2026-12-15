@@ -5,19 +5,15 @@ import Link from "next/link";
 import {
   Building2,
   Handshake,
-  MapPin,
   MessageSquare,
   Network,
   Search,
-  Store,
 } from "lucide-react";
 import {
   Badge,
-  BusinessScaleBadge,
-  InstitutionalAffiliationBadge,
-  NuAffiliationBadge,
 } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { BusinessCard } from "@/components/business/BusinessCard";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
 import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
@@ -254,88 +250,35 @@ export function NetworkDirectoryClient({
               );
 
             return (
-              <Card key={biz.id} className="flex flex-col justify-between p-4">
-                <CardContent className="space-y-3 p-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="line-clamp-1 text-sm font-bold text-[var(--color-ink)] sm:text-base">
-                        {biz.name}
-                      </p>
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
-                        <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                        {biz.village.name}, Kec. {biz.district.name}
-                      </p>
-                    </div>
-                    <Store
-                      className="h-4 w-4 shrink-0 text-[var(--color-secondary)]"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="neutral">{biz.category.name}</Badge>
-                    {biz.institutional_affiliation ? (
-                      <InstitutionalAffiliationBadge
-                        affiliation={biz.institutional_affiliation}
-                      />
-                    ) : (
-                      <NuAffiliationBadge affiliation={biz.nu_affiliation} />
-                    )}
-                    {biz.business_scale && (
-                      <BusinessScaleBadge scale={biz.business_scale} />
-                    )}
-                  </div>
-
-                  {biz.institution_name && (
-                    <p className="text-xs font-semibold text-[var(--color-primary)]">
-                      Induk Kelembagaan: {biz.institution_name}
-                    </p>
-                  )}
-
-                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                    {biz.short_description}
-                  </p>
-
-                  {Array.isArray(biz.partnership_needs) &&
-                    biz.partnership_needs.length > 0 && (
-                      <div className="space-y-1 rounded-xl border border-emerald-200/70 bg-[var(--color-soft-tint)]/55 p-2.5">
-                        <p className="text-xs font-bold text-[var(--color-primary)]">
-                          Kebutuhan Kemitraan:
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {biz.partnership_needs.map((need) => (
-                            <Badge key={need} tone="emerald">
-                              {PARTNERSHIP_NEED_LABELS[need] ?? need}
-                            </Badge>
-                          ))}
-                        </div>
-                        {biz.partnership_note && (
-                          <p className="text-xs text-[var(--color-ink-muted)]">
-                            {biz.partnership_note}
-                          </p>
-                        )}
+              <BusinessCard
+                key={biz.id}
+                business={biz}
+                showPhoto={false}
+                footerExtra={
+                  (isDbUuid ||
+                    (Array.isArray(biz.partnership_needs) &&
+                      biz.partnership_needs.length > 0)) && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap gap-1">
+                        {(biz.partnership_needs ?? []).slice(0, 2).map((need) => (
+                          <Badge key={need} tone="emerald" className="rounded-lg">
+                            {PARTNERSHIP_NEED_LABELS[need] ?? need}
+                          </Badge>
+                        ))}
                       </div>
-                    )}
-                </CardContent>
-
-                <div className="mt-4 flex items-center gap-2 border-t border-slate-200/70 pt-3">
-                  <Link
-                    href={`/usaha/${biz.id}`}
-                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white/85 px-3 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-soft-tint)]"
-                  >
-                    Lihat Profil
-                  </Link>
-                  {isDbUuid && (
-                    <Link
-                      href={`/dashboard/pesan?business=${encodeURIComponent(biz.id)}`}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
-                    >
-                      <MessageSquare className="h-3.5 w-3.5" />
-                      Hubungi
-                    </Link>
-                  )}
-                </div>
-              </Card>
+                      {isDbUuid && (
+                        <Link
+                          href={`/dashboard/pesan?business=${encodeURIComponent(biz.id)}`}
+                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                          Hubungi
+                        </Link>
+                      )}
+                    </div>
+                  )
+                }
+              />
             );
           })}
         </div>

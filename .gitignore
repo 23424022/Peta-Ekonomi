@@ -27,3 +27,7 @@ yarn-error.log*
 
 # temporary paste file buat set env Vercel (jangan di-commit)
 vercel-env.txt
+
+# Screenshot sementara & arsip zip lokal
+/.shots/
+*.zip

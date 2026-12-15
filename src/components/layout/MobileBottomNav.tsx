@@ -83,9 +83,9 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Navigasi Bawah Mobile"
-      className="fixed inset-x-3 bottom-2.5 z-40 pb-safe md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 h-14 md:hidden"
     >
-      <div className="glass-bottom-dock mx-auto grid h-[52px] max-w-sm grid-cols-4 gap-1 rounded-full p-1">
+      <div className="mx-auto grid h-14 max-w-sm grid-cols-4 gap-1 rounded-full border border-slate-200/80 bg-white/95 p-1 shadow-lg backdrop-blur-md">
         {mobileTabs.map((item) => {
           const Icon = item.icon;
           return (

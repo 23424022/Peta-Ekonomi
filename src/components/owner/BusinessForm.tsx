@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
+  Check,
   CheckCircle2,
   FileText,
   ImagePlus,
@@ -145,6 +148,42 @@ const AFFILIATION_OPTIONS: NuAffiliation[] = [
   "SIMPATISAN_NU",
   "MITRA_NON_NU",
 ];
+
+const FORM_STEPS = [
+  { id: 1, title: "Identitas & Klasifikasi" },
+  { id: 2, title: "Kontak & Lokasi" },
+  { id: 3, title: "Legalitas, Foto & Persetujuan" },
+] as const;
+
+type FormStep = (typeof FORM_STEPS)[number]["id"];
+
+// Key error dari server -> langkah tempat kolomnya berada
+function stepForErrorKey(key: string): FormStep {
+  if (
+    key.startsWith("private_doc") ||
+    key.startsWith("photos") ||
+    key.startsWith("consent_")
+  ) {
+    return 3;
+  }
+  if (
+    [
+      "district_id",
+      "village_id",
+      "address_street",
+      "latitude",
+      "longitude",
+      "operational_hours",
+      "price_range",
+      "served_events",
+      "google_maps_url",
+    ].includes(key) ||
+    key.startsWith("social_")
+  ) {
+    return 2;
+  }
+  return 1;
+}
 
 export function BusinessForm({
   mode,
@@ -285,9 +324,63 @@ export function BusinessForm({
   );
   const [formError, setFormError] = React.useState<string | null>(null);
   const formErrorRef = React.useRef<HTMLDivElement | null>(null);
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+  const [step, setStep] = React.useState<FormStep>(1);
+
+  const goToStep = React.useCallback((next: FormStep) => {
+    setStep(next);
+    window.requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
+
+  // Cek kolom wajib di langkah aktif sebelum lanjut; step lain cuma disembunyikan (CSS)
+  // jadi state & validasi bawaan browser tetap utuh.
+  function goNext() {
+    const container = formRef.current?.querySelector<HTMLElement>(
+      `[data-step="${step}"]`
+    );
+    if (container) {
+      const fields = container.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >("input, select, textarea");
+      for (const field of Array.from(fields)) {
+        if (!field.checkValidity()) {
+          field.reportValidity();
+          return;
+        }
+      }
+    }
+    if (step < FORM_STEPS.length) goToStep((step + 1) as FormStep);
+  }
+
+  function goPrev() {
+    if (step > 1) goToStep((step - 1) as FormStep);
+  }
+
+  // Saat submit, browser menolak kolom wajib yang ada di langkah tersembunyi.
+  // Pindahkan ke langkah itu supaya pengguna melihat kolom yang belum diisi.
+  function handleInvalidCapture(e: React.FormEvent<HTMLFormElement>) {
+    const target = e.target as HTMLElement;
+    const owner = target.closest<HTMLElement>("[data-step]");
+    const ownerStep = Number(owner?.dataset.step) as FormStep;
+    if (ownerStep && ownerStep !== step) {
+      setStep(ownerStep);
+      window.setTimeout(() => {
+        (target as HTMLInputElement).reportValidity?.();
+      }, 50);
+    }
+  }
 
   // Pesan error tampil di atas form yang panjang; di HP tombol simpan ada di paling bawah,
   // jadi tanpa scroll otomatis pengguna tidak tahu kenapa data gagal tersimpan.
+  React.useEffect(() => {
+    const keys = Object.keys(fieldErrors);
+    if (keys.length === 0) return;
+    const target = Math.min(...keys.map(stepForErrorKey)) as FormStep;
+    setStep(target);
+  }, [fieldErrors]);
+
   React.useEffect(() => {
     if (formError && formErrorRef.current) {
       formErrorRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -619,6 +712,7 @@ export function BusinessForm({
       longitude === null ||
       !isPointInsideSidoarjoPolygon(latitude, longitude)
     ) {
+      setStep(2);
       setFormError(
         "Koordinat peta wajib berada di dalam wilayah Kabupaten Sidoarjo."
       );
@@ -626,6 +720,7 @@ export function BusinessForm({
     }
 
     if (minPrice && maxPrice && Number(maxPrice) < Number(minPrice)) {
+      setStep(2);
       setFormError(
         "Harga maksimal harus lebih besar atau sama dengan harga minimal."
       );
@@ -633,16 +728,19 @@ export function BusinessForm({
     }
 
     if (photos.length < 1) {
+      setStep(3);
       setFormError("Unggah minimal 1 foto usaha (maksimal 3 foto).");
       return;
     }
 
     if (nibNumber.trim().length > 0 && !/^\d{13}$/.test(nibNumber.trim())) {
+      setStep(3);
       setFormError("Nomor NIB wajib berupa 13 digit angka.");
       return;
     }
 
     if (mode === "create" && (!consentDataProcessing || !consentPublicDisplay)) {
+      setStep(3);
       setFormError(
         "Centang persetujuan pemrosesan data dan persetujuan publikasi profil usaha terlebih dahulu."
       );
@@ -793,7 +891,12 @@ export function BusinessForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      onInvalidCapture={handleInvalidCapture}
+      className="space-y-4 sm:space-y-6"
+    >
       {mode === "edit" && initialData && (
         <div className="glass-surface flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3.5 sm:p-4">
           <div className="flex items-center gap-2">
@@ -803,14 +906,14 @@ export function BusinessForm({
             <BusinessStatusBadge status={initialData.status} />
           </div>
           {initialData.status === "APPROVED" && (
-            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-xs font-medium text-[#144334] sm:text-xs">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#ecfdf5] px-3 py-1.5 text-xs font-medium text-[#065f46] sm:text-xs">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#059669]" />
               Mengubah nama, kategori, alamat, koordinat, WhatsApp, deskripsi, atau foto akan mengembalikan status ke Menunggu Verifikasi.
             </p>
           )}
           {initialData.status === "INACTIVE" && (
-            <p className="flex items-center gap-1.5 rounded-xl bg-[#edf5f1] px-3 py-1.5 text-xs font-medium text-[#144334] sm:text-xs">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-[#1f6e55]" />
+            <p className="flex items-center gap-1.5 rounded-xl bg-[#ecfdf5] px-3 py-1.5 text-xs font-medium text-[#065f46] sm:text-xs">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#059669]" />
               Usaha ini sedang nonaktif. Menyimpan perubahan di sini akan mengajukan aktivasi ulang, atau aktifkan langsung lewat Daftar Usaha Saya.
             </p>
           )}
@@ -842,12 +945,56 @@ export function BusinessForm({
         </div>
       )}
 
+      {/* Indikator langkah */}
+      <nav aria-label="Langkah pengisian" className="rounded-2xl border border-slate-200/80 bg-white p-2 sm:p-3">
+        <ol className="grid grid-cols-3 gap-1.5 sm:gap-3">
+          {FORM_STEPS.map((s) => {
+            const done = step > s.id;
+            const current = step === s.id;
+            return (
+              <li key={s.id} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => goToStep(s.id)}
+                  aria-current={current ? "step" : undefined}
+                  className={`flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-left transition sm:px-3 ${
+                    current ? "bg-emerald-50" : "hover:bg-slate-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                      current
+                        ? "bg-[#059669] text-white"
+                        : done
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "border border-slate-200 bg-white text-slate-500"
+                    }`}
+                  >
+                    {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : s.id}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      Langkah {s.id}
+                    </span>
+                    <span
+                      className={`block truncate text-xs font-semibold sm:text-sm ${
+                        current ? "text-slate-900" : "text-slate-600"
+                      }`}
+                    >
+                      {s.title}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div data-step="1" className={step === 1 ? "space-y-4 sm:space-y-6" : "hidden"}>
       {/* Bagian 1: Identitas Wajib */}
-      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
         <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-            1
-          </span>
           <div>
             <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
               Identitas Pokok Usaha (Wajib)
@@ -858,7 +1005,7 @@ export function BusinessForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
             label="Nama Usaha"
             placeholder="Contoh: Warung Soto Cak Har"
@@ -878,7 +1025,7 @@ export function BusinessForm({
           />
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+            <label className="text-sm font-semibold text-slate-900">
               Kategori Usaha *
             </label>
             <select
@@ -889,7 +1036,7 @@ export function BusinessForm({
               }}
               disabled={masterLoading}
               required
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
             >
               <option value="">-- Pilih Kategori Usaha --</option>
               {categories.map((c) => (
@@ -926,7 +1073,7 @@ export function BusinessForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+            <label className="text-sm font-semibold text-slate-900">
               Subkategori Usaha (Opsional)
             </label>
             {availableSubcategories.length > 0 ? (
@@ -934,7 +1081,7 @@ export function BusinessForm({
                 value={subcategory}
                 onChange={(e) => setSubcategory(e.target.value)}
                 disabled={masterLoading || !categoryId}
-                className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+                className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
               >
                 <option value="">-- Pilih Subkategori (Sesuai Kategori) --</option>
                 {availableSubcategories.map((sub) => (
@@ -962,8 +1109,8 @@ export function BusinessForm({
             required
           />
 
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+          <div className="flex flex-col gap-1.5 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-900">
               Afiliasi Komunitas NU <span className="text-rose-600">*</span>
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -984,7 +1131,7 @@ export function BusinessForm({
             </div>
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="md:col-span-2">
             <Textarea
               label="Deskripsi Singkat Usaha (Maks. 300 karakter)"
               placeholder="Jelaskan produk/jasa unggulan usaha Anda..."
@@ -1000,12 +1147,251 @@ export function BusinessForm({
         </div>
       </Card>
 
-      {/* Bagian 2: Lokasi & Peta Sidoarjo */}
-      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+      {/* Bagian 5: Klasifikasi Skala, Kelembagaan NU, Kegiatan Usaha & Kemitraan */}
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
         <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-            2
-          </span>
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Klasifikasi Skala (PP 7/2021), Kelembagaan &amp; Kebutuhan Kemitraan
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Membantu PCNU &amp; LPNU memetakan potensi usaha, memperjelas afiliasi kelembagaan, dan mencocokkan peluang mitra.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Skala Usaha (Mengacu PP No. 7 Tahun 2021)
+            </label>
+            <select
+              value={businessScale}
+              onChange={(e) =>
+                setBusinessScale(e.target.value as BusinessScale | "")
+              }
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              <option value="">-- Pilih Skala Usaha --</option>
+              {BUSINESS_SCALE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            {businessScale && (
+              <p className="text-xs text-[var(--color-ink-muted)]">
+                {
+                  BUSINESS_SCALE_OPTIONS.find((o) => o.value === businessScale)
+                    ?.description
+                }
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Dasar Klasifikasi Skala
+            </label>
+            <select
+              value={scaleBasis}
+              onChange={(e) => setScaleBasis(e.target.value)}
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              <option value="">-- Pilih Dasar Penetapan Skala --</option>
+              {SCALE_BASIS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Status Afiliasi Kelembagaan
+            </label>
+            <select
+              value={institutionalAffiliation}
+              onChange={(e) =>
+                setInstitutionalAffiliation(
+                  e.target.value as InstitutionalAffiliation | ""
+                )
+              }
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              {INSTITUTIONAL_AFFILIATION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Peran Penanggung Jawab
+            </label>
+            <select
+              value={managerRole}
+              onChange={(e) =>
+                setManagerRole(e.target.value as ManagerRole | "")
+              }
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              {MANAGER_ROLE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Input
+            label="Nama Lembaga / Pesantren / Banom / Koperasi Induk (Jika Ada)"
+            placeholder="Contoh: MWC NU Waru / Ponpes Bumi Shalawat / Kopontren"
+            value={institutionName}
+            onChange={(e) => setInstitutionName(e.target.value)}
+            maxLength={120}
+          />
+
+          <Input
+            label="Tahun Mulai Beroperasi (Opsional)"
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={new Date().getFullYear()}
+            placeholder="Contoh: 2018"
+            value={establishedYear}
+            onChange={(e) => setEstablishedYear(e.target.value)}
+            error={fieldErrors.established_year?.[0]}
+          />
+
+          <div className="md:col-span-2">
+            <Input
+              label="Produk / Jasa Utama yang Dihasilkan (Opsional)"
+              placeholder="Contoh: Bandeng presto vacuum, katering nasi kotak harian, jasa desain kemasan"
+              value={productsSummary}
+              onChange={(e) => setProductsSummary(e.target.value)}
+              maxLength={240}
+            />
+          </div>
+
+          <Input
+            label="Kapasitas / Kisaran Produksi (Opsional)"
+            placeholder="Contoh: 200 porsi/hari atau 500 kg/bulan"
+            value={productionCapacity}
+            onChange={(e) => setProductionCapacity(e.target.value)}
+            maxLength={120}
+          />
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Pasar yang Dilayani
+            </label>
+            <select
+              value={targetMarket}
+              onChange={(e) =>
+                setTargetMarket(e.target.value as TargetMarket | "")
+              }
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              <option value="">-- Pilih Jangkauan Pasar --</option>
+              {TARGET_MARKET_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-900">
+              Rentang Jumlah Tenaga Kerja
+            </label>
+            <select
+              value={employeeCountRange}
+              onChange={(e) =>
+                setEmployeeCountRange(e.target.value as EmployeeCountRange | "")
+              }
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
+            >
+              <option value="">-- Pilih Rentang Tenaga Kerja --</option>
+              {EMPLOYEE_COUNT_RANGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              Status Legalitas yang Dimiliki (Informasi Publik Tanpa Nomor Dokumen)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {LEGAL_STATUS_OPTIONS.map((opt) => {
+                const active = legalStatuses.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => toggleLegalStatus(opt.value)}
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              Kebutuhan &amp; Peluang Kemitraan Usaha (Opsional)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {PARTNERSHIP_NEED_OPTIONS.map((opt) => {
+                const active = partnershipNeeds.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => togglePartnershipNeed(opt.value)}
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-[var(--color-primary)] bg-[var(--color-soft-tint)] text-[var(--color-primary)]"
+                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="md:col-span-2">
+            <Input
+              label="Detail Kebutuhan Kemitraan / Bahan Baku (Opsional)"
+              placeholder="Contoh: Membutuhkan pemasok tepung beras rutin atau mitra reseller di wilayah Porong & Jabon"
+              value={partnershipNote}
+              onChange={(e) => setPartnershipNote(e.target.value)}
+              maxLength={240}
+            />
+          </div>
+        </div>
+      </Card>
+      </div>
+
+      <div data-step="2" className={step === 2 ? "space-y-4 sm:space-y-6" : "hidden"}>
+      {/* Bagian 2: Lokasi & Peta Sidoarjo */}
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
           <div>
             <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
               Lokasi Kabupaten Sidoarjo &amp; Titik Peta (Wajib)
@@ -1016,9 +1402,9 @@ export function BusinessForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+            <label className="text-sm font-semibold text-slate-900">
               Kecamatan (Kabupaten Sidoarjo) *
             </label>
             <select
@@ -1026,7 +1412,7 @@ export function BusinessForm({
               onChange={(e) => handleDistrictChange(e.target.value)}
               disabled={masterLoading}
               required
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
+              className="glass-input h-11 w-full rounded-xl px-3 text-sm text-[var(--color-ink)] outline-none transition-colors focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/15"
             >
               <option value="">-- Pilih Kecamatan --</option>
               {districts.map((d) => (
@@ -1045,7 +1431,7 @@ export function BusinessForm({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="business-village"
-              className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm"
+              className="text-sm font-semibold text-slate-900"
             >
               Desa / Kelurahan *
             </label>
@@ -1064,7 +1450,7 @@ export function BusinessForm({
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="md:col-span-2">
             <Input
               label="Alamat Jalan / Dusun / RT-RW"
               placeholder="Contoh: Jl. Majapahit No. 45, RT 03/RW 02"
@@ -1075,7 +1461,7 @@ export function BusinessForm({
             />
           </div>
 
-          <div className="sm:col-span-2 space-y-2.5">
+          <div className="md:col-span-2 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-ink)]">
                 <MapPin className="h-4 w-4 text-[var(--color-primary)]" />
@@ -1132,123 +1518,24 @@ export function BusinessForm({
         </div>
       </Card>
 
-      {/* Bagian 3: Foto Usaha (1-3) */}
-      <Card className="p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 pb-3">
-          <div className="flex items-start gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-              3
-            </span>
-            <div>
-              <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-                Foto Usaha (Wajib, 1–3 Foto)
-              </h3>
-              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-                JPG, PNG, atau WebP, maksimal 2 MB per foto. Foto pertama dipakai sebagai sampul.
-              </p>
-            </div>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--color-primary-hover)]">
-            {uploadingPhoto ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ImagePlus className="h-4 w-4" />
-            )}
-            <span>{uploadingPhoto ? "Mengunggah..." : "Unggah Foto"}</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhotoUpload}
-              disabled={uploadingPhoto || photos.length >= 3}
-              className="hidden"
-            />
-          </label>
-        </div>
-
-        {photos.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white/40 p-6 text-center text-xs text-[var(--color-ink-muted)]">
-            Belum ada foto diunggah. Minimal unggah 1 foto usaha.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {photos.map((photo, idx) => (
-              <div
-                key={photo.storage_path}
-                className="overflow-hidden rounded-xl border border-slate-200/80 bg-white/80"
-              >
-                <div className="relative h-36 w-full bg-slate-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo.public_url}
-                    alt={`Foto usaha ${idx + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                  {idx === 0 && (
-                    <span className="absolute top-2 left-2 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-xs font-bold text-white">
-                      Foto Utama
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-1 p-2">
-                  <span className="text-xs font-semibold text-[var(--color-ink-muted)]">
-                    Urutan #{idx + 1}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => movePhoto(idx, -1)}
-                      disabled={idx === 0}
-                      aria-label="Geser ke kiri"
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5 -rotate-90" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => movePhoto(idx, 1)}
-                      disabled={idx === photos.length - 1}
-                      aria-label="Geser ke kanan"
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
-                    >
-                      <ArrowDown className="h-3.5 w-3.5 -rotate-90" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removePhoto(idx)}
-                      aria-label="Hapus foto"
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
       {/* Bagian 4: Informasi Tambahan & NIB Privat (Opsional) */}
-      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
         <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-            4
-          </span>
           <div>
             <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-              Informasi Pelengkap &amp; Dokumen NIB Privat (Opsional)
+              Informasi Pelengkap (Opsional)
             </h3>
             <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-              Nomor dan berkas NIB hanya dipakai admin LPNU untuk verifikasi. Pengunjung peta tidak bisa melihatnya.
+              Jam buka, kisaran harga, dan tautan media sosial. Boleh dikosongkan.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Hari & Jam Operasional Terstruktur */}
-          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-[#f8fbf9] p-3.5 sm:col-span-2">
+          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-[#f8fafc] p-3.5 md:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+              <label className="text-sm font-semibold text-slate-900">
                 Hari &amp; Jam Operasional
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1260,7 +1547,7 @@ export function BusinessForm({
                       days: DAY_OPTIONS.map((d) => d.key),
                     }))
                   }
-                  className="cursor-pointer rounded-full border border-[#1f6e55]/25 bg-white px-2.5 py-0.5 text-xs font-semibold text-[#1f6e55] hover:bg-[#edf5f1]"
+                  className="cursor-pointer rounded-full border border-[#059669]/25 bg-white px-2.5 py-0.5 text-xs font-semibold text-[#059669] hover:bg-[#ecfdf5]"
                 >
                   Setiap Hari
                 </button>
@@ -1320,8 +1607,8 @@ export function BusinessForm({
                     }
                     className={`min-w-11 cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
                       selected
-                        ? "border-[#1f6e55] bg-[#1f6e55] text-white shadow-2xs"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-[#1f6e55]/40"
+                        ? "border-[#059669] bg-[#059669] text-white shadow-2xs"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-[#059669]/40"
                     }`}
                   >
                     {d.key}
@@ -1346,7 +1633,7 @@ export function BusinessForm({
                   onChange={(e) =>
                     setHoursDraft((prev) => ({ ...prev, openTime: e.target.value }))
                   }
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#1f6e55] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#059669] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
                 />
               </div>
 
@@ -1368,7 +1655,7 @@ export function BusinessForm({
                       closeTime: e.target.value,
                     }))
                   }
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#1f6e55] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[var(--color-ink)] outline-none focus:border-[#059669] disabled:bg-slate-100 disabled:text-slate-400 sm:text-sm"
                 />
               </div>
 
@@ -1382,13 +1669,13 @@ export function BusinessForm({
                       is24Hours: e.target.checked,
                     }))
                   }
-                  className="h-4 w-4 accent-[#1f6e55]"
+                  className="h-4 w-4 accent-[#059669]"
                 />
                 Buka 24 Jam
               </label>
             </div>
 
-            <p className="text-xs text-[#144334]">
+            <p className="text-xs text-[#065f46]">
               Tampilan publik:{" "}
               <strong className="font-semibold">
                 {formatOperationalHours(hoursDraft) ?? "Tidak ditampilkan"}
@@ -1397,11 +1684,11 @@ export function BusinessForm({
           </div>
 
           {/* Rentang Harga 2 Kolom Angka (Rupiah) */}
-          <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-[#f8fbf9] p-3.5 sm:col-span-2">
+          <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-[#f8fafc] p-3.5 md:col-span-2">
             <label className="block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
               Rentang Harga Produk / Jasa (Rupiah)
             </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="biz-min-price"
@@ -1409,8 +1696,8 @@ export function BusinessForm({
                 >
                   Harga Mulai (Minimal)
                 </label>
-                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#1f6e55]">
-                  <span className="border-r border-slate-200 bg-[#edf5f1] px-3 py-2 text-xs font-bold text-[#144334]">
+                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#059669]">
+                  <span className="border-r border-slate-200 bg-[#ecfdf5] px-3 py-2 text-xs font-bold text-[#065f46]">
                     Rp
                   </span>
                   <input
@@ -1432,8 +1719,8 @@ export function BusinessForm({
                 >
                   Harga Sampai (Maksimal)
                 </label>
-                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#1f6e55]">
-                  <span className="border-r border-slate-200 bg-[#edf5f1] px-3 py-2 text-xs font-bold text-[#144334]">
+                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-[#059669]">
+                  <span className="border-r border-slate-200 bg-[#ecfdf5] px-3 py-2 text-xs font-bold text-[#065f46]">
                     Rp
                   </span>
                   <input
@@ -1453,7 +1740,7 @@ export function BusinessForm({
                 Harga maksimal harus lebih besar atau sama dengan harga minimal.
               </p>
             ) : (
-              <p className="text-xs text-[#144334]">
+              <p className="text-xs text-[#065f46]">
                 Tampilan publik:{" "}
                 <strong className="font-semibold">
                   {formatPriceRange(minPrice, maxPrice) ?? "Tidak ditampilkan"}
@@ -1480,8 +1767,8 @@ export function BusinessForm({
             error={fieldErrors.social_website?.[0]}
           />
 
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+          <div className="md:col-span-2">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
               Layanan Acara yang Dapat Dilayani
             </label>
             <div className="flex flex-wrap gap-2">
@@ -1505,6 +1792,25 @@ export function BusinessForm({
             </div>
           </div>
 
+        </div>
+      </Card>
+      </div>
+
+      <div data-step="3" className={step === 3 ? "space-y-4 sm:space-y-6" : "hidden"}>
+      {/* Legalitas: NIB privat (opsional) */}
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
+        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
+          <div>
+            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+              Legalitas Usaha (Opsional)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              Nomor dan berkas NIB hanya dipakai admin LPNU untuk verifikasi. Pengunjung peta tidak bisa melihatnya.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
             label="Nomor NIB (Privat — Opsional)"
             inputMode="numeric"
@@ -1520,11 +1826,11 @@ export function BusinessForm({
           />
 
           <div className="flex flex-col justify-end gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+            <label className="text-sm font-semibold text-slate-900">
               Berkas NIB / Legalitas (PDF/JPG/PNG, Maks. 5 MB)
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white/80 px-3.5 py-2.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-white">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-600/40 hover:bg-emerald-50/40">
                 {uploadingNib ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -1552,255 +1858,111 @@ export function BusinessForm({
         </div>
       </Card>
 
-      {/* Bagian 5: Klasifikasi Skala, Kelembagaan NU, Kegiatan Usaha & Kemitraan */}
-      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
-        <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-            5
-          </span>
-          <div>
-            <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
-              Klasifikasi Skala (PP 7/2021), Kelembagaan &amp; Kebutuhan Kemitraan
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-              Membantu PCNU &amp; LPNU memetakan potensi usaha, memperjelas afiliasi kelembagaan, dan mencocokkan peluang mitra.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Skala Usaha (Mengacu PP No. 7 Tahun 2021)
-            </label>
-            <select
-              value={businessScale}
-              onChange={(e) =>
-                setBusinessScale(e.target.value as BusinessScale | "")
-              }
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              <option value="">-- Pilih Skala Usaha --</option>
-              {BUSINESS_SCALE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            {businessScale && (
-              <p className="text-xs text-[var(--color-ink-muted)]">
-                {
-                  BUSINESS_SCALE_OPTIONS.find((o) => o.value === businessScale)
-                    ?.description
-                }
+      {/* Bagian 3: Foto Usaha (1-3) */}
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 pb-3">
+          <div className="flex items-start gap-3">
+            <div>
+              <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
+                Foto Usaha (Wajib, 1–3 Foto)
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+                JPG, PNG, atau WebP, maksimal 2 MB per foto. Foto pertama dipakai sebagai sampul.
               </p>
+            </div>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--color-primary-hover)]">
+            {uploadingPhoto ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
             )}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Dasar Klasifikasi Skala
-            </label>
-            <select
-              value={scaleBasis}
-              onChange={(e) => setScaleBasis(e.target.value)}
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              <option value="">-- Pilih Dasar Penetapan Skala --</option>
-              {SCALE_BASIS_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Status Afiliasi Kelembagaan
-            </label>
-            <select
-              value={institutionalAffiliation}
-              onChange={(e) =>
-                setInstitutionalAffiliation(
-                  e.target.value as InstitutionalAffiliation | ""
-                )
-              }
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              {INSTITUTIONAL_AFFILIATION_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Peran Penanggung Jawab
-            </label>
-            <select
-              value={managerRole}
-              onChange={(e) =>
-                setManagerRole(e.target.value as ManagerRole | "")
-              }
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              {MANAGER_ROLE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <Input
-            label="Nama Lembaga / Pesantren / Banom / Koperasi Induk (Jika Ada)"
-            placeholder="Contoh: MWC NU Waru / Ponpes Bumi Shalawat / Kopontren"
-            value={institutionName}
-            onChange={(e) => setInstitutionName(e.target.value)}
-            maxLength={120}
-          />
-
-          <Input
-            label="Tahun Mulai Beroperasi (Opsional)"
-            type="number"
-            inputMode="numeric"
-            min={1900}
-            max={new Date().getFullYear()}
-            placeholder="Contoh: 2018"
-            value={establishedYear}
-            onChange={(e) => setEstablishedYear(e.target.value)}
-            error={fieldErrors.established_year?.[0]}
-          />
-
-          <div className="sm:col-span-2">
-            <Input
-              label="Produk / Jasa Utama yang Dihasilkan (Opsional)"
-              placeholder="Contoh: Bandeng presto vacuum, katering nasi kotak harian, jasa desain kemasan"
-              value={productsSummary}
-              onChange={(e) => setProductsSummary(e.target.value)}
-              maxLength={240}
+            <span>{uploadingPhoto ? "Mengunggah..." : "Unggah Foto"}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoUpload}
+              disabled={uploadingPhoto || photos.length >= 3}
+              className="hidden"
             />
-          </div>
-
-          <Input
-            label="Kapasitas / Kisaran Produksi (Opsional)"
-            placeholder="Contoh: 200 porsi/hari atau 500 kg/bulan"
-            value={productionCapacity}
-            onChange={(e) => setProductionCapacity(e.target.value)}
-            maxLength={120}
-          />
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Pasar yang Dilayani
-            </label>
-            <select
-              value={targetMarket}
-              onChange={(e) =>
-                setTargetMarket(e.target.value as TargetMarket | "")
-              }
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              <option value="">-- Pilih Jangkauan Pasar --</option>
-              {TARGET_MARKET_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Rentang Jumlah Tenaga Kerja
-            </label>
-            <select
-              value={employeeCountRange}
-              onChange={(e) =>
-                setEmployeeCountRange(e.target.value as EmployeeCountRange | "")
-              }
-              className="glass-input h-10 w-full rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none sm:h-11 sm:text-sm"
-            >
-              <option value="">-- Pilih Rentang Tenaga Kerja --</option>
-              {EMPLOYEE_COUNT_RANGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Status Legalitas yang Dimiliki (Informasi Publik Tanpa Nomor Dokumen)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {LEGAL_STATUS_OPTIONS.map((opt) => {
-                const active = legalStatuses.includes(opt.value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => toggleLegalStatus(opt.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
-              Kebutuhan &amp; Peluang Kemitraan Usaha (Opsional)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {PARTNERSHIP_NEED_OPTIONS.map((opt) => {
-                const active = partnershipNeeds.includes(opt.value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => togglePartnershipNeed(opt.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "border-[var(--color-primary)] bg-[var(--color-soft-tint)] text-[var(--color-primary)]"
-                        : "border-slate-200 bg-white/75 text-[var(--color-ink-muted)] hover:bg-white"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="sm:col-span-2">
-            <Input
-              label="Detail Kebutuhan Kemitraan / Bahan Baku (Opsional)"
-              placeholder="Contoh: Membutuhkan pemasok tepung beras rutin atau mitra reseller di wilayah Porong & Jabon"
-              value={partnershipNote}
-              onChange={(e) => setPartnershipNote(e.target.value)}
-              maxLength={240}
-            />
-          </div>
+          </label>
         </div>
+
+        {photos.length === 0 ? (
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-xs text-slate-500 transition hover:border-emerald-600/40 hover:bg-emerald-50/40">
+            <ImagePlus className="h-6 w-6 text-[#059669]" aria-hidden="true" />
+            <span className="font-semibold text-slate-700">Belum ada foto</span>
+            <span>Ketuk di sini untuk unggah minimal 1 foto usaha.</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoUpload}
+              disabled={uploadingPhoto}
+              className="hidden"
+            />
+          </label>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {photos.map((photo, idx) => (
+              <div
+                key={photo.storage_path}
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+              >
+                <div className="relative h-36 w-full bg-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.public_url}
+                    alt={`Foto usaha ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                  {idx === 0 && (
+                    <span className="absolute top-2 left-2 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-xs font-bold text-white">
+                      Foto Utama
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-1 p-2">
+                  <span className="text-xs font-semibold text-[var(--color-ink-muted)]">
+                    Urutan #{idx + 1}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(idx, -1)}
+                      disabled={idx === 0}
+                      aria-label="Geser ke kiri"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5 -rotate-90" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(idx, 1)}
+                      disabled={idx === photos.length - 1}
+                      aria-label="Geser ke kanan"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5 -rotate-90" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(idx)}
+                      aria-label="Hapus foto"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Bagian 6: Pengaturan Privasi & Persetujuan Pemrosesan Data (UU PDP) */}
-      <Card className="border-[#1f6e55]/12 bg-white/95 p-4 sm:p-6">
+      <Card className="border-slate-200/80 bg-white p-4 sm:p-6">
         <div className="mb-4 flex items-start gap-3 border-b border-slate-200/70 pb-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#143e31] text-xs font-bold text-white">
-            6
-          </span>
           <div>
             <h3 className="text-sm font-bold tracking-tight text-[var(--color-ink)] sm:text-base">
               Pengaturan Privasi &amp; Persetujuan Data (UU No. 27 Tahun 2022)
@@ -1812,12 +1974,12 @@ export function BusinessForm({
         </div>
 
         <div className="space-y-3 text-xs sm:text-sm">
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fbf9] p-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fafc] p-3">
             <input
               type="checkbox"
               checked={showWhatsappPublic}
               onChange={(e) => setShowWhatsappPublic(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+              className="mt-0.5 h-4 w-4 accent-[#059669]"
             />
             <span>
               <strong className="text-[var(--color-ink)]">
@@ -1829,12 +1991,12 @@ export function BusinessForm({
             </span>
           </label>
 
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fbf9] p-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#f8fafc] p-3">
             <input
               type="checkbox"
               checked={showEmployeePublic}
               onChange={(e) => setShowEmployeePublic(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+              className="mt-0.5 h-4 w-4 accent-[#059669]"
             />
             <span>
               <strong className="text-[var(--color-ink)]">
@@ -1849,7 +2011,7 @@ export function BusinessForm({
               checked={consentDataProcessing}
               onChange={(e) => setConsentDataProcessing(e.target.checked)}
               required={mode === "create"}
-              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+              className="mt-0.5 h-4 w-4 accent-[#059669]"
             />
             <span>
               <strong className="text-[var(--color-ink)]">
@@ -1875,7 +2037,7 @@ export function BusinessForm({
               checked={consentPublicDisplay}
               onChange={(e) => setConsentPublicDisplay(e.target.checked)}
               required={mode === "create"}
-              className="mt-0.5 h-4 w-4 accent-[#1f6e55]"
+              className="mt-0.5 h-4 w-4 accent-[#059669]"
             />
             <span>
               <strong className="text-[var(--color-ink)]">
@@ -1888,31 +2050,63 @@ export function BusinessForm({
           </label>
         </div>
       </Card>
+      </div>
 
-      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex items-center justify-end gap-2.5 rounded-2xl border border-emerald-950/8 bg-white/95 p-2.5 shadow-[0_-6px_20px_-10px_rgba(17,62,48,0.25)] backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-4 sm:shadow-none sm:backdrop-blur-none lg:bottom-4">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={submitting}
-          onClick={() => router.push(backHref)}
-        >
-          Batal
-        </Button>
-        <Button
-          type="submit"
-          isLoading={submitting}
-          disabled={uploadingPhoto || uploadingNib}
-          size="lg"
-          className="flex-1 sm:flex-none"
-        >
-          {mode === "create"
-            ? "Kirim Pengajuan Usaha"
-            : initialData?.status === "REVISION"
-            ? "Simpan & Ajukan Ulang Verifikasi"
-            : initialData?.status === "INACTIVE"
-            ? "Simpan & Ajukan Aktivasi Ulang"
-            : "Simpan Perubahan Usaha"}
-        </Button>
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/95 p-2.5 shadow-[0_-6px_20px_-12px_rgba(15,23,42,0.2)] backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-4 sm:shadow-none sm:backdrop-blur-none lg:bottom-4">
+        {step > 1 ? (
+          <Button
+            key="nav-prev"
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={goPrev}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Kembali
+          </Button>
+        ) : (
+          <Button
+            key="nav-cancel"
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => router.push(backHref)}
+          >
+            Batal
+          </Button>
+        )}
+        <span className="hidden text-xs font-medium tabular-nums text-slate-500 sm:inline">
+          Langkah {step} dari {FORM_STEPS.length}
+        </span>
+        {step < FORM_STEPS.length ? (
+          <Button
+            key="nav-next"
+            type="button"
+            size="lg"
+            className="flex-1 sm:flex-none"
+            onClick={goNext}
+          >
+            Lanjut
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            key="nav-submit"
+            type="submit"
+            isLoading={submitting}
+            disabled={uploadingPhoto || uploadingNib}
+            size="lg"
+            className="flex-1 sm:flex-none"
+          >
+            {mode === "create"
+              ? "Kirim Pengajuan Usaha"
+              : initialData?.status === "REVISION"
+              ? "Simpan & Ajukan Ulang Verifikasi"
+              : initialData?.status === "INACTIVE"
+              ? "Simpan & Ajukan Aktivasi Ulang"
+              : "Simpan Perubahan Usaha"}
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -152,7 +152,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <Store className="h-4 w-4 text-[var(--color-primary)]" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                 {stats.summary.real_count ?? stats.summary.total_businesses}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -168,7 +168,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <Clock3 className="h-4 w-4 text-[#1f6e55]" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[#144334] sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                 {stats.summary.status_counts.PENDING}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -183,7 +183,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <Flag className="h-4 w-4 text-amber-600" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-amber-700 sm:text-2xl">
                 {stats.summary.open_reports_count ?? 0}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -200,7 +200,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <AlertTriangle className="h-4 w-4 text-rose-600" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-rose-700 sm:text-2xl">
                 {stats.summary.potential_duplicates_count ?? 0}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -215,7 +215,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <Users className="h-4 w-4 text-[var(--color-primary)]" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-[var(--color-ink)] sm:text-2xl">
                 {stats.summary.total_users}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -230,7 +230,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <Tags className="h-4 w-4 text-emerald-600" />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
+              <p className="mt-1.5 font-mono text-xl font-bold tabular-nums tracking-tight text-emerald-700 sm:text-2xl">
                 {stats.summary.active_categories}
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">

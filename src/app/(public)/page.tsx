@@ -1,17 +1,15 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   CheckCircle2,
   Compass,
-  MapPin,
   MessageSquare,
-  Network,
   PlusCircle,
   ShieldCheck,
   Store,
 } from "lucide-react";
-import { Badge, NuAffiliationBadge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { BusinessCard } from "@/components/business/BusinessCard";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
@@ -81,7 +79,7 @@ export default async function HomePage() {
           className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
         />
 
-        <div className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 space-y-3.5 sm:space-y-5 lg:col-span-7">
             <Badge
               tone="gold"
@@ -93,14 +91,14 @@ export default async function HomePage() {
               />
               PCNU &amp; LPNU Kabupaten Sidoarjo
             </Badge>
-            <h1 className="font-display text-balance text-[1.75rem] font-bold leading-[1.18] tracking-[-0.025em] text-[var(--color-ink)] sm:text-4xl lg:text-[2.625rem] lg:leading-[1.12]">
+            <h1 className="font-display text-balance text-[1.75rem] font-bold leading-[1.18] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.625rem] lg:leading-[1.12]">
               Temukan dan Dukung{" "}
               <span className="text-[var(--color-primary)]">
                 Usaha Warga NU
               </span>{" "}
               di Seluruh Sidoarjo
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[var(--color-ink-muted)] sm:text-base">
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
               Platform pendataan, pemetaan potensi wilayah, dan pengembangan
               ekosistem ekonomi warga Nahdliyin, pesantren, koperasi/BMT, dan
               badan otonom di {stats.totalDistricts} kecamatan ({stats.totalDesa}{" "}
@@ -112,8 +110,8 @@ export default async function HomePage() {
               districts={PROTOTYPE_DISTRICTS}
             />
 
-            <div className="space-y-2.5 pt-0.5 sm:pt-1">
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-row sm:items-center sm:gap-3">
+            <div className="pt-0.5 sm:pt-1">
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href="/peta"
                   className="glass-btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-all hover:brightness-105 sm:h-12 sm:w-auto sm:rounded-full sm:px-6 sm:text-[15px]"
@@ -122,7 +120,7 @@ export default async function HomePage() {
                     className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
                     aria-hidden="true"
                   />
-                  <span className="truncate">Jelajahi Peta Usaha</span>
+                  <span className="truncate">Jelajahi Peta</span>
                 </Link>
                 <Link
                   href="/dashboard/usaha/baru"
@@ -132,27 +130,7 @@ export default async function HomePage() {
                     className="h-4 w-4 shrink-0 text-[var(--color-primary)] sm:h-5 sm:w-5"
                     aria-hidden="true"
                   />
-                  <span className="truncate">Daftar Usaha</span>
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-[var(--color-primary)]">
-                <Link
-                  href="/statistik"
-                  className="inline-flex items-center gap-1.5 rounded-lg py-1 transition-colors hover:text-[var(--color-primary-hover)] hover:underline underline-offset-4"
-                >
-                  <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Statistik Wilayah</span>
-                </Link>
-                <span aria-hidden="true" className="text-emerald-950/20">
-                  &bull;
-                </span>
-                <Link
-                  href="/jaringan"
-                  className="inline-flex items-center gap-1.5 rounded-lg py-1 transition-colors hover:text-[var(--color-primary-hover)] hover:underline underline-offset-4"
-                >
-                  <Network className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Jaringan &amp; Kemitraan</span>
+                  <span className="truncate">Daftarkan Usaha</span>
                 </Link>
               </div>
             </div>
@@ -184,9 +162,9 @@ export default async function HomePage() {
                 totalDistricts={stats.totalDistricts}
               />
 
-              <div className="mt-2.5 grid grid-cols-3 divide-x divide-emerald-950/[0.08] overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-white/95 text-center shadow-2xs tabular-nums sm:mt-3 sm:rounded-2xl">
+              <div className="mt-2.5 grid grid-cols-3 divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-white text-center shadow-2xs tabular-nums sm:mt-3 sm:rounded-2xl">
                 <div className="p-2.5 sm:p-3">
-                  <p className="font-display text-xl font-bold text-[var(--color-primary)] sm:text-[22px]">
+                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
                     {stats.totalBusinesses}
                   </p>
                   <p className="text-xs font-medium text-[var(--color-ink-muted)]">
@@ -194,7 +172,7 @@ export default async function HomePage() {
                   </p>
                 </div>
                 <div className="p-2.5 sm:p-3">
-                  <p className="font-display text-xl font-bold text-[var(--color-primary)] sm:text-[22px]">
+                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
                     {stats.totalDistricts}
                   </p>
                   <p className="text-xs font-medium text-[var(--color-ink-muted)]">
@@ -202,7 +180,7 @@ export default async function HomePage() {
                   </p>
                 </div>
                 <div className="p-2.5 sm:p-3">
-                  <p className="font-display text-xl font-bold text-[var(--color-primary)] sm:text-[22px]">
+                  <p className="font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-[22px]">
                     {stats.totalDesa}
                   </p>
                   <p className="text-xs font-medium text-[var(--color-ink-muted)]">
@@ -219,10 +197,10 @@ export default async function HomePage() {
       <section className="mt-7 space-y-3 sm:mt-12 sm:space-y-5">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold leading-snug tracking-[-0.02em] text-[var(--color-ink)] sm:text-2xl">
+            <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
               Kategori Usaha Pilihan
             </h2>
-            <p className="text-sm text-[var(--color-ink-muted)]">
+            <p className="text-sm text-slate-600">
               Jelajahi bidang usaha warga NU terverifikasi di Sidoarjo.
             </p>
           </div>
@@ -235,30 +213,27 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {highlightedCategories.map((cat) => (
             <Link
               key={cat.id}
               href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
               className="group block min-w-0"
             >
-              <Card className="h-full min-w-0 overflow-hidden rounded-xl transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[var(--color-primary)]/25 group-hover:shadow-[0_16px_32px_-14px_rgba(14,70,53,0.18)] sm:rounded-2xl">
-                <CardContent className="flex items-center gap-3 p-3 sm:gap-3.5 sm:p-5">
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_6px_14px_-4px_rgba(11,51,39,0.24)] transition-transform duration-200 group-hover:scale-105 sm:h-11 sm:w-11 sm:rounded-2xl"
-                    style={{ backgroundColor: cat.marker_color }}
-                  >
+              <Card className="h-full min-w-0 overflow-hidden rounded-xl border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-emerald-600/30 group-hover:shadow-md">
+                <CardContent className="flex items-center gap-2.5 p-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
                     <CategoryIcon
                       name={cat.icon_name}
-                      className="h-4 w-4 sm:h-5 sm:w-5"
+                      className="h-4 w-4"
                     />
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <p className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-[-0.01em] text-[var(--color-ink)]">
+                    <p className="line-clamp-1 text-sm font-semibold leading-snug text-slate-900">
                       {cat.name}
                     </p>
-                    <p className="text-xs tabular-nums text-[var(--color-ink-muted)]">
-                      {cat.businessCount} usaha terverifikasi
+                    <p className="text-xs text-slate-500">
+                      <span className="font-mono tabular-nums">{cat.businessCount}</span> usaha
                     </p>
                   </div>
                 </CardContent>
@@ -272,10 +247,10 @@ export default async function HomePage() {
       <section className="mt-7 space-y-3 sm:mt-12 sm:space-y-5">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold leading-snug tracking-[-0.02em] text-[var(--color-ink)] sm:text-2xl">
+            <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
               Rekomendasi Usaha Terverifikasi
             </h2>
-            <p className="text-sm text-[var(--color-ink-muted)]">
+            <p className="text-sm text-slate-600">
               {stats.isPrototypeMode
                 ? "Menampilkan direktori institusi dan unit usaha NU Kabupaten Sidoarjo sebelum koneksi Supabase diisi."
                 : "Usaha warga NU yang telah diperiksa dan disetujui Admin LPNU."}
@@ -290,80 +265,9 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {recommendedBusinesses.map((biz) => (
-            <Link key={biz.id} href={`/usaha/${biz.id}`} className="group block min-w-0">
-              <Card className="h-full min-w-0 overflow-hidden rounded-xl transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[var(--color-primary)]/25 group-hover:shadow-[0_18px_36px_-14px_rgba(14,70,53,0.2)] sm:rounded-2xl">
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--color-soft-tint)]/70 sm:aspect-[16/10]">
-                  {biz.primary_photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={biz.primary_photo_url}
-                      alt={biz.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-full items-center justify-center"
-                      style={{
-                        background: /^#[0-9A-Fa-f]{6}$/.test(biz.category.marker_color)
-                          ? `linear-gradient(135deg, ${biz.category.marker_color}1f 0%, ${biz.category.marker_color}42 100%)`
-                          : "linear-gradient(135deg, #e8f3ed 0%, #cfe6da 100%)",
-                      }}
-                    >
-                      <span
-                        className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/90 shadow-[0_8px_20px_-8px_rgba(11,51,39,0.3)]"
-                        style={{
-                          color: /^#[0-9A-Fa-f]{6}$/.test(biz.category.marker_color)
-                            ? biz.category.marker_color
-                            : "#145c46",
-                        }}
-                      >
-                        <CategoryIcon
-                          name={biz.category.icon_name}
-                          className="h-7 w-7"
-                        />
-                      </span>
-                    </div>
-                  )}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-900/18 to-transparent"
-                  />
-                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-950/10 bg-white/94 px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)] shadow-xs backdrop-blur-md">
-                    <CategoryIcon
-                      name={biz.category.icon_name}
-                      className="h-3.5 w-3.5"
-                    />
-                    {biz.category.name}
-                  </span>
-                </div>
-
-                <CardContent className="space-y-2.5 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display line-clamp-1 text-[15px] font-semibold tracking-[-0.015em] text-[var(--color-ink)] sm:text-base">
-                      {biz.name}
-                    </h3>
-                    <NuAffiliationBadge affiliation={biz.nu_affiliation} />
-                  </div>
-                  <p className="line-clamp-2 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-                    {biz.short_description}
-                  </p>
-                  <div className="flex items-center justify-between border-t border-emerald-950/[0.06] pt-2.5 text-xs font-medium text-[var(--color-ink-muted)]">
-                    <span className="inline-flex items-center gap-1 truncate">
-                      <MapPin
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]"
-                        aria-hidden="true"
-                      />
-                      {biz.village.name}, Kec. {biz.district.name}
-                    </span>
-                    <span className="shrink-0 font-semibold text-[var(--color-primary)]">
-                      Detail &rarr;
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
+            <BusinessCard key={biz.id} business={biz} />
           ))}
         </div>
       </section>
@@ -374,10 +278,10 @@ export default async function HomePage() {
         className="mt-7 scroll-mt-24 space-y-3 sm:mt-12 sm:space-y-5"
       >
         <div>
-          <h2 className="font-display text-xl font-bold leading-snug tracking-[-0.02em] text-[var(--color-ink)] sm:text-2xl">
+          <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
             Alur Pendataan &amp; Pemetaan Usaha
           </h2>
-          <p className="text-sm text-[var(--color-ink-muted)]">
+          <p className="text-sm text-slate-600">
             Dirancang ringkas untuk pelaku UMKM di desktop maupun HP.
           </p>
         </div>
