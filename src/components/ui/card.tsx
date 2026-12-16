@@ -15,11 +15,11 @@ export function Card({
       className={cn(
         "rounded-2xl transition-all duration-200",
         variant === "glass" &&
-          "border border-emerald-950/[0.08] bg-white shadow-[0_1px_2px_rgba(11,51,39,0.04),0_10px_28px_-14px_rgba(11,51,39,0.12)]",
+          "border border-[#c4d5cc] bg-[#f3f7f4] shadow-[0_1px_2px_rgba(10,42,32,0.06),0_10px_24px_-14px_rgba(10,42,32,0.16)]",
         variant === "solid" &&
-          "border border-emerald-950/[0.08] bg-white/98 shadow-[0_8px_24px_-12px_rgba(11,51,39,0.12)]",
+          "border border-[#c4d5cc] bg-[#f3f7f4] shadow-[0_1px_2px_rgba(10,42,32,0.06),0_10px_24px_-14px_rgba(10,42,32,0.14)]",
         variant === "tint" &&
-          "glass-panel border-[var(--color-primary)]/15 bg-[var(--color-soft-tint)]/75",
+          "glass-panel border-[var(--color-primary)]/18 bg-[var(--color-soft-tint)]/80",
         className
       )}
       {...props}

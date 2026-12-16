@@ -41,9 +41,9 @@ export function FloatingGlassNavbar({
 
   return (
     <>
-      {/* Top Bar Mobile Solid Putih Bersih agar Teks Halaman Tidak Tembus */}
+      {/* Top Bar Mobile Alabaster-Sage Teduh agar Teks Halaman Tidak Tembus */}
       {!hideOnMobile && (
-        <header className="sticky top-0 z-40 w-full border-b border-emerald-950/[0.08] bg-white/98 pt-safe shadow-[0_2px_14px_-4px_rgba(11,51,39,0.08)] backdrop-blur-md md:hidden">
+        <header className="sticky top-0 z-40 w-full border-b border-[#c4d5cc] bg-[#f3f7f4]/96 pt-safe shadow-[0_2px_14px_-4px_rgba(10,42,32,0.1)] backdrop-blur-md md:hidden">
           <div className="flex h-14 items-center justify-between gap-2 px-3.5">
             <BrandLogo href="/" />
             {user ? (
@@ -67,10 +67,10 @@ export function FloatingGlassNavbar({
                 </Link>
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-soft-tint)]/60"
-              >
+                <Link
+                  href="/login"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#c4d5cc] bg-[#e8f0eb] px-3.5 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[#dfebe4]"
+                >
                 <LogIn
                   className="h-3.5 w-3.5 text-[var(--color-primary)]"
                   aria-hidden="true"
@@ -90,7 +90,7 @@ export function FloatingGlassNavbar({
         >
           <BrandLogo href="/" />
 
-          <div className="flex items-center gap-1 rounded-full border border-emerald-950/[0.07] bg-[#eef4f1]/75 p-1 shadow-[inset_0_1px_2px_rgba(11,51,39,0.04)]">
+          <div className="flex items-center gap-1 rounded-full border border-[#c4d5cc]/80 bg-[#e3ece7]/90 p-1 shadow-[inset_0_1px_2px_rgba(10,42,32,0.05)]">
             {publicLinks.map((item) => {
               const Icon = item.icon;
               const active = item.exact

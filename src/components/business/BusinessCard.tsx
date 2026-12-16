@@ -5,17 +5,14 @@ import {
   NuAffiliationBadge,
 } from "@/components/ui/badge";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { INSTITUTIONAL_AFFILIATION_LABELS } from "@/lib/data/lpnu-taxonomy";
-import { NU_AFFILIATION_LABELS, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { PublicBusinessMapItem } from "@/types/database";
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 /**
- * Card usaha seragam untuk Rekomendasi (beranda) dan Direktori.
- * Mobile (< sm): list card horizontal ringkas (thumbnail 80px + meta, nama, lokasi).
- * Desktop (sm+): kartu vertikal (foto 16:10 -> nama -> afiliasi -> deskripsi
- * -> lokasi & tombol Detail). Seluruh card bisa diklik lewat link di judul.
+ * Card usaha seragam & berkarakter untuk Rekomendasi (beranda) dan Direktori.
+ * Mobile & Desktop memakai cover visual + header kategori + footer bar bernuansa Zamrud Teduh.
  */
 export function BusinessCard({
   business,
@@ -32,93 +29,119 @@ export function BusinessCard({
 }) {
   const color = HEX_COLOR.test(business.category.marker_color)
     ? business.category.marker_color
-    : "#047857";
+    : "#145c46";
 
   const location = `${business.village.name}, Kec. ${business.district.name}`;
-  const affiliationLabel = business.institutional_affiliation
-    ? INSTITUTIONAL_AFFILIATION_LABELS[business.institutional_affiliation] ??
-      business.institutional_affiliation
-    : NU_AFFILIATION_LABELS[business.nu_affiliation];
 
   return (
     <article
       className={cn(
-        "group relative flex h-full min-w-0 flex-row items-center gap-3 overflow-hidden rounded-2xl border border-[#D5DFD9] bg-[#F9FBF9] p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:border-[#047857]/35 hover:shadow-md sm:flex-col sm:items-stretch sm:gap-0 sm:p-0 sm:hover:-translate-y-0.5",
+        "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#c4d5cc] bg-[#f3f7f4] shadow-[0_2px_6px_rgba(10,42,32,0.06),0_12px_26px_-14px_rgba(10,42,32,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#145c46]/40 hover:shadow-lg",
         className
       )}
     >
       {showPhoto && (
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#E4EFE9] sm:aspect-[16/10] sm:h-auto sm:w-full sm:rounded-none">
+        <div className="relative aspect-[21/10] w-full shrink-0 overflow-hidden bg-[#e3eee8] sm:aspect-[16/10]">
           {business.primary_photo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={business.primary_photo_url}
-              alt={business.name}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={business.primary_photo_url}
+                alt={business.name}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b271e]/50 via-[#0b271e]/8 to-transparent"
+              />
+            </>
           ) : (
             <div
-              className="flex h-full items-center justify-center"
+              className="relative flex h-full flex-col items-center justify-center gap-2 overflow-hidden"
               style={{
-                background: `linear-gradient(135deg, ${color}14 0%, ${color}33 100%)`,
+                background: `linear-gradient(135deg, ${color}1f 0%, #e7f0eb 55%, ${color}30 100%)`,
               }}
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-45"
+                style={{
+                  backgroundImage: `radial-gradient(${color}35 1px, transparent 1px)`,
+                  backgroundSize: "16px 16px",
+                }}
+              />
               <span
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F9FBF9]/90 sm:h-12 sm:w-12 sm:rounded-xl"
-                style={{ color }}
+                className="relative flex h-12 w-12 items-center justify-center rounded-2xl text-white transition-transform duration-200 group-hover:scale-105 sm:h-13 sm:w-13"
+                style={{
+                  backgroundColor: color,
+                  boxShadow: `0 10px 22px -6px ${color}75`,
+                }}
               >
                 <CategoryIcon
                   name={business.category.icon_name}
-                  className="h-5 w-5 sm:h-6 sm:w-6"
+                  className="h-6 w-6"
                 />
               </span>
             </div>
           )}
-          <span className="absolute top-2.5 left-2.5 hidden max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full border border-[#D5DFD9] bg-[#F9FBF9]/95 px-2.5 py-1 text-xs font-semibold text-[#047857] shadow-xs backdrop-blur-md sm:inline-flex">
-            <CategoryIcon
-              name={business.category.icon_name}
-              className="h-3.5 w-3.5 shrink-0"
-            />
+
+          <span className="absolute top-2.5 left-2.5 inline-flex max-w-[calc(100%-6.5rem)] items-center gap-1.5 rounded-full border border-[#c4d5cc] bg-[#f3f7f4]/95 px-2.5 py-1 text-xs font-semibold text-[#0e211a] shadow-xs backdrop-blur-md">
+            <span
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+              style={{ color }}
+            >
+              <CategoryIcon
+                name={business.category.icon_name}
+                className="h-3.5 w-3.5"
+              />
+            </span>
             <span className="truncate">{business.category.name}</span>
           </span>
+
+          {verified && (
+            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#145c46]/92 px-2 py-1 text-[11px] font-semibold text-white shadow-xs backdrop-blur-md">
+              <BadgeCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Resmi</span>
+            </span>
+          )}
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-2 sm:p-4">
-        {/* Baris meta: selalu tampil di mobile; di desktop hanya bila tanpa foto */}
-        <p
-          className={cn(
-            "line-clamp-1 text-[11px] font-medium text-[#047857] sm:text-xs",
-            showPhoto && "sm:hidden"
-          )}
-        >
-          {business.category.name}
-          {affiliationLabel ? ` · ${affiliationLabel}` : ""}
-        </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3.5 sm:p-4">
+        {!showPhoto && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)]">
+              <span
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-white"
+                style={{ backgroundColor: color }}
+              >
+                <CategoryIcon
+                  name={business.category.icon_name}
+                  className="h-3.5 w-3.5"
+                />
+              </span>
+              <span className="truncate">{business.category.name}</span>
+            </span>
+            {verified && (
+              <BadgeCheck
+                className="h-4 w-4 shrink-0 text-[var(--color-primary)]"
+                aria-label="Terverifikasi"
+              />
+            )}
+          </div>
+        )}
 
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-1 text-sm font-semibold capitalize tracking-tight text-slate-900 sm:text-[15px]">
-            <Link
-              href={`/usaha/${business.id}`}
-              className="after:absolute after:inset-0 focus-visible:outline-none"
-            >
-              {business.name}
-            </Link>
-          </h3>
-          {verified && (
-            <BadgeCheck
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]"
-              aria-label="Terverifikasi"
-            />
-          )}
-        </div>
+        <h3 className="font-display line-clamp-1 text-[15px] font-bold tracking-tight text-[#0e211a] sm:text-base">
+          <Link
+            href={`/usaha/${business.id}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {business.name}
+          </Link>
+        </h3>
 
-        <p className="line-clamp-1 text-[11px] text-slate-500 sm:hidden">
-          {location}
-        </p>
-
-        <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
+        <div className="flex flex-wrap items-center gap-1.5">
           {business.institutional_affiliation ? (
             <InstitutionalAffiliationBadge
               affiliation={business.institutional_affiliation}
@@ -132,24 +155,27 @@ export function BusinessCard({
           )}
         </div>
 
-        <p className="hidden line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-slate-600 sm:block">
+        <p className="line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-[#445b53] sm:text-sm">
           {business.short_description}
         </p>
 
-        <div className="mt-auto hidden items-center justify-between gap-2 border-t border-[#D5DFD9] pt-2.5 sm:flex">
-          <span className="inline-flex min-w-0 items-center gap-1 text-xs text-slate-500">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
-            <span className="truncate">{location}</span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-[#047857] transition-colors group-hover:bg-[#E4EFE9] group-hover:text-[#065F46]"
-          >
-            Detail &rarr;
-          </span>
-        </div>
+        {footerExtra && <div className="relative z-10 pt-0.5">{footerExtra}</div>}
+      </div>
 
-        {footerExtra && <div className="relative z-10 mt-1.5 sm:mt-0">{footerExtra}</div>}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#d0dfd7] bg-[#e6efe9]/75 px-3.5 py-2.5 sm:px-4">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#3b524a]">
+          <MapPin
+            className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]"
+            aria-hidden="true"
+          />
+          <span className="truncate">{location}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#145c46]/10 px-2.5 py-1 text-xs font-semibold text-[#145c46] transition-colors group-hover:bg-[#145c46] group-hover:text-white"
+        >
+          Detail &rarr;
+        </span>
       </div>
     </article>
   );

@@ -157,7 +157,7 @@ export function NuChatbotWidget({
   return (
     <div
       className={cn(
-        "fixed right-4 bottom-24 z-40 flex flex-col items-end gap-2.5 md:right-6 md:bottom-6",
+        "fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2.5 md:right-6 md:bottom-6",
         desktopOnly && "hidden md:flex"
       )}
     >
@@ -385,7 +385,7 @@ export function NuChatbotWidget({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={open ? "Tutup Asisten NU" : "Buka Asisten NU"}
-        className="flex h-12 w-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-emerald-700/20 bg-[#059669] text-xs font-bold text-white shadow-lg transition hover:bg-[#047857] active:scale-95 md:inline-flex md:h-11 md:w-auto md:px-4"
+        className="flex h-12 w-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-emerald-950/15 bg-[var(--color-primary)] text-xs font-bold text-white shadow-lg transition hover:bg-[var(--color-primary-hover)] active:scale-95 md:inline-flex md:h-11 md:w-auto md:px-4"
       >
         <MessageSquare className="h-5 w-5 text-white md:h-4 md:w-4" aria-hidden="true" />
         <span className="hidden md:inline">{open ? "Tutup Asisten" : "Asisten NU"}</span>
