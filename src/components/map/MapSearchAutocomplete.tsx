@@ -293,7 +293,7 @@ export function MapSearchAutocomplete({
           isMobile
             ? "h-9 rounded-xl border border-white/95 bg-white/92 shadow-sm backdrop-blur-md"
             : isHero
-            ? "h-11 rounded-2xl border border-white/90 bg-white/88 shadow-[0_10px_28px_-10px_rgba(17,62,48,0.18)] backdrop-blur-md focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/18 sm:h-12"
+            ? "h-9 rounded-xl border border-white/90 bg-white/92 shadow-[0_10px_28px_-10px_rgba(17,62,48,0.18)] backdrop-blur-md focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/18 md:h-11 md:rounded-2xl"
             : "glass-input h-10 rounded-xl bg-white/85 focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/18 sm:h-11"
         )}
       >
@@ -314,7 +314,7 @@ export function MapSearchAutocomplete({
           <Search
             className={cn(
               "pointer-events-none shrink-0 text-[var(--color-secondary)]",
-              isMobile ? "ml-3 h-4 w-4" : "ml-3.5 h-4 w-4"
+              isMobile ? "ml-3 h-4 w-4" : isHero ? "ml-2.5 h-3.5 w-3.5 md:ml-3.5 md:h-4 md:w-4" : "ml-3.5 h-4 w-4"
             )}
             aria-hidden="true"
           />
@@ -339,8 +339,8 @@ export function MapSearchAutocomplete({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent px-2.5 text-[var(--color-ink)] placeholder:text-slate-400 focus:outline-none",
-            isMobile ? "text-xs" : "text-xs sm:text-sm"
+            "h-full min-w-0 flex-1 bg-transparent text-[var(--color-ink)] placeholder:text-slate-400 focus:outline-none",
+            isMobile ? "px-2.5 text-xs" : isHero ? "px-2 text-xs md:px-2.5 md:text-sm" : "px-2.5 text-xs sm:text-sm"
           )}
         />
 

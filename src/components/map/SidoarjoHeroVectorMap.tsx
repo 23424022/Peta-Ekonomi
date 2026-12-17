@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Compass, MapPin } from "lucide-react";
+import { ArrowUpRight, Compass } from "lucide-react";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import {
   getSidoarjoSvgPath,
@@ -28,13 +28,6 @@ const LABELED_DISTRICTS: Record<string, { dx: number; dy: number }> = {
   Sedati: { dx: 18, dy: 4 },
   Jabon: { dx: 16, dy: 10 },
 };
-
-const QUICK_CHIPS = [
-  { href: "/peta?kecamatan=Waru", label: "Waru & Taman", primary: true },
-  { href: "/peta?kecamatan=Krian", label: "Krian & Tarik", primary: true },
-  { href: "/peta?kecamatan=Sidoarjo", label: "Sidoarjo & Candi", primary: false },
-  { href: "/peta?kecamatan=Porong", label: "Porong & Jabon", primary: false },
-];
 
 export function SidoarjoHeroVectorMap({
   businesses,
@@ -67,7 +60,7 @@ export function SidoarjoHeroVectorMap({
 
   return (
     <div
-      className="w-full min-w-0 max-w-full space-y-2 sm:space-y-2.5"
+      className="w-full min-w-0 max-w-full"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -80,12 +73,14 @@ export function SidoarjoHeroVectorMap({
             : "border border-emerald-950/10 bg-gradient-to-br from-[#F6FBF8] via-[#ECF5F0] to-[#DCECE4]"
         }`}
       >
-        <svg
-          viewBox="0 0 460 276"
-          role="img"
-          aria-label="Peta Wilayah Kabupaten Sidoarjo dan Titik Usaha NU"
-          className="block aspect-[460/276] w-full max-w-full select-none"
-        >
+        <div className="h-[160px] w-full md:h-[215px]">
+          <svg
+            viewBox="0 0 460 276"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="Peta Wilayah Kabupaten Sidoarjo dan Titik Usaha NU"
+            className="block h-full w-full select-none"
+          >
           <defs>
             <linearGradient id="sidoarjoLand" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
@@ -259,10 +254,11 @@ export function SidoarjoHeroVectorMap({
             );
           })}
         </svg>
+        </div>
 
-        {/* Overlay bar untuk info pin aktif & tombol Buka Peta */}
+        {/* Overlay bar ringkas untuk info pin aktif & tombol Buka Peta */}
         <div
-          className={`border-t px-2.5 py-2 backdrop-blur-md sm:px-3 sm:py-2.5 ${
+          className={`border-t px-2 py-1.5 backdrop-blur-md md:px-3 md:py-2 ${
             darkSurface
               ? "border-[#c4d5cc] bg-[#f3f7f4]/96"
               : "border-emerald-950/[0.08] bg-white/92"
@@ -275,26 +271,26 @@ export function SidoarjoHeroVectorMap({
                 className="flex min-w-0 flex-1 items-center gap-2 rounded-lg transition-colors hover:text-[var(--color-primary)]"
               >
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white shadow-xs md:h-7 md:w-7 md:rounded-lg"
                   style={{
                     backgroundColor: activeBusiness.category.marker_color,
                   }}
                 >
                   <CategoryIcon
                     name={activeBusiness.category.icon_name}
-                    className="h-3.5 w-3.5"
+                    className="h-3 w-3 md:h-3.5 md:w-3.5"
                   />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-[var(--color-ink)] sm:text-sm">
+                  <p className="truncate text-xs font-semibold text-[var(--color-ink)]">
                     {activeBusiness.name}
                   </p>
-                  <p className="truncate text-xs text-[var(--color-ink-muted)]">
+                  <p className="hidden truncate text-[11px] text-[var(--color-ink-muted)] md:block">
                     Kec. {activeBusiness.district.name} &middot;{" "}
                     {activeBusiness.category.name}
                   </p>
                 </div>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+                <ArrowUpRight className="hidden h-3.5 w-3.5 shrink-0 text-[var(--color-primary)] md:block" />
               </Link>
             ) : (
               <p className="text-xs font-semibold text-[var(--color-ink)]">
@@ -304,42 +300,13 @@ export function SidoarjoHeroVectorMap({
 
             <Link
               href="/peta"
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--color-primary-hover)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-primary)] px-2.5 py-1 text-[10px] font-semibold text-white shadow-xs transition-colors hover:bg-[var(--color-primary-hover)] md:px-3 md:py-1.5 md:text-xs"
             >
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <Compass className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
               <span>Buka Peta</span>
             </Link>
           </div>
         </div>
-      </div>
-
-      {/* Tombol cepat filter kecamatan */}
-      <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
-        {QUICK_CHIPS.map((chip) => (
-          <Link
-            key={chip.href}
-            href={chip.href}
-            className={
-              darkSurface
-                ? "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/18 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50 backdrop-blur-sm transition-colors hover:bg-white/20 sm:justify-start"
-                : "glass-panel inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-white sm:justify-start"
-            }
-          >
-            <MapPin
-              className={`h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5 ${
-                darkSurface
-                  ? chip.primary
-                    ? "text-[#ebc87a]"
-                    : "text-emerald-200"
-                  : chip.primary
-                  ? "text-[var(--color-primary)]"
-                  : "text-[var(--color-secondary)]"
-              }`}
-              aria-hidden="true"
-            />
-            <span>{chip.label}</span>
-          </Link>
-        ))}
       </div>
     </div>
   );

@@ -5,25 +5,27 @@ import {
   NuAffiliationBadge,
 } from "@/components/ui/badge";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { cn } from "@/lib/utils";
+import { NU_AFFILIATION_LABELS, cn } from "@/lib/utils";
 import type { PublicBusinessMapItem } from "@/types/database";
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 /**
  * Card usaha seragam & berkarakter untuk Rekomendasi (beranda) dan Direktori.
- * Mobile & Desktop memakai cover visual + header kategori + footer bar bernuansa Zamrud Teduh.
+ * Bila carouselMobile=true, mobile (< md) memakai kartu mini 220px untuk horizontal carousel.
  */
 export function BusinessCard({
   business,
   showPhoto = true,
   verified = true,
+  carouselMobile = false,
   footerExtra,
   className,
 }: {
   business: PublicBusinessMapItem;
   showPhoto?: boolean;
   verified?: boolean;
+  carouselMobile?: boolean;
   footerExtra?: React.ReactNode;
   className?: string;
 }) {
@@ -32,16 +34,23 @@ export function BusinessCard({
     : "#145c46";
 
   const location = `${business.village.name}, Kec. ${business.district.name}`;
+  const compactStatusLabel = NU_AFFILIATION_LABELS[business.nu_affiliation];
 
   return (
     <article
       className={cn(
         "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#c4d5cc] bg-[#f3f7f4] shadow-[0_2px_6px_rgba(10,42,32,0.06),0_12px_26px_-14px_rgba(10,42,32,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#145c46]/40 hover:shadow-lg",
+        carouselMobile && "w-[220px] shrink-0 snap-start md:w-auto",
         className
       )}
     >
       {showPhoto && (
-        <div className="relative aspect-[21/10] w-full shrink-0 overflow-hidden bg-[#e3eee8] sm:aspect-[16/10]">
+        <div
+          className={cn(
+            "relative w-full shrink-0 overflow-hidden bg-[#e3eee8]",
+            carouselMobile ? "h-24 md:h-auto md:aspect-[16/10]" : "aspect-[21/10] sm:aspect-[16/10]"
+          )}
+        >
           {business.primary_photo_url ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,7 +81,10 @@ export function BusinessCard({
                 }}
               />
               <span
-                className="relative flex h-12 w-12 items-center justify-center rounded-2xl text-white transition-transform duration-200 group-hover:scale-105 sm:h-13 sm:w-13"
+                className={cn(
+                  "relative flex items-center justify-center rounded-2xl text-white transition-transform duration-200 group-hover:scale-105",
+                  carouselMobile ? "h-10 w-10 md:h-13 md:w-13" : "h-12 w-12 sm:h-13 sm:w-13"
+                )}
                 style={{
                   backgroundColor: color,
                   boxShadow: `0 10px 22px -6px ${color}75`,
@@ -80,13 +92,32 @@ export function BusinessCard({
               >
                 <CategoryIcon
                   name={business.category.icon_name}
-                  className="h-6 w-6"
+                  className={carouselMobile ? "h-5 w-5 md:h-6 md:w-6" : "h-6 w-6"}
                 />
               </span>
             </div>
           )}
 
-          <span className="absolute top-2.5 left-2.5 inline-flex max-w-[calc(100%-6.5rem)] items-center gap-1.5 rounded-full border border-[#c4d5cc] bg-[#f3f7f4]/95 px-2.5 py-1 text-xs font-semibold text-[#0e211a] shadow-xs backdrop-blur-md">
+          {/* Badge kecil status di pojok gambar khusus mobile carousel */}
+          {carouselMobile && (
+            <span
+              className={cn(
+                "absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur-md md:hidden",
+                business.nu_affiliation === "MITRA_NON_NU"
+                  ? "border border-slate-200/80 bg-white/95 text-slate-700"
+                  : "bg-[#064E3B]/90 text-[#FACC15]"
+              )}
+            >
+              {compactStatusLabel}
+            </span>
+          )}
+
+          <span
+            className={cn(
+              "absolute top-2.5 left-2.5 items-center gap-1.5 rounded-full border border-[#c4d5cc] bg-[#f3f7f4]/95 px-2.5 py-1 text-xs font-semibold text-[#0e211a] shadow-xs backdrop-blur-md",
+              carouselMobile ? "hidden max-w-[calc(100%-6.5rem)] md:inline-flex" : "inline-flex max-w-[calc(100%-6.5rem)]"
+            )}
+          >
             <span
               className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
               style={{ color }}
@@ -100,7 +131,12 @@ export function BusinessCard({
           </span>
 
           {verified && (
-            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#145c46]/92 px-2 py-1 text-[11px] font-semibold text-white shadow-xs backdrop-blur-md">
+            <span
+              className={cn(
+                "absolute top-2.5 right-2.5 items-center gap-1 rounded-full bg-[#145c46]/92 px-2 py-1 text-[11px] font-semibold text-white shadow-xs backdrop-blur-md",
+                carouselMobile ? "hidden md:inline-flex" : "inline-flex"
+              )}
+            >
               <BadgeCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Resmi</span>
             </span>
@@ -108,7 +144,12 @@ export function BusinessCard({
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3.5 sm:p-4">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col",
+          carouselMobile ? "gap-1 p-2.5 md:gap-2 md:p-4" : "gap-2 p-3.5 sm:p-4"
+        )}
+      >
         {!showPhoto && (
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)]">
@@ -132,7 +173,18 @@ export function BusinessCard({
           </div>
         )}
 
-        <h3 className="font-display line-clamp-1 text-[15px] font-bold tracking-tight text-[#0e211a] sm:text-base">
+        {carouselMobile && showPhoto && (
+          <p className="truncate text-[10px] font-semibold text-[var(--color-primary)] md:hidden">
+            {business.category.name}
+          </p>
+        )}
+
+        <h3
+          className={cn(
+            "font-display truncate tracking-tight text-[#0e211a]",
+            carouselMobile ? "text-sm font-semibold md:text-base md:font-bold" : "text-[15px] font-bold sm:text-base"
+          )}
+        >
           <Link
             href={`/usaha/${business.id}`}
             className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -141,7 +193,7 @@ export function BusinessCard({
           </Link>
         </h3>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={cn("flex-wrap items-center gap-1.5", carouselMobile ? "hidden md:flex" : "flex")}>
           {business.institutional_affiliation ? (
             <InstitutionalAffiliationBadge
               affiliation={business.institutional_affiliation}
@@ -155,24 +207,44 @@ export function BusinessCard({
           )}
         </div>
 
-        <p className="line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-[#445b53] sm:text-sm">
+        <p
+          className={cn(
+            "text-[13px] leading-5 text-[#445b53] sm:text-sm",
+            carouselMobile ? "hidden md:line-clamp-2 md:min-h-[2.5rem]" : "line-clamp-2 min-h-[2.5rem]"
+          )}
+        >
           {business.short_description}
         </p>
 
         {footerExtra && <div className="relative z-10 pt-0.5">{footerExtra}</div>}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#d0dfd7] bg-[#e6efe9]/75 px-3.5 py-2.5 sm:px-4">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#3b524a]">
+      <div
+        className={cn(
+          "mt-auto flex items-center justify-between gap-2 border-t border-[#d0dfd7] bg-[#e6efe9]/75",
+          carouselMobile ? "px-2.5 py-2 md:px-4 md:py-2.5" : "px-3.5 py-2.5 sm:px-4"
+        )}
+      >
+        <span
+          className={cn(
+            "inline-flex min-w-0 items-center gap-1 font-medium text-[#3b524a]",
+            carouselMobile ? "text-[11px] md:text-xs" : "text-xs"
+          )}
+        >
           <MapPin
-            className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]"
+            className="h-3 w-3 shrink-0 text-[var(--color-primary)] md:h-3.5 md:w-3.5"
             aria-hidden="true"
           />
           <span className="truncate">{location}</span>
         </span>
         <span
           aria-hidden="true"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#145c46]/10 px-2.5 py-1 text-xs font-semibold text-[#145c46] transition-colors group-hover:bg-[#145c46] group-hover:text-white"
+          className={cn(
+            "inline-flex shrink-0 items-center font-semibold text-[#145c46]",
+            carouselMobile
+              ? "text-[11px] md:rounded-lg md:bg-[#145c46]/10 md:px-2.5 md:py-1 md:text-xs md:group-hover:bg-[#145c46] md:group-hover:text-white md:transition-colors"
+              : "rounded-lg bg-[#145c46]/10 px-2.5 py-1 text-xs transition-colors group-hover:bg-[#145c46] group-hover:text-white"
+          )}
         >
           Detail &rarr;
         </span>
