@@ -165,7 +165,7 @@ export async function middleware(request: NextRequest) {
     const isAdminUser = profile?.role === "ADMIN";
 
     // Pemisahan ketat: Admin PCNU hanya berada di /admin/**, Pemilik Usaha hanya di /dashboard/**
-    // Catatan: halaman login (/login dan /admin/login) tetap boleh dibuka agar pengguna bisa berpindah akun.
+    // Admin yang sudah login diarahkan ke /admin bila membuka /admin/login; gunakan keluar akun untuk berganti akun.
     if (isAdminUser) {
       if (isOwnerArea || isOnboardingArea || pathname === "/register" || isAdminLoginPage) {
         return NextResponse.redirect(new URL("/admin", request.url));

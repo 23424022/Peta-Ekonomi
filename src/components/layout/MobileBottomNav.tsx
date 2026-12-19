@@ -16,6 +16,11 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const accountHref = userRole === "ADMIN" ? "/admin" : "/dashboard";
 
+  const isVerifikasiActive =
+    userRole === "ADMIN" && pathname.startsWith("/admin/verifikasi");
+  const isDaftarActive =
+    userRole !== "ADMIN" && pathname.startsWith("/dashboard/usaha/baru");
+
   const mobileTabs = [
     {
       href: "/",
@@ -34,19 +39,21 @@ export function MobileBottomNav({
           href: "/admin/verifikasi",
           label: "Verifikasi",
           icon: CheckSquare,
-          isActive: pathname.startsWith("/admin/verifikasi"),
+          isActive: isVerifikasiActive,
         }
       : {
           href: "/dashboard/usaha/baru",
           label: "Daftar",
           icon: PlusCircle,
-          isActive: pathname.startsWith("/dashboard/usaha/baru"),
+          isActive: isDaftarActive,
         },
     {
       href: accountHref,
       label: userRole === "ADMIN" ? "Admin" : "Akun",
       icon: LayoutDashboard,
-      isActive: pathname.startsWith("/dashboard") || pathname.startsWith("/admin"),
+      isActive:
+        (pathname.startsWith("/dashboard") && !isDaftarActive) ||
+        (pathname.startsWith("/admin") && !isVerifikasiActive),
     },
   ];
 

@@ -124,7 +124,8 @@ function resolveLlmProvider(): ProviderConfig | null {
       model,
       extraHeaders: {
         "HTTP-Referer":
-          process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://peta-ekonomi.vercel.app",
+          process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+          "https://peta-ekonomi-aina3.vercel.app",
         "X-Title": "Peta Perekonomian NU Sidoarjo",
       },
     };
@@ -320,8 +321,8 @@ FORMAT OUTPUT WAJIB JSON MURNI (tanpa teks tambahan di luar JSON):
 
 const GEMINI_FALLBACK_MODELS = [
   "gemini-flash-lite-latest",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash-lite",
 ];
 const GEMINI_RETRY_STATUSES = new Set([404, 408, 429, 503]);
 

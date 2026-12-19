@@ -19,7 +19,7 @@ export function PublicFooter() {
   return (
     <footer className="mt-4 border-t border-[#c4d5cc] bg-[#e8f0eb] md:mt-14">
       {/* Footer Mobile (< md): ultra-compact ~95px di atas bottom bar */}
-      <div className="flex flex-col items-center gap-1.5 px-4 pt-4 pb-20 text-center md:hidden">
+      <div className="flex flex-col items-center gap-1.5 px-4 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-center md:hidden">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e211a]"
