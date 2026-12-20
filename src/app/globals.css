@@ -14,14 +14,14 @@
   --palette-sage-100: #e3eee8; /* tint badge */
   --palette-gold-600: #b58938;
   --palette-gold-100: #f5ecda;
-  --palette-canvas: #dde7e1; /* sage-mist teduh rendah silau */
+  --palette-canvas: #f6f8f7; /* netral sangat lembut */
   --palette-white: #ffffff;
-  --palette-surface: #f3f7f4; /* alabaster-sage lembut untuk card & navbar */
-  --palette-border: #c4d5cc;
+  --palette-surface: #ffffff; /* kartu putih bersih */
+  --palette-border: #e2e8f0;
   --palette-slate-800: #0e211a;
   --palette-slate-600: #445b53;
   --palette-slate-400: #80968e;
-  --palette-slate-200: #d1ded7;
+  --palette-slate-200: #e2e8f0;
 
   /* 2. Token Semantik */
   --color-primary: var(--palette-emerald-700);
@@ -59,20 +59,20 @@
 
   /* 3. Token Optik Clean Liquid Glass (Refraksi + Fresnel Rim + Specular Shine) */
   --glass-gradient-surface:
-    linear-gradient(180deg, rgba(244, 248, 245, 0.96) 0%, rgba(235, 243, 238, 0.92) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 251, 0.94) 100%);
   --glass-gradient-panel:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.94) 0%, rgba(229, 239, 233, 0.88) 100%);
-  --glass-border: #c4d5cc;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 249, 0.92) 100%);
+  --glass-border: #e2e8f0;
   --glass-specular:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(10, 42, 32, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.03);
   --glass-shadow:
-    0 14px 34px -14px rgba(10, 42, 32, 0.16),
-    0 3px 10px -3px rgba(10, 42, 32, 0.06),
+    0 14px 34px -16px rgba(15, 23, 42, 0.12),
+    0 3px 10px -4px rgba(15, 23, 42, 0.05),
     var(--glass-specular);
   --glass-shadow-sm:
-    0 8px 22px -10px rgba(10, 42, 32, 0.13),
-    0 2px 6px -2px rgba(10, 42, 32, 0.05),
+    0 8px 22px -12px rgba(15, 23, 42, 0.1),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04),
     var(--glass-specular);
 }
 
@@ -162,49 +162,49 @@
 
 @utility glass-navbar {
   background:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.96) 0%, rgba(234, 242, 237, 0.93) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%);
   backdrop-filter: blur(20px) saturate(165%) brightness(1.0);
   -webkit-backdrop-filter: blur(20px) saturate(165%) brightness(1.0);
-  border: 1px solid #c4d5cc;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    0 12px 30px -12px rgba(10, 42, 32, 0.16),
-    0 3px 10px -4px rgba(10, 42, 32, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(10, 42, 32, 0.04);
+    0 12px 30px -14px rgba(15, 23, 42, 0.1),
+    0 3px 10px -4px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.03);
 }
 
 @utility glass-sidebar {
   background:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.94) 0%, rgba(232, 240, 235, 0.9) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 249, 0.94) 100%);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid #c4d5cc;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    0 16px 38px -14px rgba(10, 42, 32, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 16px 38px -16px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @utility glass-bottom-dock {
   background:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.96) 0%, rgba(234, 242, 237, 0.94) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%);
   backdrop-filter: blur(20px) saturate(165%);
   -webkit-backdrop-filter: blur(20px) saturate(165%);
-  border: 1px solid #c4d5cc;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    0 12px 30px -8px rgba(10, 42, 32, 0.2),
-    0 3px 10px -2px rgba(10, 42, 32, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 12px 30px -10px rgba(15, 23, 42, 0.14),
+    0 3px 10px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @utility glass-sheet {
   background:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.95) 0%, rgba(232, 240, 235, 0.92) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 251, 0.94) 100%);
   backdrop-filter: blur(18px) saturate(165%);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border-top: 1px solid #c4d5cc;
+  border-top: 1px solid #e2e8f0;
   box-shadow:
-    0 -12px 34px -10px rgba(10, 42, 32, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 -12px 34px -12px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @utility glass-pill-active {
@@ -231,30 +231,30 @@
 
 @utility glass-btn-clear {
   background:
-    linear-gradient(180deg, rgba(243, 247, 244, 0.96) 0%, rgba(232, 240, 235, 0.92) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 249, 0.94) 100%);
   backdrop-filter: blur(16px) saturate(155%);
   -webkit-backdrop-filter: blur(16px) saturate(155%);
-  border: 1px solid #c4d5cc;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    0 6px 16px -10px rgba(10, 42, 32, 0.14),
-    0 1px 3px rgba(10, 42, 32, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 6px 16px -10px rgba(15, 23, 42, 0.08),
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @utility glass-input {
-  background: #f3f7f4;
-  border: 1px solid #c4d5cc;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    inset 0 1px 2px rgba(10, 42, 32, 0.05),
-    0 1px 3px rgba(10, 42, 32, 0.03);
+    inset 0 1px 2px rgba(15, 23, 42, 0.03),
+    0 1px 3px rgba(15, 23, 42, 0.02);
 }
 
-/* Permukaan card standar: alabaster-sage teduh, border tegas lembut, shadow berlapis */
+/* Permukaan card standar: putih bersih, border tipis slate-200, shadow lembut */
 @utility surface-card {
-  background: #f3f7f4;
-  border: 1px solid #c4d5cc;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(10, 42, 32, 0.06), 0 8px 20px -12px rgba(10, 42, 32, 0.14);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 20px -14px rgba(15, 23, 42, 0.1);
 }
 
 @utility pt-safe {

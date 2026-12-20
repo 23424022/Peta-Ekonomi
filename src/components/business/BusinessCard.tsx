@@ -39,15 +39,16 @@ export function BusinessCard({
   return (
     <article
       className={cn(
-        "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#c4d5cc] bg-[#f3f7f4] shadow-[0_2px_6px_rgba(10,42,32,0.06),0_12px_26px_-14px_rgba(10,42,32,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#145c46]/40 hover:shadow-lg",
-        carouselMobile && "w-[220px] shrink-0 snap-start md:w-auto",
+        "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_24px_-16px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#145c46]/35 hover:shadow-lg",
+        carouselMobile &&
+          "w-[76vw] max-w-[320px] shrink-0 snap-start sm:w-[320px] md:w-auto md:max-w-none",
         className
       )}
     >
       {showPhoto && (
         <div
           className={cn(
-            "relative w-full shrink-0 overflow-hidden bg-[#e3eee8]",
+            "relative w-full shrink-0 overflow-hidden bg-slate-100",
             carouselMobile ? "h-24 md:h-auto md:aspect-[16/10]" : "aspect-[21/10] sm:aspect-[16/10]"
           )}
         >
@@ -69,12 +70,12 @@ export function BusinessCard({
             <div
               className="relative flex h-full flex-col items-center justify-center gap-2 overflow-hidden"
               style={{
-                background: `linear-gradient(135deg, ${color}1f 0%, #e7f0eb 55%, ${color}30 100%)`,
+                background: `linear-gradient(135deg, ${color}14 0%, #f1f5f9 55%, ${color}20 100%)`,
               }}
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-45"
+                className="pointer-events-none absolute inset-0 opacity-20"
                 style={{
                   backgroundImage: `radial-gradient(${color}35 1px, transparent 1px)`,
                   backgroundSize: "16px 16px",
@@ -102,10 +103,10 @@ export function BusinessCard({
           {carouselMobile && (
             <span
               className={cn(
-                "absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur-md md:hidden",
+                "absolute top-2 right-2 inline-block max-w-[120px] truncate rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur-md md:hidden",
                 business.nu_affiliation === "MITRA_NON_NU"
-                  ? "border border-slate-200/80 bg-white/95 text-slate-700"
-                  : "bg-[#064E3B]/90 text-[#FACC15]"
+                  ? "border border-slate-200 bg-white/95 text-slate-700"
+                  : "bg-[#064E3B]/92 text-white"
               )}
             >
               {compactStatusLabel}
@@ -114,7 +115,7 @@ export function BusinessCard({
 
           <span
             className={cn(
-              "absolute top-2.5 left-2.5 items-center gap-1.5 rounded-full border border-[#c4d5cc] bg-[#f3f7f4]/95 px-2.5 py-1 text-xs font-semibold text-[#0e211a] shadow-xs backdrop-blur-md",
+              "absolute top-2.5 left-2.5 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#0e211a] shadow-xs backdrop-blur-md",
               carouselMobile ? "hidden max-w-[calc(100%-6.5rem)] md:inline-flex" : "inline-flex max-w-[calc(100%-6.5rem)]"
             )}
           >
@@ -221,7 +222,7 @@ export function BusinessCard({
 
       <div
         className={cn(
-          "mt-auto flex items-center justify-between gap-2 border-t border-[#d0dfd7] bg-[#e6efe9]/75",
+          "mt-auto flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70",
           carouselMobile ? "px-2.5 py-2 md:px-4 md:py-2.5" : "px-3.5 py-2.5 sm:px-4"
         )}
       >

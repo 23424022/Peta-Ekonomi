@@ -90,7 +90,7 @@ export default async function HomePage() {
   const totalDesaKelurahan = stats.totalDesa + stats.totalKelurahan;
 
   return (
-    <div className="mx-auto w-full max-w-7xl pt-2 pb-4 md:px-6 md:pt-6 md:pb-10">
+    <div className="mx-auto w-full max-w-7xl pt-2 pb-24 md:px-6 md:pt-6 md:pb-12">
       {showTrialBanner && (
         <div className="mx-3 mb-2 md:mx-0 md:mb-4">
           <SimulationDataBanner
@@ -101,8 +101,8 @@ export default async function HomePage() {
         </div>
       )}
 
-      {/* Hero Section: Hijau Emerald NU Segar (#064E3B -> #047857) + Aksen Emas (#FACC15) */}
-      <section className="relative mx-3 overflow-hidden rounded-2xl border border-[#059669]/35 bg-gradient-to-br from-[#064E3B] to-[#047857] p-3.5 text-white shadow-[0_18px_42px_-18px_rgba(6,78,59,0.45)] md:mx-0 md:rounded-3xl md:px-10 md:py-8">
+      {/* Hero Section: Hijau Emerald NU Segar (#064E3B -> #047857) dengan aksen mint lembut */}
+      <section className="relative mx-3 overflow-hidden rounded-2xl border border-[#059669]/35 bg-gradient-to-br from-[#064E3B] to-[#047857] p-3.5 text-white shadow-[0_18px_42px_-18px_rgba(6,78,59,0.4)] md:mx-0 md:rounded-3xl md:px-10 md:py-8">
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]"
@@ -126,16 +126,16 @@ export default async function HomePage() {
         </svg>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#FACC15]/12 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-emerald-300/10 blur-3xl"
         />
 
         <div className="relative z-10 grid grid-cols-1 gap-2.5 md:grid-cols-12 md:items-center md:gap-8">
           {/* Kolom Kiri */}
           <div className="min-w-0 space-y-2.5 md:col-span-7 md:space-y-4">
-            <span className="hidden max-w-full items-center gap-2 rounded-full border border-[#FACC15]/35 bg-[#FACC15]/15 px-3 py-1 text-xs font-semibold leading-tight text-[#FEF08A] backdrop-blur-sm md:inline-flex">
+            <span className="hidden max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold leading-tight text-emerald-50 backdrop-blur-sm md:inline-flex">
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[#FACC15]"
+                className="h-2 w-2 shrink-0 rounded-full bg-emerald-200"
               />
               PCNU &amp; LPNU Kabupaten Sidoarjo
             </span>
@@ -143,15 +143,17 @@ export default async function HomePage() {
             {/* Mobile: 1 baris singkat */}
             <h1 className="font-display text-base font-bold leading-tight tracking-tight text-white md:hidden">
               Peta Usaha{" "}
-              <span className="text-[#FACC15]">Warga NU</span>{" "}
+              <span className="font-semibold text-emerald-100">Warga NU</span>{" "}
               Sidoarjo
             </h1>
 
             {/* Desktop: judul lengkap proporsional */}
             <h1 className="font-display hidden text-balance font-bold leading-tight tracking-tight text-white md:block md:text-3xl lg:text-4xl">
               Temukan dan Dukung{" "}
-              <span className="text-[#FACC15]">Usaha Warga NU</span> di Seluruh
-              Sidoarjo
+              <span className="font-semibold text-emerald-100">
+                Usaha Warga NU
+              </span>{" "}
+              di Seluruh Sidoarjo
             </h1>
 
             <p className="hidden max-w-xl text-sm leading-relaxed text-emerald-50/85 md:block">
@@ -183,7 +185,7 @@ export default async function HomePage() {
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20"
                 >
                   <PlusCircle
-                    className="h-4 w-4 shrink-0 text-[#FACC15]"
+                    className="h-4 w-4 shrink-0 text-emerald-200"
                     aria-hidden="true"
                   />
                   <span>Daftar Usaha</span>
@@ -228,7 +230,7 @@ export default async function HomePage() {
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-50">
                   <CheckCircle2
-                    className="h-3 w-3 text-[#FACC15]"
+                    className="h-3 w-3 text-emerald-200"
                     aria-hidden="true"
                   />
                   Terverifikasi LPNU
@@ -285,7 +287,7 @@ export default async function HomePage() {
               <Link
                 key={cat.id}
                 href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-[#c4d5cc] bg-[#f3f7f4] px-1.5 py-2.5 text-center shadow-2xs transition-colors active:bg-[#e3eee8]"
+                className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition-colors active:bg-slate-50"
               >
                 <span
                   className="flex h-10 w-10 items-center justify-center rounded-xl p-2 text-white"
@@ -320,7 +322,7 @@ export default async function HomePage() {
                 className="group block min-w-0"
               >
                 <Card
-                  className="h-full min-w-0 overflow-hidden rounded-xl border-[#c4d5cc] bg-[#f3f7f4] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#047857]/40 group-hover:shadow-md"
+                  className="h-full min-w-0 overflow-hidden rounded-xl border-slate-200 bg-white transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#047857]/40 group-hover:shadow-md"
                   style={{
                     borderTopColor: safeColor,
                     borderTopWidth: "3px",
@@ -349,7 +351,7 @@ export default async function HomePage() {
                       <p className="font-display line-clamp-2 text-sm font-bold leading-snug text-[#0e211a]">
                         {cat.name}
                       </p>
-                      <span className="inline-flex items-center rounded-md bg-[#e3eee8] px-2 py-0.5 text-xs font-semibold text-[#064E3B]">
+                      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-[#064E3B]">
                         <span className="font-mono tabular-nums">
                           {cat.businessCount}
                         </span>
@@ -365,8 +367,8 @@ export default async function HomePage() {
       </section>
 
       {/* Rekomendasi Usaha Terverifikasi: Mobile horizontal carousel, Desktop grid 3 kolom */}
-      <section className="px-4 py-5 md:mt-10 md:px-0 md:py-0 space-y-3 md:space-y-4">
-        <div>
+      <section className="space-y-3 py-5 md:mt-10 md:space-y-4 md:py-0">
+        <div className="px-4 md:px-0">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-base font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
               Rekomendasi Usaha Terverifikasi
@@ -386,7 +388,7 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-4 pl-4 pr-4 pb-2 no-scrollbar md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
           {recommendedBusinesses.map((biz) => (
             <BusinessCard key={biz.id} business={biz} carouselMobile />
           ))}
@@ -412,9 +414,9 @@ export default async function HomePage() {
           {workflowSteps.map((step) => (
             <div
               key={step.number}
-              className="flex items-start gap-2.5 rounded-xl border border-[#c4d5cc] bg-[#f3f7f4] p-2.5"
+              className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#064E3B] font-mono text-[11px] font-bold text-[#FACC15]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#064E3B] font-mono text-[11px] font-bold text-white">
                 {step.number}
               </span>
               <div className="min-w-0 space-y-0.5">
@@ -436,13 +438,13 @@ export default async function HomePage() {
             return (
               <Card
                 key={step.title}
-                className="overflow-hidden rounded-2xl border-[#c4d5cc] bg-[#f3f7f4]"
+                className="overflow-hidden rounded-2xl border-slate-200 bg-white"
               >
-                <div className="flex items-center justify-between border-b border-[#cddcd4] bg-[#e4efe9] px-4 py-3">
+                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
                   <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#064E3B] text-white shadow-xs">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="inline-flex rounded-full border border-[#d4a84f]/40 bg-[#f5ecda] px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#8a6521]">
+                  <span className="inline-flex rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-slate-600">
                     {step.number}
                   </span>
                 </div>
