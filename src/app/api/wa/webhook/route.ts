@@ -117,7 +117,7 @@ function resolveAppBaseUrl(req: NextRequest): string {
 function buildInfoPanduan(baseUrl: string): string {
   return (
     "*Info Peta Perekonomian NU Sidoarjo* 🗺️\n" +
-    "• Cakupan: 18 Kecamatan, 318 Desa, dan 28 Kelurahan khusus di dalam Kabupaten Sidoarjo.\n" +
+    "• Cakupan: 18 Kecamatan, 322 Desa, dan 31 Kelurahan khusus di dalam Kabupaten Sidoarjo.\n" +
     "• Pin peta wajib berada di dalam batas Kabupaten Sidoarjo.\n" +
     "• Berkas/nomor NIB bersifat 100% privat (hanya untuk verifikator PCNU/LPNU).\n" +
     (baseUrl ? `• Jelajahi Peta Publik: ${baseUrl}/peta\n` : "") +

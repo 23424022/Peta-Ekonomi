@@ -19,7 +19,7 @@ interface AuthSplitLayoutProps {
 const PUBLIC_FEATURES = [
   {
     icon: MapPin,
-    label: "18 Kecamatan · 318 Desa & 28 Kel.",
+    label: "18 Kecamatan · 322 Desa & 31 Kel.",
     desc: "Titik lokasi terpetakan akurat di seluruh Kabupaten Sidoarjo.",
   },
   {

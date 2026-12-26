@@ -1,8 +1,8 @@
 import type { Village } from "@/types/database";
 
-export const SIDOARJO_DESA_COUNT = 318;
-export const SIDOARJO_KELURAHAN_COUNT = 28;
-export const SIDOARJO_TOTAL_VILLAGES = 346;
+export const SIDOARJO_DESA_COUNT = 322;
+export const SIDOARJO_KELURAHAN_COUNT = 31;
+export const SIDOARJO_TOTAL_VILLAGES = 353;
 
 export const SIDOARJO_VILLAGES_MASTER: Village[] = [
   {
@@ -450,6 +450,30 @@ export const SIDOARJO_VILLAGES_MASTER: Village[] = [
     "type": "DESA"
   },
   {
+    "id": "vil-35.15.04-jatirejo",
+    "district_id": "dist-35.15.04",
+    "name": "Jatirejo",
+    "type": "KELURAHAN"
+  },
+  {
+    "id": "vil-35.15.04-mindi",
+    "district_id": "dist-35.15.04",
+    "name": "Mindi",
+    "type": "KELURAHAN"
+  },
+  {
+    "id": "vil-35.15.04-siring",
+    "district_id": "dist-35.15.04",
+    "name": "Siring",
+    "type": "KELURAHAN"
+  },
+  {
+    "id": "vil-35.15.04-renokenongo",
+    "district_id": "dist-35.15.04",
+    "name": "Renokenongo",
+    "type": "DESA"
+  },
+  {
     "id": "vil-35.15.05-balongtani",
     "district_id": "dist-35.15.05",
     "name": "Balongtani",
@@ -525,6 +549,18 @@ export const SIDOARJO_VILLAGES_MASTER: Village[] = [
     "id": "vil-35.15.05-trompoasri",
     "district_id": "dist-35.15.05",
     "name": "Trompoasri",
+    "type": "DESA"
+  },
+  {
+    "id": "vil-35.15.05-besuki",
+    "district_id": "dist-35.15.05",
+    "name": "Besuki",
+    "type": "DESA"
+  },
+  {
+    "id": "vil-35.15.05-pejarakan",
+    "district_id": "dist-35.15.05",
+    "name": "Pejarakan",
     "type": "DESA"
   },
   {
@@ -633,6 +669,12 @@ export const SIDOARJO_VILLAGES_MASTER: Village[] = [
     "id": "vil-35.15.06-sentul",
     "district_id": "dist-35.15.06",
     "name": "Sentul",
+    "type": "DESA"
+  },
+  {
+    "id": "vil-35.15.06-kedungbendo",
+    "district_id": "dist-35.15.06",
+    "name": "Kedungbendo",
     "type": "DESA"
   },
   {

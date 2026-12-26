@@ -65,6 +65,11 @@ export default async function BusinessDetailPage({
   );
   const hasOperationalHours = Boolean(business.operational_hours?.trim());
   const hasPriceRange = Boolean(business.price_range?.trim());
+  const priceRangeLabel = /(\d|rp\b|idr\b|gratis)/i.test(
+    business.price_range ?? ""
+  )
+    ? "Kisaran Harga"
+    : "Jenis Layanan";
   const hasServedEvents =
     Array.isArray(business.served_events) && business.served_events.length > 0;
   const hasLegalStatuses =
@@ -397,7 +402,7 @@ export default async function BusinessDetailPage({
                         />
                         <div>
                           <p className="text-xs font-semibold text-[var(--color-ink-muted)]">
-                            Kisaran Harga
+                            {priceRangeLabel}
                           </p>
                           <p className="text-xs font-bold text-[var(--color-ink)]">
                             {business.price_range}

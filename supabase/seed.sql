@@ -33,7 +33,7 @@ on conflict (code) do update
       center_lat = excluded.center_lat,
       center_lng = excluded.center_lng;
 
--- 2. SEED 346 DESA / KELURAHAN KABUPATEN SIDOARJO (28 KELURAHAN + 318 DESA)
+-- 2. SEED 353 DESA / KELURAHAN KABUPATEN SIDOARJO (31 KELURAHAN + 322 DESA)
 with raw_villages (district_code, village_name, village_type) as (
   values
     -- 35.15.01 Tarik (20 Desa)
@@ -101,10 +101,13 @@ with raw_villages (district_code, village_name, village_type) as (
     ('35.15.03', 'Waung', 'DESA'::public.village_type),
     ('35.15.03', 'Wonomlati', 'DESA'::public.village_type),
 
-    -- 35.15.04 Porong (3 Kelurahan + 12 Desa = 15)
+    -- 35.15.04 Porong (6 Kelurahan + 13 Desa = 19)
     ('35.15.04', 'Gedang', 'KELURAHAN'::public.village_type),
+    ('35.15.04', 'Jatirejo', 'KELURAHAN'::public.village_type),
     ('35.15.04', 'Juwetkenongo', 'KELURAHAN'::public.village_type),
+    ('35.15.04', 'Mindi', 'KELURAHAN'::public.village_type),
     ('35.15.04', 'Porong', 'KELURAHAN'::public.village_type),
+    ('35.15.04', 'Siring', 'KELURAHAN'::public.village_type),
     ('35.15.04', 'Candipari', 'DESA'::public.village_type),
     ('35.15.04', 'Glagaharum', 'DESA'::public.village_type),
     ('35.15.04', 'Kebakalan', 'DESA'::public.village_type),
@@ -116,10 +119,12 @@ with raw_villages (district_code, village_name, village_type) as (
     ('35.15.04', 'Pamotan', 'DESA'::public.village_type),
     ('35.15.04', 'Pesawahan', 'DESA'::public.village_type),
     ('35.15.04', 'Plumbon', 'DESA'::public.village_type),
+    ('35.15.04', 'Renokenongo', 'DESA'::public.village_type),
     ('35.15.04', 'Wunut', 'DESA'::public.village_type),
 
-    -- 35.15.05 Jabon (13 Desa)
+    -- 35.15.05 Jabon (15 Desa)
     ('35.15.05', 'Balongtani', 'DESA'::public.village_type),
+    ('35.15.05', 'Besuki', 'DESA'::public.village_type),
     ('35.15.05', 'Dukuhsari', 'DESA'::public.village_type),
     ('35.15.05', 'Jemirahan', 'DESA'::public.village_type),
     ('35.15.05', 'Keboguyang', 'DESA'::public.village_type),
@@ -128,12 +133,13 @@ with raw_villages (district_code, village_name, village_type) as (
     ('35.15.05', 'Kedungrejo', 'DESA'::public.village_type),
     ('35.15.05', 'Kupang', 'DESA'::public.village_type),
     ('35.15.05', 'Panggreh', 'DESA'::public.village_type),
+    ('35.15.05', 'Pejarakan', 'DESA'::public.village_type),
     ('35.15.05', 'Permisan', 'DESA'::public.village_type),
     ('35.15.05', 'Semambung', 'DESA'::public.village_type),
     ('35.15.05', 'Tambakkalisogo', 'DESA'::public.village_type),
     ('35.15.05', 'Trompoasri', 'DESA'::public.village_type),
 
-    -- 35.15.06 Tanggulangin (18 Desa)
+    -- 35.15.06 Tanggulangin (19 Desa)
     ('35.15.06', 'Banjarasri', 'DESA'::public.village_type),
     ('35.15.06', 'Banjarpanji', 'DESA'::public.village_type),
     ('35.15.06', 'Boro', 'DESA'::public.village_type),
@@ -144,6 +150,7 @@ with raw_villages (district_code, village_name, village_type) as (
     ('35.15.06', 'Kalitengah', 'DESA'::public.village_type),
     ('35.15.06', 'Kedensari', 'DESA'::public.village_type),
     ('35.15.06', 'Kedungbanteng', 'DESA'::public.village_type),
+    ('35.15.06', 'Kedungbendo', 'DESA'::public.village_type),
     ('35.15.06', 'Ketapang', 'DESA'::public.village_type),
     ('35.15.06', 'Ketegan', 'DESA'::public.village_type),
     ('35.15.06', 'Kludan', 'DESA'::public.village_type),

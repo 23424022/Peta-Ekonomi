@@ -13,6 +13,7 @@ import {
   PROTOTYPE_MAP_ITEMS,
   PROTOTYPE_VILLAGES,
 } from "@/lib/data/prototype-businesses";
+import { SIDOARJO_TOTAL_VILLAGES } from "@/lib/data/sidoarjo-villages";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   getSupabasePublicEnv,
@@ -363,7 +364,7 @@ export async function GET() {
           covered_districts_count: byDistrict.filter((d) => d.approved > 0).length,
           total_districts: districts?.length ?? 18,
           covered_villages_count: coveredVillagesGlobal.size,
-          total_villages: villages?.length ?? 346,
+          total_villages: Math.max(villages?.length ?? 0, SIDOARJO_TOTAL_VILLAGES),
         },
         by_district: byDistrict,
         by_category: byCategory,

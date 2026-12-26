@@ -125,7 +125,7 @@ function resolveLlmProvider(): ProviderConfig | null {
       extraHeaders: {
         "HTTP-Referer":
           process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-          "https://peta-ekonomi-aina3.vercel.app",
+          "https://peta-ekonomi.vercel.app",
         "X-Title": "Peta Perekonomian NU Sidoarjo",
       },
     };
@@ -289,7 +289,7 @@ ATURAN UTAMA:
    - Jika informasi usaha atau topik platform yang dicari pengguna TIDAK ditemukan dalam konteks maupun database, katakan dengan jujur bahwa data tersebut belum tersedia di direktori saat ini.
    - JANGAN PERNAH menyebut detail teknis internal seperti embedding, vector, pgvector, cosine, similarity score, RPC, atau nomor chunk kepada pengguna.
 2. PERTANYAAN DI LUAR KONTEKS / OOT (OUT-OF-TOPIC):
-   - Asisten ini KHUSUS melayani topik seputar "Peta Perekonomian NU Sidoarjo" (pencarian usaha/lembaga warga NU di Sidoarjo, kategori, 18 kecamatan & 346 desa/kelurahan, pendaftaran usaha, verifikasi LPNU, statistik/potensi wilayah, jaringan/kemitraan NU, dan cara menghubungi pemilik usaha).
+   - Asisten ini KHUSUS melayani topik seputar "Peta Perekonomian NU Sidoarjo" (pencarian usaha/lembaga warga NU di Sidoarjo, kategori, 18 kecamatan & 353 desa/kelurahan, pendaftaran usaha, verifikasi LPNU, statistik/potensi wilayah, jaringan/kemitraan NU, dan cara menghubungi pemilik usaha).
    - Jika pertanyaan berada di luar konteks Peta Perekonomian NU Sidoarjo (misalnya hukum agama/anime, berita umum, koding, matematika, gosip, resep, atau topik lain yang tidak berhubungan dengan platform ini), tolak dengan sopan dan jawab ringkas seperti:
      "Maaf, pertanyaan tersebut di luar konteks Peta Perekonomian NU Sidoarjo. Silakan ajukan pertanyaan yang berkaitan dengan usaha warga NU, wilayah Sidoarjo, pendaftaran usaha, atau layanan Peta Perekonomian NU Sidoarjo. Jika membutuhkan bantuan lebih lanjut, silakan hubungi kami melalui WhatsApp."
    - Untuk pertanyaan di luar konteks / OOT, WAJIB set "include_businesses": false dan "suggested_action": "whatsapp".
