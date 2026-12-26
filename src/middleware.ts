@@ -166,7 +166,21 @@ export async function middleware(request: NextRequest) {
 
     // Pemisahan ketat: Admin PCNU hanya berada di /admin/**, Pemilik Usaha hanya di /dashboard/**
     // Admin yang sudah login diarahkan ke /admin bila membuka /admin/login; gunakan keluar akun untuk berganti akun.
+    // Pengecualian UX: bila Admin mengklik tombol chat pemilik usaha (/dashboard/pesan?business=...), arahkan ke /login dengan info ganti akun pribadi.
     if (isAdminUser) {
+      if (
+        pathname === "/dashboard/pesan" &&
+        request.nextUrl.searchParams.has("business")
+      ) {
+        const nextPath = `${pathname}${request.nextUrl.search}`;
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("info", "chat_akun_pribadi");
+        if (isSafeRedirectPath(nextPath)) {
+          loginUrl.searchParams.set("next", nextPath);
+        }
+        return NextResponse.redirect(loginUrl);
+      }
+
       if (isOwnerArea || isOnboardingArea || pathname === "/register" || isAdminLoginPage) {
         return NextResponse.redirect(new URL("/admin", request.url));
       }

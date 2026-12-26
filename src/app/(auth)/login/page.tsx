@@ -32,6 +32,8 @@ function LoginFormContent() {
 
   const errorParam = searchParams.get("error");
   const detailParam = searchParams.get("detail");
+  const infoParam = searchParams.get("info");
+  const isChatAccountSwitchNotice = infoParam === "chat_akun_pribadi";
   const initialBanner = getOAuthErrorBanner(errorParam, detailParam, "owner");
 
   const [email, setEmail] = React.useState("");
@@ -280,6 +282,19 @@ function LoginFormContent() {
       subtitle="Kelola profil usaha atau hubungi pelaku usaha warga NU Sidoarjo."
     >
       <div className="space-y-4">
+        {isChatAccountSwitchNotice && !formError && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs leading-relaxed font-medium text-emerald-900"
+          >
+            Anda saat ini masih masuk sebagai Admin PCNU. Untuk mengirim chat ke
+            pemilik usaha menggunakan akun pribadi (Gmail / akun warga), silakan
+            klik <strong>Masuk dengan Google</strong> atau masuk dengan email
+            pribadi Anda di bawah — sesi akan otomatis beralih tanpa perlu akun
+            PCNU.
+          </div>
+        )}
+
         {formError && (
           <div
             role="alert"

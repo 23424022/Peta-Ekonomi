@@ -39,7 +39,10 @@ import {
   PARTNERSHIP_NEED_LABELS,
   TARGET_MARKET_LABELS,
 } from "@/lib/data/lpnu-taxonomy";
-import { getPublicBusinessDetail } from "@/lib/data/public-businesses";
+import {
+  getOptionalNavbarUser,
+  getPublicBusinessDetail,
+} from "@/lib/data/public-businesses";
 import {
   formatIndonesianDate,
   formatWhatsappDisplay,
@@ -54,11 +57,19 @@ export default async function BusinessDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const business = await getPublicBusinessDetail(id);
+  const [business, currentUser] = await Promise.all([
+    getPublicBusinessDetail(id),
+    getOptionalNavbarUser(),
+  ]);
 
   if (!business) {
     notFound();
   }
+
+  const chatTargetPath = `/dashboard/pesan?business=${encodeURIComponent(
+    business.id
+  )}`;
+  const isAdminSession = currentUser?.role === "ADMIN";
 
   const socialEntries = Object.entries(business.social_media_links ?? {}).filter(
     ([, url]) => Boolean(url && url.trim())
@@ -472,13 +483,49 @@ export default async function BusinessDetailPage({
 
               {isDatabaseBusiness ? (
                 <div className="space-y-2.5">
-                  <Link
-                    href={`/dashboard/pesan?business=${encodeURIComponent(business.id)}`}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
-                  >
-                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                    Chat Pemilik Usaha
-                  </Link>
+                  {isAdminSession ? (
+                    <>
+                      <a
+                        href={`/auth/google?next=${encodeURIComponent(
+                          chatTargetPath
+                        )}`}
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
+                      >
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        Chat Pakai Gmail Pribadi
+                      </a>
+                      <div className="space-y-1 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                        <p>
+                          Anda sedang masuk sebagai Admin PCNU. Chat pemilik
+                          usaha menggunakan akun pribadi Anda (bukan akun PCNU).
+                        </p>
+                        <Link
+                          href={`/login?info=chat_akun_pribadi&next=${encodeURIComponent(
+                            chatTargetPath
+                          )}`}
+                          className="inline-flex items-center font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline"
+                        >
+                          Atau masuk dengan email pribadi &rarr;
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href={chatTargetPath}
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
+                      >
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        Chat Pemilik Usaha
+                      </Link>
+                      {!currentUser && (
+                        <p className="text-center text-[11px] leading-snug text-[var(--color-ink-muted)]">
+                          Masuk pakai Gmail / akun pribadi Anda untuk mulai chat
+                          (tanpa akun PCNU).
+                        </p>
+                      )}
+                    </>
+                  )}
                   {showWhatsappPublic && waDigits && (
                     <a
                       href={whatsappHref}
