@@ -80,6 +80,8 @@ export async function GET(request: NextRequest) {
     nextPath.startsWith("/admin") && !nextPath.startsWith("/admin/login");
   const loginBase = isAdminPortalRequest ? "/admin/login" : "/login";
 
+  const isHttps = origin.startsWith("https://");
+
   const redirectWithCookies = (
     targetPathOrUrl: string | URL,
     cookiesToApply: PendingCookie[]
@@ -89,10 +91,25 @@ export async function GET(request: NextRequest) {
         ? targetPathOrUrl
         : new URL(targetPathOrUrl, origin)
     );
-    for (const { name, value, options } of cookiesToApply) {
-      response.cookies.set(name, value, options);
+    response.headers.set("Cache-Control", "no-store");
+    const deduped = new Map<string, PendingCookie>();
+    for (const item of cookiesToApply) {
+      deduped.set(item.name, item);
     }
-    response.cookies.set("nu_auth_next", "", { maxAge: 0, path: "/" });
+    for (const { name, value, options } of deduped.values()) {
+      response.cookies.set(name, value, {
+        ...options,
+        path: "/",
+        sameSite: "lax",
+        secure: isHttps,
+      });
+    }
+    response.cookies.set("nu_auth_next", "", {
+      maxAge: 0,
+      path: "/",
+      sameSite: "lax",
+      secure: isHttps,
+    });
     return response;
   };
 
@@ -122,6 +139,11 @@ export async function GET(request: NextRequest) {
   const pendingCookies: PendingCookie[] = [];
   const { url, anonKey } = getSupabasePublicEnv();
   const supabase = createServerClient(url, anonKey, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: isHttps,
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();

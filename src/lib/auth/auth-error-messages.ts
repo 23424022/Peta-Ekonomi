@@ -151,10 +151,10 @@ export function parseSupabaseAuthError(
     lower.includes("flow state") ||
     lower.includes("bad_oauth_state")
   ) {
+    const suffix = raw ? ` (Detail: ${raw.slice(0, 120)})` : "";
     return {
       isEmailUnconfirmed: false,
-      message:
-        "Sesi Google OAuth terputus karena alamat asal dan URL redirect tidak cocok. Pastikan URL aplikasi ini sudah ditambahkan di Redirect URLs Supabase, lalu coba lagi.",
+      message: `Sesi Google OAuth terputus karena alamat asal dan URL redirect tidak cocok. Pastikan URL aplikasi ini sudah ditambahkan di Redirect URLs Supabase, lalu coba lagi.${suffix}`,
     };
   }
 

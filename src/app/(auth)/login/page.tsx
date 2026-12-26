@@ -257,30 +257,9 @@ function LoginFormContent() {
 
     setGoogleLoading(true);
     try {
-      document.cookie = `nu_auth_next=${encodeURIComponent(
-        nextPath
-      )}; path=/; max-age=600; SameSite=Lax`;
-
-      const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-
-      if (error) {
-        const msg = parseSupabaseAuthError(error).message;
-        setFormError(msg);
-        showToast({
-          title: "Gagal membuka Google OAuth",
-          description: msg,
-          variant: "error",
-        });
-        setGoogleLoading(false);
-      }
+      window.location.assign(
+        `/auth/google?next=${encodeURIComponent(nextPath)}`
+      );
     } catch {
       const msg =
         "Gagal membuka halaman masuk Google. Silakan coba beberapa saat lagi.";

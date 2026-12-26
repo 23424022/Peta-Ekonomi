@@ -1,4 +1,4 @@
-const CACHE_NAME = "peta-perekonomian-nu-sidoarjo-v1";
+const CACHE_NAME = "peta-perekonomian-nu-sidoarjo-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_ASSETS = ["/", "/offline", "/manifest.json", "/icons/icon-192.png"];
 
@@ -33,6 +33,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/auth/")) return;
+  if (
+    url.searchParams.has("code") ||
+    url.searchParams.has("token_hash") ||
+    url.searchParams.has("error")
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(

@@ -16,7 +16,10 @@ import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { FormField, Input, PasswordInput } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { parseSupabaseAuthError } from "@/lib/auth/auth-error-messages";
+import {
+  getOAuthErrorBanner,
+  parseSupabaseAuthError,
+} from "@/lib/auth/auth-error-messages";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { registerSchema } from "@/lib/validations/auth";
@@ -39,12 +42,15 @@ function RegisterFormContent() {
 
   const rawVerifyEmail = searchParams.get("verify_email")?.trim().toLowerCase() ?? "";
   const hasInitialVerifyEmail = rawVerifyEmail.includes("@");
+  const errorParam = searchParams.get("error");
+  const detailParam = searchParams.get("detail");
+  const initialBanner = getOAuthErrorBanner(errorParam, detailParam, "owner");
 
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState(hasInitialVerifyEmail ? rawVerifyEmail : "");
   const [whatsappNumber, setWhatsappNumber] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [formError, setFormError] = React.useState<string | null>(null);
+  const [formError, setFormError] = React.useState<string | null>(initialBanner);
   const [formSuccess, setFormSuccess] = React.useState<string | null>(null);
   const [isDuplicateEmail, setIsDuplicateEmail] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -433,30 +439,9 @@ function RegisterFormContent() {
 
     setGoogleLoading(true);
     try {
-      document.cookie = `nu_auth_next=${encodeURIComponent(
-        nextPath
-      )}; path=/; max-age=600; SameSite=Lax`;
-
-      const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-
-      if (error) {
-        const msg = parseSupabaseAuthError(error, "register").message;
-        setFormError(msg);
-        showToast({
-          title: "Gagal membuka Google OAuth",
-          description: msg,
-          variant: "error",
-        });
-        setGoogleLoading(false);
-      }
+      window.location.assign(
+        `/auth/google?next=${encodeURIComponent(nextPath)}&mode=register`
+      );
     } catch {
       const msg =
         "Gagal membuka halaman pendaftaran Google. Silakan coba beberapa saat lagi.";
