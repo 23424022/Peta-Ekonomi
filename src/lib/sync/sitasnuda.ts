@@ -1,0 +1,925 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
+import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
+import type { InstitutionalAffiliation } from "@/types/database";
+
+export type SitasnudaSyncMode = "mock" | "live" | "disabled";
+
+export interface SitasnudaSyncConfig {
+  enabled: boolean;
+  mode: SitasnudaSyncMode;
+  apiUrl: string;
+  hasApiKey: boolean;
+  reason?: string;
+}
+
+/**
+ * Representasi fleksibel JSON mentah dari API SITASNUDA (nusidoarjo.org).
+ * Sesuaikan pemetaan di `mapSitasnudaToLocal()` saat kontrak JSON asli tersedia.
+ */
+export interface SitasnudaRawRecord {
+  external_id?: string | number | null;
+  id?: string | number | null;
+  nama_usaha?: string | null;
+  name?: string | null;
+  nama_pemilik?: string | null;
+  penanggung_jawab?: string | null;
+  owner_name?: string | null;
+  kecamatan?: string | null;
+  district?: string | null;
+  desa?: string | null;
+  kelurahan?: string | null;
+  village?: string | null;
+  alamat?: string | null;
+  address?: string | null;
+  kategori?: string | null;
+  category?: string | null;
+  deskripsi?: string | null;
+  description?: string | null;
+  kontak?: string | null;
+  whatsapp?: string | null;
+  phone?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  afiliasi_kelembagaan?: string | null;
+  nama_lembaga?: string | null;
+  jam_operasional?: string | null;
+  google_maps_url?: string | null;
+}
+
+export interface LookupDistrict {
+  id: string;
+  name: string;
+  center_lat: number;
+  center_lng: number;
+}
+
+export interface LookupVillage {
+  id: string;
+  district_id: string;
+  name: string;
+  type: string;
+}
+
+export interface LookupCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface SitasnudaLookups {
+  districts: LookupDistrict[];
+  villages: LookupVillage[];
+  categories: LookupCategory[];
+}
+
+export interface MappedSitasnudaBusiness {
+  external_id: string;
+  name: string;
+  owner_name: string;
+  category_id: string;
+  district_id: string;
+  village_id: string;
+  address_street: string;
+  description: string;
+  whatsapp_number: string;
+  has_valid_whatsapp: boolean;
+  show_whatsapp_public: boolean;
+  latitude: number;
+  longitude: number;
+  has_valid_coords: boolean;
+  needs_map_pin: boolean;
+  operational_hours: string | null;
+  google_maps_url: string | null;
+  institutional_affiliation: InstitutionalAffiliation;
+  institution_name: string | null;
+}
+
+export interface SitasnudaSyncDetail {
+  external_id: string;
+  name: string;
+  action: "inserted" | "updated" | "skipped";
+  needs_map_pin: boolean;
+  note?: string;
+}
+
+export interface SitasnudaSyncResult {
+  enabled: boolean;
+  mode: SitasnudaSyncMode;
+  synced_at: string;
+  message: string;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  needs_pin: number;
+  total_fetched: number;
+  details: SitasnudaSyncDetail[];
+}
+
+export interface SitasnudaSyncStatus {
+  enabled: boolean;
+  mode: SitasnudaSyncMode;
+  has_api_key: boolean;
+  reason?: string;
+  schema_ready: boolean;
+  sitasnuda_count: number;
+  needs_map_pin_count: number;
+  last_synced_at: string | null;
+}
+
+export class SitasnudaSchemaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SitasnudaSchemaError";
+  }
+}
+
+const SIDOARJO_BOUNDS = {
+  minLat: -7.7,
+  maxLat: -7.2,
+  minLng: 112.35,
+  maxLng: 112.95,
+  defaultLat: -7.4478,
+  defaultLng: 112.7183,
+};
+
+const WHATSAPP_REGEX = /^(\+62|62|0)8[1-9][0-9]{6,11}$/;
+
+/**
+ * 4 data mock Badan Usaha NU Sidoarjo untuk pengujian aman saat SITASNUDA_USE_MOCK=true.
+ * Mencakup kombinasi data berkoordinat lengkap & tanpa koordinat (needs_map_pin=true).
+ */
+const MOCK_SITASNUDA_RECORDS: SitasnudaRawRecord[] = [
+  {
+    external_id: "SITASNUDA-BU-001",
+    nama_usaha: "BMT Nuansa Sejahtera PCNU Sidoarjo",
+    penanggung_jawab: "Pengurus BMT PCNU Sidoarjo",
+    kecamatan: "Sidoarjo",
+    desa: "Sidoklumpuk",
+    alamat: "Jl. Mojopahit No. 66, Sidoklumpuk, Sidoarjo",
+    kategori: "Lembaga, Koperasi & BMT NU",
+    deskripsi:
+      "Layanan pembiayaan mikro syariah dan simpanan anggota warga Nahdliyin di lingkungan PCNU Kabupaten Sidoarjo.",
+    whatsapp: "081234560011",
+    latitude: null,
+    longitude: null,
+    afiliasi_kelembagaan: "KOPERASI_BMT",
+    nama_lembaga: "PCNU Kabupaten Sidoarjo",
+    jam_operasional: "Senin - Jumat, 08.00 - 15.00 WIB",
+  },
+  {
+    external_id: "SITASNUDA-BU-002",
+    nama_usaha: "Unit Usaha Air Minum Santri (AMDK) Al-Hidayah",
+    penanggung_jawab: "Tim Kopontren Al-Hidayah",
+    kecamatan: "Buduran",
+    desa: "Siwalanpanji",
+    alamat: "Jl. Siwalanpanji Raya No. 18, Buduran, Sidoarjo",
+    kategori: "Kuliner & Minuman",
+    deskripsi:
+      "Produksi air minum dalam kemasan higienis milik koperasi pondok pesantren untuk kebutuhan jamaah, majelis, dan umum.",
+    whatsapp: "085732100022",
+    latitude: -7.4252,
+    longitude: 112.7248,
+    afiliasi_kelembagaan: "PESANTREN",
+    nama_lembaga: "Kopontren Al-Hidayah",
+    jam_operasional: "Senin - Sabtu, 07.30 - 16.30 WIB",
+  },
+  {
+    external_id: "SITASNUDA-BU-003",
+    nama_usaha: "Klinik Pratama MWC NU Waru",
+    penanggung_jawab: "Pengelola Kesehatan MWC NU Waru",
+    kecamatan: "Waru",
+    desa: "Kepuhkiriman",
+    alamat: "Jl. Raya Kepuhkiriman No. 12, Waru, Sidoarjo",
+    kategori: "Kesehatan & Herbal",
+    deskripsi:
+      "Fasilitas layanan kesehatan tingkat pertama bagi warga NU dan masyarakat sekitar Kecamatan Waru.",
+    whatsapp: "082144550033",
+    latitude: null,
+    longitude: null,
+    afiliasi_kelembagaan: "LEMBAGA_NU",
+    nama_lembaga: "MWC NU Waru",
+    jam_operasional: "Setiap Hari, 07.00 - 21.00 WIB",
+  },
+  {
+    external_id: "SITASNUDA-BU-004",
+    nama_usaha: "Percetakan & Penerbitan Aswaja Krian",
+    penanggung_jawab: "Unit Usaha LPNU MWC Krian",
+    kecamatan: "Krian",
+    desa: "Krian",
+    alamat: "Jl. Imam Bonjol No. 45, Krian, Sidoarjo",
+    kategori: "Jasa Percetakan & Kreatif",
+    deskripsi:
+      "Percetakan buku ke-NU-an, undangan, banner kegiatan banom, serta kebutuhan desain promosi UMKM lokal.",
+    whatsapp: "0813-3210-4455",
+    latitude: -7.4094,
+    longitude: 112.5786,
+    afiliasi_kelembagaan: "BADAN_OTONOM",
+    nama_lembaga: "LPNU MWC Krian",
+    jam_operasional: "Senin - Sabtu, 08.00 - 17.00 WIB",
+  },
+];
+
+export function getSitasnudaSyncConfig(): SitasnudaSyncConfig {
+  const useMock =
+    process.env.SITASNUDA_USE_MOCK?.trim().toLowerCase() === "true";
+  const apiUrl = process.env.SITASNUDA_API_URL?.trim() ?? "";
+  const apiKey = process.env.SITASNUDA_API_KEY?.trim() ?? "";
+
+  if (useMock) {
+    return {
+      enabled: true,
+      mode: "mock",
+      apiUrl,
+      hasApiKey: Boolean(apiKey),
+    };
+  }
+
+  if (apiUrl) {
+    return {
+      enabled: true,
+      mode: "live",
+      apiUrl,
+      hasApiKey: Boolean(apiKey),
+    };
+  }
+
+  return {
+    enabled: false,
+    mode: "disabled",
+    apiUrl: "",
+    hasApiKey: false,
+    reason:
+      "Integrasi SITASNUDA sedang nonaktif. Isi SITASNUDA_API_URL untuk koneksi live atau aktifkan SITASNUDA_USE_MOCK=true untuk mode uji coba.",
+  };
+}
+
+/**
+ * Mengambil data mentah dari SITASNUDA API atau dataset mock sesuai konfigurasi env.
+ * Nilai API key hanya dibaca di server dan tidak pernah dikembalikan ke client.
+ */
+export async function fetchSitasnudaData(
+  config: SitasnudaSyncConfig = getSitasnudaSyncConfig()
+): Promise<SitasnudaRawRecord[]> {
+  if (!config.enabled || config.mode === "disabled") {
+    return [];
+  }
+
+  if (config.mode === "mock") {
+    return MOCK_SITASNUDA_RECORDS;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(config.apiUrl);
+  } catch {
+    throw new Error("Format SITASNUDA_API_URL tidak valid.");
+  }
+
+  if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+    throw new Error("SITASNUDA_API_URL harus menggunakan protokol http atau https.");
+  }
+
+  const apiKey = process.env.SITASNUDA_API_KEY?.trim() ?? "";
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+    headers["X-API-Key"] = apiKey;
+  }
+
+  const response = await fetch(parsedUrl.toString(), {
+    method: "GET",
+    headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Gagal mengambil data dari SITASNUDA API (HTTP ${response.status}).`
+    );
+  }
+
+  const payload = (await response.json()) as unknown;
+
+  if (Array.isArray(payload)) {
+    return payload as SitasnudaRawRecord[];
+  }
+
+  if (payload && typeof payload === "object") {
+    const obj = payload as Record<string, unknown>;
+    for (const key of ["data", "items", "results"]) {
+      if (Array.isArray(obj[key])) {
+        return obj[key] as SitasnudaRawRecord[];
+      }
+    }
+  }
+
+  throw new Error(
+    "Respons SITASNUDA API tidak berisi array data yang dikenali (data/items/results)."
+  );
+}
+
+function normalizeRegionName(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .toLowerCase()
+    .replace(/^(kec\.|kecamatan|desa|kel\.|kelurahan)\s+/gi, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeAddress(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function clampCoord(val: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(val) || val < min || val > max) return fallback;
+  return Number(val.toFixed(7));
+}
+
+function parseFiniteNumber(raw: number | string | null | undefined): number | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const num = typeof raw === "number" ? raw : Number(String(raw).trim());
+  return Number.isFinite(num) ? num : null;
+}
+
+function normalizeExternalWhatsapp(raw?: string | null): {
+  value: string;
+  isValid: boolean;
+} {
+  if (!raw) {
+    return { value: "08110000000", isValid: false };
+  }
+  const cleaned = raw.replace(/[\s\-().]/g, "");
+  let candidate = cleaned;
+  if (candidate.startsWith("+62")) {
+    candidate = `0${candidate.slice(3)}`;
+  } else if (candidate.startsWith("62")) {
+    candidate = `0${candidate.slice(2)}`;
+  }
+  if (WHATSAPP_REGEX.test(candidate)) {
+    return { value: candidate, isValid: true };
+  }
+  return { value: "08110000000", isValid: false };
+}
+
+const VALID_AFFILIATIONS = new Set<InstitutionalAffiliation>([
+  "WARGA_NAHDLIYIN",
+  "PENGURUS_NU",
+  "BADAN_OTONOM",
+  "LEMBAGA_NU",
+  "PESANTREN",
+  "KOPERASI_BMT",
+  "MITRA_NON_NU",
+]);
+
+function mapAffiliation(raw?: string | null): InstitutionalAffiliation {
+  const upper = (raw ?? "").trim().toUpperCase();
+  if (VALID_AFFILIATIONS.has(upper as InstitutionalAffiliation)) {
+    return upper as InstitutionalAffiliation;
+  }
+  if (upper.includes("PESANTREN") || upper.includes("PONTREN")) return "PESANTREN";
+  if (upper.includes("KOPERASI") || upper.includes("BMT")) return "KOPERASI_BMT";
+  if (upper.includes("BANOM") || upper.includes("OTONOM")) return "BADAN_OTONOM";
+  if (upper.includes("PENGURUS")) return "PENGURUS_NU";
+  if (upper.includes("MITRA")) return "MITRA_NON_NU";
+  return "LEMBAGA_NU";
+}
+
+function findDistrict(rawName: string, districts: LookupDistrict[]): LookupDistrict | null {
+  if (districts.length === 0) return null;
+  const target = normalizeRegionName(rawName);
+  if (target) {
+    const exact = districts.find((d) => normalizeRegionName(d.name) === target);
+    if (exact) return exact;
+    const partial = districts.find((d) => {
+      const dn = normalizeRegionName(d.name);
+      return dn.includes(target) || target.includes(dn);
+    });
+    if (partial) return partial;
+  }
+  return (
+    districts.find((d) => normalizeRegionName(d.name) === "sidoarjo") ??
+    districts[0]
+  );
+}
+
+function findVillage(
+  rawName: string,
+  districtId: string,
+  villages: LookupVillage[]
+): LookupVillage | null {
+  const scoped = villages.filter((v) => v.district_id === districtId);
+  if (scoped.length === 0) return null;
+  const target = normalizeRegionName(rawName);
+  if (target) {
+    const exact = scoped.find((v) => normalizeRegionName(v.name) === target);
+    if (exact) return exact;
+    const partial = scoped.find((v) => {
+      const vn = normalizeRegionName(v.name);
+      return vn.includes(target) || target.includes(vn);
+    });
+    if (partial) return partial;
+  }
+  return scoped[0];
+}
+
+function findCategory(rawName: string, categories: LookupCategory[]): LookupCategory | null {
+  if (categories.length === 0) return null;
+  const target = rawName.toLowerCase().trim();
+  if (target) {
+    const exact = categories.find(
+      (c) =>
+        c.slug.toLowerCase() === target || c.name.toLowerCase() === target
+    );
+    if (exact) return exact;
+
+    const words = target.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    const partial = categories.find((c) => {
+      const cn = `${c.name} ${c.slug}`.toLowerCase();
+      return (
+        cn.includes(target) ||
+        target.includes(c.name.toLowerCase()) ||
+        words.some((w) => cn.includes(w))
+      );
+    });
+    if (partial) return partial;
+  }
+  return (
+    categories.find((c) => c.slug === "lembaga-koperasi-nu") ?? categories[0]
+  );
+}
+
+/**
+ * Memetakan satu record mentah SITASNUDA menjadi struktur valid untuk `public.businesses`
+ * yang patuh terhadap seluruh CHECK constraint & FK di database.
+ */
+export function mapSitasnudaToLocal(
+  raw: SitasnudaRawRecord,
+  lookups: SitasnudaLookups
+): MappedSitasnudaBusiness | null {
+  const externalIdRaw = raw.external_id ?? raw.id;
+  const externalId =
+    externalIdRaw !== null && externalIdRaw !== undefined
+      ? String(externalIdRaw).trim()
+      : "";
+  const rawName = (raw.nama_usaha ?? raw.name ?? "").trim();
+
+  if (!externalId || rawName.length < 2) {
+    return null;
+  }
+
+  const district = findDistrict(
+    raw.kecamatan ?? raw.district ?? "",
+    lookups.districts
+  );
+  if (!district) return null;
+
+  const village = findVillage(
+    raw.desa ?? raw.kelurahan ?? raw.village ?? "",
+    district.id,
+    lookups.villages
+  );
+  if (!village) return null;
+
+  const category = findCategory(
+    raw.kategori ?? raw.category ?? "",
+    lookups.categories
+  );
+  if (!category) return null;
+
+  const rawLat = parseFiniteNumber(raw.latitude);
+  const rawLng = parseFiniteNumber(raw.longitude);
+  const hasValidCoords =
+    rawLat !== null &&
+    rawLng !== null &&
+    rawLat >= SIDOARJO_BOUNDS.minLat &&
+    rawLat <= SIDOARJO_BOUNDS.maxLat &&
+    rawLng >= SIDOARJO_BOUNDS.minLng &&
+    rawLng <= SIDOARJO_BOUNDS.maxLng;
+
+  const latitude = hasValidCoords
+    ? Number(rawLat.toFixed(7))
+    : clampCoord(
+        Number(district.center_lat),
+        SIDOARJO_BOUNDS.minLat,
+        SIDOARJO_BOUNDS.maxLat,
+        SIDOARJO_BOUNDS.defaultLat
+      );
+  const longitude = hasValidCoords
+    ? Number(rawLng.toFixed(7))
+    : clampCoord(
+        Number(district.center_lng),
+        SIDOARJO_BOUNDS.minLng,
+        SIDOARJO_BOUNDS.maxLng,
+        SIDOARJO_BOUNDS.defaultLng
+      );
+
+  const rawOwner = (
+    raw.nama_pemilik ??
+    raw.penanggung_jawab ??
+    raw.owner_name ??
+    ""
+  ).trim();
+  const ownerName = (
+    rawOwner.length >= 2 ? rawOwner : "Pengelola Badan Usaha NU"
+  ).slice(0, 100);
+
+  const rawAddress = (raw.alamat ?? raw.address ?? "").trim();
+  const fallbackAddress = `Desa ${village.name}, Kec. ${district.name}, Sidoarjo`;
+  const addressStreet = (
+    rawAddress.length >= 5 ? rawAddress : fallbackAddress
+  ).slice(0, 250);
+
+  const rawDesc = (raw.deskripsi ?? raw.description ?? "").trim();
+  const description = (
+    rawDesc.length >= 1
+      ? rawDesc
+      : "Unit usaha terdata melalui sinkronisasi SITASNUDA PCNU Sidoarjo."
+  ).slice(0, 300);
+
+  const phone = normalizeExternalWhatsapp(
+    raw.whatsapp ?? raw.kontak ?? raw.phone
+  );
+
+  const institutionName = raw.nama_lembaga?.trim()
+    ? raw.nama_lembaga.trim().slice(0, 120)
+    : null;
+
+  return {
+    external_id: externalId,
+    name: rawName.slice(0, 120),
+    owner_name: ownerName,
+    category_id: category.id,
+    district_id: district.id,
+    village_id: village.id,
+    address_street: addressStreet,
+    description,
+    whatsapp_number: phone.value,
+    has_valid_whatsapp: phone.isValid,
+    show_whatsapp_public: phone.isValid,
+    latitude,
+    longitude,
+    has_valid_coords: hasValidCoords,
+    needs_map_pin: !hasValidCoords,
+    operational_hours: raw.jam_operasional?.trim()
+      ? raw.jam_operasional.trim().slice(0, 120)
+      : null,
+    google_maps_url: raw.google_maps_url?.trim() || null,
+    institutional_affiliation: mapAffiliation(raw.afiliasi_kelembagaan),
+    institution_name: institutionName,
+  };
+}
+
+/**
+ * Mengambil ringkasan status integrasi SITASNUDA untuk Admin Dashboard.
+ * Aman dipanggil meski migrasi 008 belum dijalankan di database live.
+ */
+export async function getSitasnudaSyncStatus(
+  db: SupabaseClient
+): Promise<SitasnudaSyncStatus> {
+  const config = getSitasnudaSyncConfig();
+
+  const { data, error } = await db
+    .from("businesses")
+    .select("source, needs_map_pin, last_synced_at")
+    .or("source.eq.sitasnuda,needs_map_pin.eq.true");
+
+  if (error) {
+    if (isMissingExtendedSchemaError(error)) {
+      return {
+        enabled: config.enabled,
+        mode: config.mode,
+        has_api_key: config.hasApiKey,
+        reason: config.reason,
+        schema_ready: false,
+        sitasnuda_count: 0,
+        needs_map_pin_count: 0,
+        last_synced_at: null,
+      };
+    }
+    throw new Error("Gagal membaca status sinkronisasi SITASNUDA.");
+  }
+
+  let sitasnudaCount = 0;
+  let needsPinCount = 0;
+  let latestSync: string | null = null;
+
+  for (const row of data ?? []) {
+    if (row.source === "sitasnuda") {
+      sitasnudaCount += 1;
+      if (row.last_synced_at && (!latestSync || row.last_synced_at > latestSync)) {
+        latestSync = String(row.last_synced_at);
+      }
+    }
+    if (row.needs_map_pin === true) {
+      needsPinCount += 1;
+    }
+  }
+
+  return {
+    enabled: config.enabled,
+    mode: config.mode,
+    has_api_key: config.hasApiKey,
+    reason: config.reason,
+    schema_ready: true,
+    sitasnuda_count: sitasnudaCount,
+    needs_map_pin_count: needsPinCount,
+    last_synced_at: latestSync,
+  };
+}
+
+/**
+ * Menjalankan sinkronisasi satu arah dengan logika Safe Upsert:
+ * - Insert data baru dengan `source = 'sitasnuda'` & `status = 'PENDING'` (centroid + `needs_map_pin = true` bila koordinat kosong).
+ * - Update data lama HANYA kolom teks pendataan & `last_synced_at`. Tidak pernah menimpa koordinat, foto, status verifikasi, atau chat.
+ */
+export async function syncSitasnudaBusinesses({
+  db,
+  actorId,
+}: {
+  db: SupabaseClient;
+  actorId: string;
+}): Promise<SitasnudaSyncResult> {
+  const config = getSitasnudaSyncConfig();
+  const nowIso = new Date().toISOString();
+
+  if (!config.enabled || config.mode === "disabled") {
+    return {
+      enabled: false,
+      mode: "disabled",
+      synced_at: nowIso,
+      message:
+        config.reason ??
+        "Integrasi SITASNUDA sedang nonaktif. Tidak ada data yang diubah.",
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      needs_pin: 0,
+      total_fetched: 0,
+      details: [],
+    };
+  }
+
+  const { data: existingRows, error: existingErr } = await db
+    .from("businesses")
+    .select("id, external_id, address_street, needs_map_pin")
+    .eq("source", "sitasnuda")
+    .not("external_id", "is", null);
+
+  if (existingErr) {
+    if (isMissingExtendedSchemaError(existingErr)) {
+      throw new SitasnudaSchemaError(
+        "Kolom sinkronisasi SITASNUDA belum tersedia di database. Jalankan migrasi supabase/migrations/008_sitasnuda_external_sync.sql di Supabase SQL Editor terlebih dahulu."
+      );
+    }
+    throw new Error("Gagal membaca data sinkronisasi existing dari database.");
+  }
+
+  const [districtsRes, villagesRes, categoriesRes] = await Promise.all([
+    db.from("districts").select("id, name, center_lat, center_lng"),
+    db.from("villages").select("id, district_id, name, type"),
+    db.from("categories").select("id, name, slug").eq("is_active", true),
+  ]);
+
+  if (districtsRes.error || villagesRes.error || categoriesRes.error) {
+    throw new Error("Gagal memuat master wilayah/kategori untuk pemetaan sync.");
+  }
+
+  const lookups: SitasnudaLookups = {
+    districts: (districtsRes.data ?? []).map((d) => ({
+      id: String(d.id),
+      name: String(d.name),
+      center_lat: Number(d.center_lat),
+      center_lng: Number(d.center_lng),
+    })),
+    villages: (villagesRes.data ?? []).map((v) => ({
+      id: String(v.id),
+      district_id: String(v.district_id),
+      name: String(v.name),
+      type: String(v.type),
+    })),
+    categories: (categoriesRes.data ?? []).map((c) => ({
+      id: String(c.id),
+      name: String(c.name),
+      slug: String(c.slug),
+    })),
+  };
+
+  const rawRecords = await fetchSitasnudaData(config);
+
+  const existingByExternalId = new Map<
+    string,
+    { id: string; address_street: string; needs_map_pin: boolean }
+  >();
+  for (const row of existingRows ?? []) {
+    if (row.external_id) {
+      existingByExternalId.set(String(row.external_id), {
+        id: String(row.id),
+        address_street: String(row.address_street ?? ""),
+        needs_map_pin: Boolean(row.needs_map_pin),
+      });
+    }
+  }
+
+  let inserted = 0;
+  let updated = 0;
+  let skipped = 0;
+  let needsPin = 0;
+  const details: SitasnudaSyncDetail[] = [];
+
+  for (const raw of rawRecords) {
+    const mapped = mapSitasnudaToLocal(raw, lookups);
+    if (!mapped) {
+      skipped += 1;
+      details.push({
+        external_id: String(raw.external_id ?? raw.id ?? "-"),
+        name: String(raw.nama_usaha ?? raw.name ?? "(Tanpa Nama)"),
+        action: "skipped",
+        needs_map_pin: false,
+        note: "ID eksternal atau nama usaha tidak valid.",
+      });
+      continue;
+    }
+
+    const existing = existingByExternalId.get(mapped.external_id);
+
+    if (!existing) {
+      const insertPayload: Record<string, unknown> = {
+        owner_id: actorId,
+        source: "sitasnuda",
+        external_id: mapped.external_id,
+        last_synced_at: nowIso,
+        needs_map_pin: mapped.needs_map_pin,
+        status: "PENDING",
+        nu_affiliation: "WARGA_NU",
+        regency: "Kabupaten Sidoarjo",
+        name: mapped.name,
+        owner_name: mapped.owner_name,
+        category_id: mapped.category_id,
+        district_id: mapped.district_id,
+        village_id: mapped.village_id,
+        address_street: mapped.address_street,
+        latitude: mapped.latitude,
+        longitude: mapped.longitude,
+        whatsapp_number: mapped.whatsapp_number,
+        description: mapped.description,
+        operational_hours: mapped.operational_hours,
+        google_maps_url: mapped.google_maps_url,
+        institutional_affiliation: mapped.institutional_affiliation,
+        institution_name: mapped.institution_name,
+        show_whatsapp_public: mapped.show_whatsapp_public,
+      };
+
+      let { error: insertErr } = await db
+        .from("businesses")
+        .insert(insertPayload);
+
+      // Kompatibilitas bila migrasi 006 (kolom LPNU tambahan) belum dijalankan
+      if (insertErr && isMissingExtendedSchemaError(insertErr)) {
+        const baseInsertPayload = { ...insertPayload };
+        delete baseInsertPayload.institutional_affiliation;
+        delete baseInsertPayload.institution_name;
+        delete baseInsertPayload.show_whatsapp_public;
+        const retryRes = await db.from("businesses").insert(baseInsertPayload);
+        insertErr = retryRes.error;
+      }
+
+      if (insertErr) {
+        skipped += 1;
+        details.push({
+          external_id: mapped.external_id,
+          name: mapped.name,
+          action: "skipped",
+          needs_map_pin: mapped.needs_map_pin,
+          note: insertErr.message,
+        });
+        continue;
+      }
+
+      inserted += 1;
+      if (mapped.needs_map_pin) needsPin += 1;
+      details.push({
+        external_id: mapped.external_id,
+        name: mapped.name,
+        action: "inserted",
+        needs_map_pin: mapped.needs_map_pin,
+        note: mapped.needs_map_pin
+          ? "Koordinat belum tersedia — ditandai Perlu Pin Peta."
+          : "Berhasil ditambahkan ke antrean verifikasi.",
+      });
+    } else {
+      const addressChanged =
+        normalizeAddress(existing.address_street) !==
+        normalizeAddress(mapped.address_street);
+      const nextNeedsPin = addressChanged ? true : existing.needs_map_pin;
+
+      // Safe Update: HANYA kolom teks pendataan & metadata sync.
+      // JANGAN menimpa latitude, longitude, google_maps_url, status, verified_at, foto, atau chat.
+      const updatePayload: Record<string, unknown> = {
+        name: mapped.name,
+        owner_name: mapped.owner_name,
+        category_id: mapped.category_id,
+        district_id: mapped.district_id,
+        village_id: mapped.village_id,
+        address_street: mapped.address_street,
+        description: mapped.description,
+        operational_hours: mapped.operational_hours,
+        last_synced_at: nowIso,
+        needs_map_pin: nextNeedsPin,
+      };
+      if (mapped.has_valid_whatsapp) {
+        updatePayload.whatsapp_number = mapped.whatsapp_number;
+      }
+      if (mapped.institution_name) {
+        updatePayload.institution_name = mapped.institution_name;
+      }
+
+      let { error: updateErr } = await db
+        .from("businesses")
+        .update(updatePayload)
+        .eq("id", existing.id);
+
+      if (updateErr && isMissingExtendedSchemaError(updateErr)) {
+        const baseUpdatePayload = { ...updatePayload };
+        delete baseUpdatePayload.institution_name;
+        const retryRes = await db
+          .from("businesses")
+          .update(baseUpdatePayload)
+          .eq("id", existing.id);
+        updateErr = retryRes.error;
+      }
+
+      if (updateErr) {
+        skipped += 1;
+        details.push({
+          external_id: mapped.external_id,
+          name: mapped.name,
+          action: "skipped",
+          needs_map_pin: nextNeedsPin,
+          note: updateErr.message,
+        });
+        continue;
+      }
+
+      updated += 1;
+      if (nextNeedsPin) needsPin += 1;
+      details.push({
+        external_id: mapped.external_id,
+        name: mapped.name,
+        action: "updated",
+        needs_map_pin: nextNeedsPin,
+        note: addressChanged
+          ? "Alamat berubah — ditandai Perlu Pin Peta untuk ditinjau admin."
+          : "Data teks diperbarui tanpa mengubah koordinat, foto, atau status.",
+      });
+    }
+  }
+
+  try {
+    await db.from("activity_logs").insert({
+      actor_id: actorId,
+      action: "SYNC_SITASNUDA",
+      entity_type: "external_sync",
+      metadata: {
+        mode: config.mode,
+        inserted,
+        updated,
+        skipped,
+        needs_pin: needsPin,
+        total_fetched: rawRecords.length,
+      },
+    });
+  } catch {
+    // Audit log bersifat best-effort agar sync tidak gagal
+  }
+
+  if (inserted > 0 || updated > 0) {
+    revalidatePublicBusinessData();
+  }
+
+  return {
+    enabled: true,
+    mode: config.mode,
+    synced_at: nowIso,
+    message:
+      config.mode === "mock"
+        ? `Sinkronisasi mode uji coba (mock) selesai: ${inserted} ditambah, ${updated} diperbarui, ${skipped} dilewati.`
+        : `Sinkronisasi SITASNUDA selesai: ${inserted} ditambah, ${updated} diperbarui, ${skipped} dilewati.`,
+    inserted,
+    updated,
+    skipped,
+    needs_pin: needsPin,
+    total_fetched: rawRecords.length,
+    details,
+  };
+}

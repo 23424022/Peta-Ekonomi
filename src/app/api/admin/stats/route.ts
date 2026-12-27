@@ -32,7 +32,7 @@ export async function GET() {
     admin
       .from("businesses")
       .select(
-        "id, name, status, district_id, category_id, latitude, longitude, nu_affiliation, business_scale, institutional_affiliation, is_simulation"
+        "id, name, status, district_id, category_id, latitude, longitude, nu_affiliation, business_scale, institutional_affiliation, is_simulation, source, needs_map_pin, last_synced_at"
       ),
     admin.from("districts").select("id, code, name").order("name"),
     admin
@@ -65,6 +65,16 @@ export async function GET() {
 
   let businesses = bizExtRes.data as Array<Record<string, unknown>> | null;
   let bizErr = bizExtRes.error;
+
+  if (bizErr && isMissingExtendedSchemaError(bizErr)) {
+    const extFallback = await admin
+      .from("businesses")
+      .select(
+        "id, name, status, district_id, category_id, latitude, longitude, nu_affiliation, business_scale, institutional_affiliation, is_simulation"
+      );
+    businesses = (extFallback.data ?? []) as Array<Record<string, unknown>>;
+    bizErr = extFallback.error;
+  }
 
   if (bizErr && isMissingExtendedSchemaError(bizErr)) {
     const fallback = await admin
@@ -106,6 +116,9 @@ export async function GET() {
 
   let simulationCount = 0;
   let realCount = 0;
+  let needsMapPinCount = 0;
+  let sitasnudaCount = 0;
+  let lastSitasnudaSyncAt: string | null = null;
 
   for (const row of businesses ?? []) {
     const st = row.status as BusinessStatus;
@@ -117,6 +130,17 @@ export async function GET() {
       simulationCount += 1;
     } else {
       realCount += 1;
+    }
+
+    if (row.needs_map_pin === true) {
+      needsMapPinCount += 1;
+    }
+    if (row.source === "sitasnuda") {
+      sitasnudaCount += 1;
+      const syncTs = row.last_synced_at ? String(row.last_synced_at) : null;
+      if (syncTs && (!lastSitasnudaSyncAt || syncTs > lastSitasnudaSyncAt)) {
+        lastSitasnudaSyncAt = syncTs;
+      }
     }
 
     const dId = String(row.district_id);
@@ -222,6 +246,9 @@ export async function GET() {
       total_businesses: businesses?.length ?? 0,
       real_count: realCount,
       simulation_count: simulationCount,
+      needs_map_pin_count: needsMapPinCount,
+      sitasnuda_count: sitasnudaCount,
+      last_sitasnuda_sync_at: lastSitasnudaSyncAt,
       open_reports_count: openReportsCount,
       potential_duplicates_count: duplicateMap.size,
       status_counts: statusCounts,

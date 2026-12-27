@@ -8,6 +8,8 @@ export type BusinessStatus =
   | "REJECTED"
   | "INACTIVE";
 
+export type BusinessSource = "mandiri" | "sitasnuda";
+
 export type NuAffiliation = "WARGA_NU" | "SIMPATISAN_NU" | "MITRA_NON_NU";
 
 export type VillageType = "DESA" | "KELURAHAN";
@@ -187,6 +189,10 @@ export interface PublicBusinessDetail {
   show_employee_public?: boolean;
   is_simulation?: boolean;
   last_data_confirmed_at?: string | null;
+  source?: BusinessSource;
+  external_id?: string | null;
+  last_synced_at?: string | null;
+  needs_map_pin?: boolean;
 }
 
 export interface ChatMessage {

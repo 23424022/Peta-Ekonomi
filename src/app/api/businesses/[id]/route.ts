@@ -300,6 +300,10 @@ export async function PATCH(
     extendedUpdateFields.is_simulation = Boolean(input.is_simulation);
   }
 
+  if (input.latitude !== undefined || input.longitude !== undefined) {
+    extendedUpdateFields.needs_map_pin = false;
+  }
+
   Object.assign(updateFields, extendedUpdateFields);
 
   let useAdminDirectReactivate = false;
@@ -369,6 +373,7 @@ export async function PATCH(
         "consent_accepted_at",
         "is_simulation",
         "last_data_confirmed_at",
+        "needs_map_pin",
       ]) {
         delete baseOnlyUpdate[k];
       }

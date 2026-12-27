@@ -9,23 +9,51 @@ import {
   Download,
   Flag,
   MapPin,
+  RefreshCw,
   Store,
   Tags,
   Users,
 } from "lucide-react";
-import { BusinessStatusBadge } from "@/components/ui/badge";
+import { Badge, BusinessStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { formatIndonesianDate } from "@/lib/utils";
 import type { BusinessStatus } from "@/types/database";
+
+interface SitasnudaStatusPayload {
+  enabled: boolean;
+  mode: "mock" | "live" | "disabled";
+  has_api_key: boolean;
+  reason?: string;
+  schema_ready: boolean;
+  sitasnuda_count: number;
+  needs_map_pin_count: number;
+  last_synced_at: string | null;
+}
+
+interface SitasnudaSyncResultPayload {
+  enabled: boolean;
+  mode: "mock" | "live" | "disabled";
+  synced_at: string;
+  message: string;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  needs_pin: number;
+  total_fetched: number;
+}
 
 interface AdminStatsPayload {
   summary: {
     total_businesses: number;
     real_count?: number;
     simulation_count?: number;
+    needs_map_pin_count?: number;
+    sitasnuda_count?: number;
+    last_sitasnuda_sync_at?: string | null;
     open_reports_count?: number;
     potential_duplicates_count?: number;
     updated_at?: string;
@@ -62,9 +90,28 @@ interface AdminStatsPayload {
 }
 
 export default function AdminDashboardPage() {
+  const { showToast } = useToast();
   const [stats, setStats] = React.useState<AdminStatsPayload | null>(null);
+  const [syncStatus, setSyncStatus] =
+    React.useState<SitasnudaStatusPayload | null>(null);
+  const [syncResult, setSyncResult] =
+    React.useState<SitasnudaSyncResultPayload | null>(null);
+  const [syncing, setSyncing] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const loadSyncStatus = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/sync-sitasnuda");
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success && json.data) {
+        setSyncStatus(json.data);
+      }
+    } catch {
+      // Status integrasi bersifat opsional agar tidak memblokir dashboard
+    }
+  }, []);
 
   const loadStats = React.useCallback(async () => {
     setLoading(true);
@@ -89,7 +136,46 @@ export default function AdminDashboardPage() {
 
   React.useEffect(() => {
     void loadStats();
-  }, [loadStats]);
+    void loadSyncStatus();
+  }, [loadStats, loadSyncStatus]);
+
+  async function handleSyncSitasnuda() {
+    setSyncing(true);
+    setSyncResult(null);
+    try {
+      const res = await fetch("/api/admin/sync-sitasnuda", {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast({
+          title: "Sinkronisasi SITASNUDA gagal",
+          description:
+            json?.error?.message ?? "Periksa konfigurasi dan migrasi database.",
+          variant: "error",
+        });
+        return;
+      }
+      const data = json.data as SitasnudaSyncResultPayload;
+      setSyncResult(data);
+      showToast({
+        title: data.enabled
+          ? "Sinkronisasi SITASNUDA selesai"
+          : "Integrasi SITASNUDA nonaktif",
+        description: data.message,
+        variant: data.enabled ? "success" : "info",
+      });
+      await Promise.all([loadStats(), loadSyncStatus()]);
+    } catch {
+      showToast({
+        title: "Gangguan jaringan",
+        description: "Tidak dapat menghubungi endpoint sinkronisasi.",
+        variant: "error",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const maxDistrictCount = React.useMemo(() => {
     if (!stats) return 1;
@@ -130,6 +216,15 @@ export default function AdminDashboardPage() {
               )}
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={syncing}
+                onClick={handleSyncSitasnuda}
+              >
+                <RefreshCw className="h-4 w-4" />
+                Sync Data SITASNUDA
+              </Button>
               <Link href="/admin/verifikasi">
                 <Button size="sm">
                   Antrean Verifikasi ({stats.summary.status_counts.PENDING})
@@ -143,6 +238,125 @@ export default function AdminDashboardPage() {
               </Link>
             </div>
           </div>
+
+          {/* Integrasi Eksternal Satu Arah: SITASNUDA (nusidoarjo.org) */}
+          <Card className="p-3.5 sm:p-4">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-[var(--color-ink)] sm:text-sm">
+                    Integrasi SITASNUDA (nusidoarjo.org)
+                  </span>
+                  {syncStatus?.mode === "mock" ? (
+                    <Badge tone="gold">Mode Mock</Badge>
+                  ) : syncStatus?.mode === "live" ? (
+                    <Badge tone="emerald">API Live</Badge>
+                  ) : (
+                    <Badge tone="neutral">Nonaktif</Badge>
+                  )}
+                  {(stats.summary.needs_map_pin_count ??
+                    syncStatus?.needs_map_pin_count ??
+                    0) > 0 && (
+                    <Link href="/admin/usaha?needs_map_pin=true">
+                      <Badge tone="revision" className="hover:opacity-90">
+                        <MapPin className="h-3 w-3" />
+                        Perlu Pin Peta (
+                        {stats.summary.needs_map_pin_count ??
+                          syncStatus?.needs_map_pin_count ??
+                          0}
+                        )
+                      </Badge>
+                    </Link>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  {syncStatus && !syncStatus.schema_ready ? (
+                    <>
+                      Jalankan migrasi{" "}
+                      <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+                        008_sitasnuda_external_sync.sql
+                      </code>{" "}
+                      di Supabase SQL Editor untuk mengaktifkan penyimpanan hasil
+                      sync.
+                    </>
+                  ) : syncStatus?.mode === "disabled" ? (
+                    syncStatus.reason
+                  ) : (
+                    <>
+                      {stats.summary.sitasnuda_count ??
+                        syncStatus?.sitasnuda_count ??
+                        0}{" "}
+                      usaha tersinkron · Terakhir:{" "}
+                      {stats.summary.last_sitasnuda_sync_at ??
+                      syncStatus?.last_synced_at
+                        ? formatIndonesianDate(
+                            (stats.summary.last_sitasnuda_sync_at ??
+                              syncStatus?.last_synced_at)!
+                          )
+                        : "Belum pernah disinkronkan"}
+                    </>
+                  )}
+                </p>
+              </div>
+              <Link
+                href="/admin/usaha?needs_map_pin=true"
+                className="shrink-0 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+              >
+                Filter Perlu Pin Peta &rarr;
+              </Link>
+            </div>
+
+            {syncResult && (
+              <div
+                className={
+                  syncResult.enabled
+                    ? "mt-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3"
+                    : "mt-3 rounded-xl border border-amber-200/80 bg-amber-50/80 p-3 text-xs text-amber-900"
+                }
+              >
+                <p className="text-xs font-semibold text-[var(--color-ink)]">
+                  {syncResult.message}
+                </p>
+                {syncResult.enabled && (
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded-lg bg-white/85 px-2.5 py-1.5">
+                      <span className="text-[var(--color-ink-muted)]">
+                        Ditambahkan
+                      </span>
+                      <p className="font-mono text-sm font-bold text-emerald-700">
+                        {syncResult.inserted}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white/85 px-2.5 py-1.5">
+                      <span className="text-[var(--color-ink-muted)]">
+                        Diperbarui
+                      </span>
+                      <p className="font-mono text-sm font-bold text-[var(--color-primary)]">
+                        {syncResult.updated}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white/85 px-2.5 py-1.5">
+                      <span className="text-[var(--color-ink-muted)]">
+                        Dilewati
+                      </span>
+                      <p className="font-mono text-sm font-bold text-slate-700">
+                        {syncResult.skipped}
+                      </p>
+                    </div>
+                    <Link
+                      href="/admin/usaha?needs_map_pin=true"
+                      className="rounded-lg bg-amber-100/80 px-2.5 py-1.5 transition-colors hover:bg-amber-100"
+                    >
+                      <span className="text-amber-800">Perlu Pin Peta</span>
+                      <p className="font-mono text-sm font-bold text-amber-900">
+                        {syncResult.needs_pin}
+                      </p>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
             <Card className="p-3 sm:p-4">

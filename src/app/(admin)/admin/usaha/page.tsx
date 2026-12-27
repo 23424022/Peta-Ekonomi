@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ExternalLink,
   FlaskConical,
@@ -40,6 +41,10 @@ interface AdminBusinessRow {
   nu_affiliation: NuAffiliation;
   business_scale?: BusinessScale | null;
   is_simulation?: boolean;
+  source?: string;
+  external_id?: string | null;
+  last_synced_at?: string | null;
+  needs_map_pin?: boolean;
   status: BusinessStatus;
   submitted_at: string;
   category: { id: string; name: string };
@@ -47,14 +52,21 @@ interface AdminBusinessRow {
   village: { id: string; name: string; type: string };
 }
 
-export default function AdminAllBusinessesPage() {
+function AdminAllBusinessesContent() {
   const { showToast } = useToast();
+  const searchParams = useSearchParams();
   const [items, setItems] = React.useState<AdminBusinessRow[]>([]);
   const [districts, setDistricts] = React.useState<District[]>([]);
   const [statusFilter, setStatusFilter] = React.useState("");
   const [districtFilter, setDistrictFilter] = React.useState("");
   const [scaleFilter, setScaleFilter] = React.useState("");
   const [simulationFilter, setSimulationFilter] = React.useState("");
+  const [sourceFilter, setSourceFilter] = React.useState(
+    () => searchParams.get("source") ?? ""
+  );
+  const [needsPinOnly, setNeedsPinOnly] = React.useState(
+    () => searchParams.get("needs_map_pin") === "true"
+  );
   const [searchQuery, setSearchQuery] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -72,6 +84,8 @@ export default function AdminAllBusinessesPage() {
       if (districtFilter) params.set("district_id", districtFilter);
       if (scaleFilter) params.set("business_scale", scaleFilter);
       if (simulationFilter) params.set("is_simulation", simulationFilter);
+      if (sourceFilter) params.set("source", sourceFilter);
+      if (needsPinOnly) params.set("needs_map_pin", "true");
       if (searchQuery.trim()) params.set("q", searchQuery.trim());
 
       const [bizRes, regRes] = await Promise.all([
@@ -107,6 +121,8 @@ export default function AdminAllBusinessesPage() {
     districtFilter,
     scaleFilter,
     simulationFilter,
+    sourceFilter,
+    needsPinOnly,
     searchQuery,
     districts.length,
   ]);
@@ -288,6 +304,26 @@ export default function AdminAllBusinessesPage() {
               <option value="true">Hanya Data Simulasi</option>
             </select>
           </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="glass-input h-9 rounded-xl px-3 text-xs text-[var(--color-ink)] outline-none"
+            >
+              <option value="">Semua Sumber Data</option>
+              <option value="mandiri">Pendaftaran Mandiri</option>
+              <option value="sitasnuda">Sync SITASNUDA</option>
+            </select>
+            <Button
+              type="button"
+              size="sm"
+              variant={needsPinOnly ? "primary" : "outline"}
+              onClick={() => setNeedsPinOnly((prev) => !prev)}
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              Perlu Pin Peta
+            </Button>
+          </div>
         </Card>
 
         {loading ? (
@@ -317,6 +353,15 @@ export default function AdminAllBusinessesPage() {
                       )}
                       {biz.is_simulation && (
                         <Badge tone="revision">Data Simulasi / Uji Coba</Badge>
+                      )}
+                      {biz.source === "sitasnuda" && (
+                        <Badge tone="emerald">SITASNUDA</Badge>
+                      )}
+                      {biz.needs_map_pin && (
+                        <Badge tone="revision">
+                          <MapPin className="h-3 w-3" />
+                          Perlu Pin Peta
+                        </Badge>
                       )}
                       <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)]">
                         {biz.category?.name}
@@ -408,5 +453,21 @@ export default function AdminAllBusinessesPage() {
         onCancel={() => setDeleteTarget(null)}
       />
     </>
+  );
+}
+
+export default function AdminAllBusinessesPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="space-y-2.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+      }
+    >
+      <AdminAllBusinessesContent />
+    </React.Suspense>
   );
 }
