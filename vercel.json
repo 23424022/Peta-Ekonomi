@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/sync-sitasnuda",
+      "schedule": "0 19 * * *"
+    }
+  ]
+}

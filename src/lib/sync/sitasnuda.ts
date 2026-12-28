@@ -4,7 +4,7 @@ import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { geocodeSidoarjoAddress } from "@/lib/maps/geocode-address";
 import type { InstitutionalAffiliation } from "@/types/database";
 
-export type SitasnudaSyncMode = "mock" | "live" | "disabled";
+export type SitasnudaSyncMode = "mock" | "live" | "webhook" | "disabled";
 
 export interface SitasnudaSyncConfig {
   enabled: boolean;
@@ -644,32 +644,58 @@ export async function getSitasnudaSyncStatus(
  * - Insert data baru dengan `source = 'sitasnuda'` & `status = 'PENDING'` (centroid + `needs_map_pin = true` bila koordinat kosong).
  * - Update data lama HANYA kolom teks pendataan & `last_synced_at`. Tidak pernah menimpa koordinat, foto, status verifikasi, atau chat.
  */
-export async function syncSitasnudaBusinesses({
+/**
+ * Menentukan satu ID akun penanggung jawab awal (prioritas ADMIN aktif)
+ * untuk proses sinkronisasi otomatis tanpa sesi login browser (Cron/Webhook).
+ */
+export async function resolveSystemSyncActorId(
+  db: SupabaseClient
+): Promise<string> {
+  const { data: adminUser } = await db
+    .from("users")
+    .select("id")
+    .eq("role", "ADMIN")
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (adminUser?.id) {
+    return String(adminUser.id);
+  }
+
+  const { data: anyUser } = await db
+    .from("users")
+    .select("id")
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (anyUser?.id) {
+    return String(anyUser.id);
+  }
+
+  throw new Error(
+    "Belum ada akun pengguna di database untuk menjadi penanggung jawab awal data sync."
+  );
+}
+
+/**
+ * Inti Safe Upsert + Auto-Geocoding yang dipakai bersama oleh Admin Sync,
+ * Vercel Cron terjadwal, maupun Webhook real-time dari SITASNUDA.
+ */
+async function upsertSitasnudaRecords({
   db,
   actorId,
+  rawRecords,
+  mode,
 }: {
   db: SupabaseClient;
   actorId: string;
+  rawRecords: SitasnudaRawRecord[];
+  mode: SitasnudaSyncMode;
 }): Promise<SitasnudaSyncResult> {
-  const config = getSitasnudaSyncConfig();
   const nowIso = new Date().toISOString();
-
-  if (!config.enabled || config.mode === "disabled") {
-    return {
-      enabled: false,
-      mode: "disabled",
-      synced_at: nowIso,
-      message:
-        config.reason ??
-        "Integrasi SITASNUDA sedang nonaktif. Tidak ada data yang diubah.",
-      inserted: 0,
-      updated: 0,
-      skipped: 0,
-      needs_pin: 0,
-      total_fetched: 0,
-      details: [],
-    };
-  }
 
   const { data: existingRows, error: existingErr } = await db
     .from("businesses")
@@ -715,8 +741,6 @@ export async function syncSitasnudaBusinesses({
       slug: String(c.slug),
     })),
   };
-
-  const rawRecords = await fetchSitasnudaData(config);
 
   const existingByExternalId = new Map<
     string,
@@ -933,7 +957,7 @@ export async function syncSitasnudaBusinesses({
       action: "SYNC_SITASNUDA",
       entity_type: "external_sync",
       metadata: {
-        mode: config.mode,
+        mode,
         inserted,
         updated,
         skipped,
@@ -949,14 +973,18 @@ export async function syncSitasnudaBusinesses({
     revalidatePublicBusinessData();
   }
 
+  const summaryPrefix =
+    mode === "mock"
+      ? "Sinkronisasi mode uji coba (mock) selesai"
+      : mode === "webhook"
+      ? "Webhook SITASNUDA diproses"
+      : "Sinkronisasi SITASNUDA selesai";
+
   return {
     enabled: true,
-    mode: config.mode,
+    mode,
     synced_at: nowIso,
-    message:
-      config.mode === "mock"
-        ? `Sinkronisasi mode uji coba (mock) selesai: ${inserted} ditambah, ${updated} diperbarui, ${skipped} dilewati.`
-        : `Sinkronisasi SITASNUDA selesai: ${inserted} ditambah, ${updated} diperbarui, ${skipped} dilewati.`,
+    message: `${summaryPrefix}: ${inserted} ditambah, ${updated} diperbarui, ${skipped} dilewati.`,
     inserted,
     updated,
     skipped,
@@ -964,4 +992,63 @@ export async function syncSitasnudaBusinesses({
     total_fetched: rawRecords.length,
     details,
   };
+}
+
+/**
+ * Menjalankan sinkronisasi satu arah (mode pull: Admin Sync / Vercel Cron).
+ */
+export async function syncSitasnudaBusinesses({
+  db,
+  actorId,
+}: {
+  db: SupabaseClient;
+  actorId: string;
+}): Promise<SitasnudaSyncResult> {
+  const config = getSitasnudaSyncConfig();
+  const nowIso = new Date().toISOString();
+
+  if (!config.enabled || config.mode === "disabled") {
+    return {
+      enabled: false,
+      mode: "disabled",
+      synced_at: nowIso,
+      message:
+        config.reason ??
+        "Integrasi SITASNUDA sedang nonaktif. Tidak ada data yang diubah.",
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      needs_pin: 0,
+      total_fetched: 0,
+      details: [],
+    };
+  }
+
+  const rawRecords = await fetchSitasnudaData(config);
+  return upsertSitasnudaRecords({
+    db,
+    actorId,
+    rawRecords,
+    mode: config.mode,
+  });
+}
+
+/**
+ * Memproses payload push real-time dari endpoint webhook SITASNUDA.
+ */
+export async function syncSitasnudaWebhookPayload({
+  db,
+  actorId,
+  records,
+}: {
+  db: SupabaseClient;
+  actorId: string;
+  records: SitasnudaRawRecord[];
+}): Promise<SitasnudaSyncResult> {
+  return upsertSitasnudaRecords({
+    db,
+    actorId,
+    rawRecords: records,
+    mode: "webhook",
+  });
 }
