@@ -22,16 +22,16 @@ export function BrandLogo({
     >
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#196b52] to-[#0f4736] text-white shadow-sm ring-1 ring-[#d4a84f]/30 md:h-9 md:w-9 md:rounded-xl"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#196b52] to-[#0f4736] text-white shadow-sm ring-1 ring-[#d4a84f]/30 md:h-9 md:w-9 md:rounded-xl"
       >
-        <MapPin className="h-4 w-4 md:h-[18px] md:w-[18px]" />
+        <MapPin className="h-3.5 w-3.5 md:h-[18px] md:w-[18px]" />
       </span>
       {!compact && (
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="font-display text-sm font-bold leading-tight tracking-[-0.015em] text-[var(--color-ink)] md:text-[15px]">
+          <span className="truncate font-display text-[13px] font-bold leading-tight tracking-[-0.015em] text-[var(--color-ink)] md:text-[15px]">
             Peta Perekonomian NU Sidoarjo
           </span>
-          <span className="mt-0.5 text-xs font-medium leading-tight tracking-wide text-[var(--color-secondary)]">
+          <span className="text-[10px] font-medium leading-tight tracking-wide text-[var(--color-secondary)] md:mt-0.5 md:text-xs">
             PCNU &amp; LPNU
           </span>
         </span>

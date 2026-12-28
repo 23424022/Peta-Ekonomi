@@ -18,19 +18,19 @@ export function PublicFooter() {
 
   return (
     <footer className="mt-4 border-t border-slate-200 bg-white md:mt-14">
-      {/* Footer Mobile (< md): ultra-compact ~95px di atas bottom bar */}
-      <div className="flex flex-col items-center gap-1.5 px-4 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-center md:hidden">
+      {/* Footer Mobile (< md): ultra-compact di atas docked bottom bar */}
+      <div className="flex flex-col items-center gap-1 px-4 pt-3.5 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-center md:hidden">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e211a]"
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0e211a]"
         >
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#064E3B] text-white">
-            <MapPin className="h-3 w-3" aria-hidden="true" />
+          <span className="flex h-4 w-4 items-center justify-center rounded-md bg-[#064E3B] text-white">
+            <MapPin className="h-2.5 w-2.5" aria-hidden="true" />
           </span>
           <span>Peta Perekonomian NU Sidoarjo</span>
         </Link>
 
-        <div className="flex items-center gap-2 text-[11px] font-medium text-[#047857]">
+        <div className="flex items-center gap-2 text-[10px] font-medium text-[#047857]">
           <Link href="/dashboard" className="hover:underline">
             Dashboard Pemilik
           </Link>
@@ -42,7 +42,7 @@ export function PublicFooter() {
           </Link>
         </div>
 
-        <p className="text-[10px] text-[#445b53]">
+        <p className="text-[9.5px] text-[#445b53]">
           &copy; {year} PCNU &amp; LPNU Kabupaten Sidoarjo
         </p>
       </div>

@@ -56,7 +56,7 @@ export function BusinessCard({
       className={cn(
         "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_24px_-16px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#145c46]/35 hover:shadow-lg",
         carouselMobile &&
-          "w-[76vw] max-w-[320px] shrink-0 snap-start sm:w-[320px] md:w-auto md:max-w-none",
+          "w-[70vw] max-w-[260px] shrink-0 snap-start sm:w-[290px] md:w-auto md:max-w-none",
         className
       )}
     >
@@ -212,7 +212,7 @@ export function BusinessCard({
         <h3
           className={cn(
             "font-display truncate tracking-tight text-[#0e211a]",
-            carouselMobile ? "text-sm font-semibold md:text-base md:font-bold" : "text-[15px] font-bold sm:text-base"
+            carouselMobile ? "text-[13px] font-bold md:text-base" : "text-[15px] font-bold sm:text-base"
           )}
         >
           <Link
@@ -258,7 +258,7 @@ export function BusinessCard({
         <span
           className={cn(
             "inline-flex min-w-0 items-center gap-1 font-medium text-[#3b524a]",
-            carouselMobile ? "text-[11px] md:text-xs" : "text-xs"
+            carouselMobile ? "text-[10.5px] md:text-xs" : "text-xs"
           )}
         >
           <MapPin
@@ -272,7 +272,7 @@ export function BusinessCard({
           className={cn(
             "inline-flex shrink-0 items-center font-semibold text-[#145c46]",
             carouselMobile
-              ? "text-[11px] md:rounded-lg md:bg-[#145c46]/10 md:px-2.5 md:py-1 md:text-xs md:group-hover:bg-[#145c46] md:group-hover:text-white md:transition-colors"
+              ? "text-[10.5px] md:rounded-lg md:bg-[#145c46]/10 md:px-2.5 md:py-1 md:text-xs md:group-hover:bg-[#145c46] md:group-hover:text-white md:transition-colors"
               : "rounded-lg bg-[#145c46]/10 px-2.5 py-1 text-xs transition-colors group-hover:bg-[#145c46] group-hover:text-white"
           )}
         >

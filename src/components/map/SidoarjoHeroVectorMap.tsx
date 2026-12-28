@@ -29,6 +29,15 @@ const LABELED_DISTRICTS: Record<string, { dx: number; dy: number }> = {
   Jabon: { dx: 16, dy: 10 },
 };
 
+function formatDisplayBusinessName(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed === trimmed.toLowerCase()) {
+    return trimmed.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+  }
+  return trimmed;
+}
+
 export function SidoarjoHeroVectorMap({
   businesses,
   totalDistricts,
@@ -73,7 +82,7 @@ export function SidoarjoHeroVectorMap({
             : "border border-emerald-950/10 bg-gradient-to-br from-[#F6FBF8] via-[#ECF5F0] to-[#DCECE4]"
         }`}
       >
-        <div className="h-[160px] w-full md:h-[215px]">
+        <div className="h-[150px] w-full md:h-[215px]">
           <svg
             viewBox="0 0 460 276"
             preserveAspectRatio="xMidYMid meet"
@@ -181,7 +190,11 @@ export function SidoarjoHeroVectorMap({
                     fontSize="8.5"
                     fontWeight="600"
                     fill="#1F332C"
-                    fillOpacity="0.88"
+                    fillOpacity="0.92"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                    style={{ paintOrder: "stroke" }}
                   >
                     {dist.name}
                   </text>
@@ -282,8 +295,8 @@ export function SidoarjoHeroVectorMap({
                   />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-[var(--color-ink)]">
-                    {activeBusiness.name}
+                  <p className="truncate text-[11.5px] font-semibold text-[var(--color-ink)] md:text-xs">
+                    {formatDisplayBusinessName(activeBusiness.name)}
                   </p>
                   <p className="hidden truncate text-[11px] text-[var(--color-ink-muted)] md:block">
                     Kec. {activeBusiness.district.name} &middot;{" "}

@@ -44,10 +44,10 @@ export function FloatingGlassNavbar({
       {/* Top Bar Mobile Alabaster-Sage Teduh agar Teks Halaman Tidak Tembus */}
       {!hideOnMobile && (
         <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 pt-safe shadow-[0_2px_14px_-4px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden">
-          <div className="flex h-14 items-center justify-between gap-2 px-3.5">
+          <div className="flex h-[52px] items-center justify-between gap-2 px-4">
             <BrandLogo href="/" />
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {user.role !== "ADMIN" && (
                   <ChatNotificationButton
                     variant="navbar"
@@ -56,12 +56,12 @@ export function FloatingGlassNavbar({
                 )}
                 <Link
                   href={dashboardHref}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)] px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8]"
+                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-full border border-[var(--color-secondary)]/30 bg-[var(--color-soft-tint)] px-2.5 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[#dfefe8]"
                 >
                   {user.role === "ADMIN" ? (
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                   ) : (
-                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                    <LayoutDashboard className="h-3 w-3" aria-hidden="true" />
                   )}
                   <span>{user.role === "ADMIN" ? "Admin" : "Dashboard"}</span>
                 </Link>
@@ -69,10 +69,10 @@ export function FloatingGlassNavbar({
             ) : (
                 <Link
                   href="/login"
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-[var(--color-ink)] shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50"
                 >
                 <LogIn
-                  className="h-3.5 w-3.5 text-[var(--color-primary)]"
+                  className="h-3 w-3 text-[var(--color-primary)]"
                   aria-hidden="true"
                 />
                 Masuk

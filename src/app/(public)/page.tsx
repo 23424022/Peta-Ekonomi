@@ -2,9 +2,11 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   CheckCircle2,
   Compass,
   MessageSquare,
+  Network,
   PlusCircle,
   ShieldCheck,
   Store,
@@ -90,9 +92,9 @@ export default async function HomePage() {
   const totalDesaKelurahan = stats.totalDesa + stats.totalKelurahan;
 
   return (
-    <div className="mx-auto w-full max-w-7xl pt-2 pb-24 md:px-6 md:pt-6 md:pb-12">
+    <div className="mx-auto w-full max-w-7xl pt-2.5 pb-6 md:px-6 md:pt-6 md:pb-12">
       {showTrialBanner && (
-        <div className="mx-3 mb-2 md:mx-0 md:mb-4">
+        <div className="mx-4 mb-2 md:mx-0 md:mb-4">
           <SimulationDataBanner
             simulationCount={
               stats.simulationCount > 0 ? stats.simulationCount : undefined
@@ -102,7 +104,7 @@ export default async function HomePage() {
       )}
 
       {/* Hero Section: Hijau Emerald NU Segar (#064E3B -> #047857) dengan aksen mint lembut */}
-      <section className="relative mx-3 overflow-hidden rounded-2xl border border-[#059669]/35 bg-gradient-to-br from-[#064E3B] to-[#047857] p-3.5 text-white shadow-[0_18px_42px_-18px_rgba(6,78,59,0.4)] md:mx-0 md:rounded-3xl md:px-10 md:py-8">
+      <section className="relative mx-4 overflow-hidden rounded-2xl border border-[#059669]/35 bg-gradient-to-br from-[#064E3B] to-[#047857] p-3.5 text-white shadow-[0_18px_42px_-18px_rgba(6,78,59,0.4)] md:mx-0 md:rounded-3xl md:px-10 md:py-8">
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]"
@@ -140,12 +142,20 @@ export default async function HomePage() {
               PCNU &amp; LPNU Kabupaten Sidoarjo
             </span>
 
-            {/* Mobile: 1 baris singkat */}
-            <h1 className="font-display text-base font-bold leading-tight tracking-tight text-white md:hidden">
-              Peta Usaha{" "}
-              <span className="font-semibold text-emerald-100">Warga NU</span>{" "}
-              Sidoarjo
-            </h1>
+            {/* Mobile: 1 baris judul kecil rapi sejajar badge LPNU */}
+            <div className="flex items-center justify-between gap-2 md:hidden">
+              <h1 className="font-display truncate text-[15px] font-bold leading-tight tracking-tight text-white">
+                Peta Usaha{" "}
+                <span className="font-semibold text-emerald-100">Warga NU</span>
+              </h1>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/30 bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-50">
+                <CheckCircle2
+                  className="h-2.5 w-2.5 text-emerald-200"
+                  aria-hidden="true"
+                />
+                Terverifikasi LPNU
+              </span>
+            </div>
 
             {/* Desktop: judul lengkap proporsional */}
             <h1 className="font-display hidden text-balance font-bold leading-tight tracking-tight text-white md:block md:text-3xl lg:text-4xl">
@@ -221,11 +231,11 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Kolom Kanan: Preview Peta Sidoarjo */}
+          {/* Kolom Kanan: Preview Peta Sidoarjo (Mobile tanpa kotak gelap ganda) */}
           <div className="min-w-0 md:col-span-5">
-            <div className="relative overflow-hidden rounded-xl border border-white/15 bg-[#043628]/45 p-2.5 backdrop-blur-md md:rounded-2xl md:p-4">
-              <div className="mb-1.5 flex items-center justify-between gap-2 md:mb-2">
-                <p className="truncate text-xs font-semibold text-white md:text-sm">
+            <div className="relative md:overflow-hidden md:rounded-2xl md:border md:border-white/15 md:bg-[#043628]/45 md:p-4 md:backdrop-blur-md">
+              <div className="hidden md:mb-2 md:flex md:items-center md:justify-between md:gap-2">
+                <p className="truncate text-sm font-semibold text-white">
                   Kabupaten Sidoarjo
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-50">
@@ -245,7 +255,7 @@ export default async function HomePage() {
             </div>
 
             {/* Mobile: 1 baris statistik super tipis */}
-            <p className="flex items-center justify-center gap-1.5 pt-2 text-[10px] font-medium text-emerald-100/90 tabular-nums md:hidden">
+            <p className="flex items-center justify-center gap-1.5 pt-2 text-[10px] font-medium text-emerald-100/85 tabular-nums md:hidden">
               <span>{stats.totalBusinesses} Usaha</span>
               <span aria-hidden="true">&bull;</span>
               <span>{stats.totalDistricts} Kecamatan</span>
@@ -256,19 +266,56 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Kategori Usaha Pilihan: Mobile 4 kolom rapat, Desktop 4 kolom lengkap */}
-      <section className="px-4 py-5 md:mt-10 md:px-0 md:py-0 space-y-3 md:space-y-4">
+      {/* Pintasan Cepat Mobile: Statistik Wilayah & Jaringan NU */}
+      <section className="grid grid-cols-2 gap-2 px-4 pt-3 md:hidden">
+        <Link
+          href="/statistik"
+          className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors active:bg-slate-50"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#047857]">
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[11px] font-bold text-[#0e211a]">
+              Statistik Wilayah
+            </span>
+            <span className="block truncate text-[9.5px] text-slate-500">
+              {stats.totalDistricts} kecamatan
+            </span>
+          </span>
+        </Link>
+
+        <Link
+          href="/jaringan"
+          className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors active:bg-slate-50"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#047857]">
+            <Network className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[11px] font-bold text-[#0e211a]">
+              Jaringan &amp; Mitra
+            </span>
+            <span className="block truncate text-[9.5px] text-slate-500">
+              Koperasi &amp; NU
+            </span>
+          </span>
+        </Link>
+      </section>
+
+      {/* Kategori Usaha Pilihan: Mobile 1 kartu putih menyatu 4x2, Desktop 4 kolom lengkap */}
+      <section className="space-y-2.5 px-4 py-3.5 md:mt-10 md:space-y-4 md:px-0 md:py-0">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
+            <h2 className="font-display text-[13.5px] font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
               Kategori Usaha Pilihan
             </h2>
             <Link
               href="/peta"
-              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/35 md:min-h-9 md:px-4 md:text-sm"
+              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/35 md:min-h-9 md:px-4 md:text-sm"
             >
               Semua
-              <ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
+              <ArrowRight className="h-3 w-3 md:h-4 md:w-4" aria-hidden="true" />
             </Link>
           </div>
           <p className="mt-1 hidden text-sm text-[#445b53] md:block">
@@ -276,8 +323,8 @@ export default async function HomePage() {
           </p>
         </div>
 
-        {/* Mobile (< md): 4 kolom x 2 baris */}
-        <div className="grid grid-cols-4 gap-2 md:hidden">
+        {/* Mobile (< md): 1 kartu putih menyatu 4 kolom x 2 baris */}
+        <div className="grid grid-cols-4 gap-x-1 gap-y-3 rounded-2xl border border-slate-200/85 bg-white px-2 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)] md:hidden">
           {highlightedCategories.map((cat) => {
             const safeColor = /^#[0-9A-Fa-f]{6}$/.test(cat.marker_color)
               ? cat.marker_color
@@ -287,21 +334,22 @@ export default async function HomePage() {
               <Link
                 key={cat.id}
                 href={`/peta?kategori=${encodeURIComponent(cat.slug)}`}
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition-colors active:bg-slate-50"
+                className="flex flex-col items-center gap-1 rounded-xl px-1 py-1 text-center transition-colors active:bg-slate-50"
               >
                 <span
-                  className="flex h-10 w-10 items-center justify-center rounded-xl p-2 text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
                   style={{
-                    backgroundColor: safeColor,
-                    boxShadow: `0 6px 14px -5px ${safeColor}75`,
+                    backgroundColor: `${safeColor}14`,
+                    color: safeColor,
+                    boxShadow: `inset 0 0 0 1px ${safeColor}26`,
                   }}
                 >
-                  <CategoryIcon name={cat.icon_name} className="h-5 w-5" />
+                  <CategoryIcon name={cat.icon_name} className="h-4 w-4" />
                 </span>
                 <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#0e211a]">
                   {shortLabel}
                 </span>
-                <span className="font-mono text-[9px] tabular-nums text-[#445b53]">
+                <span className="font-mono text-[9px] tabular-nums text-slate-500">
                   {cat.businessCount} usaha
                 </span>
               </Link>
@@ -367,18 +415,18 @@ export default async function HomePage() {
       </section>
 
       {/* Rekomendasi Usaha Terverifikasi: Mobile horizontal carousel, Desktop grid 3 kolom */}
-      <section className="space-y-3 py-5 md:mt-10 md:space-y-4 md:py-0">
+      <section className="space-y-2.5 py-3.5 md:mt-10 md:space-y-4 md:py-0">
         <div className="px-4 md:px-0">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
+            <h2 className="font-display text-[13.5px] font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
               Rekomendasi Usaha Terverifikasi
             </h2>
             <Link
               href="/peta"
-              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/35 md:min-h-9 md:px-4 md:text-sm"
+              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/35 md:min-h-9 md:px-4 md:text-sm"
             >
               Lihat di Peta
-              <ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
+              <ArrowRight className="h-3 w-3 md:h-4 md:w-4" aria-hidden="true" />
             </Link>
           </div>
           <p className="mt-1 hidden text-sm text-[#445b53] md:block">
@@ -398,10 +446,10 @@ export default async function HomePage() {
       {/* Alur Pendataan & Pemetaan Usaha */}
       <section
         id="alur"
-        className="scroll-mt-24 px-4 py-5 md:mt-10 md:px-0 md:py-0 space-y-3 md:space-y-4"
+        className="scroll-mt-24 space-y-2.5 px-4 py-3.5 md:mt-10 md:space-y-4 md:px-0 md:py-0"
       >
         <div>
-          <h2 className="font-display text-base font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
+          <h2 className="font-display text-[13.5px] font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
             Alur Pendataan &amp; Pemetaan Usaha
           </h2>
           <p className="mt-1 hidden text-sm text-[#445b53] md:block">
@@ -409,21 +457,18 @@ export default async function HomePage() {
           </p>
         </div>
 
-        {/* Mobile (< md): daftar vertikal kompak */}
-        <div className="space-y-2 md:hidden">
+        {/* Mobile (< md): 1 kartu putih menyatu dengan divider halus */}
+        <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/85 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] md:hidden">
           {workflowSteps.map((step) => (
-            <div
-              key={step.number}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5"
-            >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#064E3B] font-mono text-[11px] font-bold text-white">
+            <div key={step.number} className="flex items-start gap-2.5 px-3 py-2.5">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-50 font-mono text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-700/15">
                 {step.number}
               </span>
               <div className="min-w-0 space-y-0.5">
-                <h3 className="font-display text-xs font-semibold leading-snug text-[#0e211a]">
+                <h3 className="font-display text-[11.5px] font-semibold leading-snug text-[#0e211a]">
                   {step.title}
                 </h3>
-                <p className="line-clamp-2 text-[11px] leading-snug text-[#445b53]">
+                <p className="line-clamp-2 text-[10.5px] leading-snug text-slate-500">
                   {step.description}
                 </p>
               </div>
