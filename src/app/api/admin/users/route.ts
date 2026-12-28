@@ -24,28 +24,39 @@ export async function GET(request: Request) {
   const admin = isSupabaseServiceRoleConfigured()
     ? createSupabaseAdminClient()
     : auth.context.supabase;
-  let query = admin
-    .from("users")
-    .select(
-      "id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at",
-      { count: "exact" }
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const buildQuery = (withUsername: boolean) => {
+    const columns = withUsername
+      ? "id, email, username, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at"
+      : "id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at";
+    let query = admin
+      .from("users")
+      .select(columns, { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
 
-  if (role && VALID_ROLES.has(role)) {
-    query = query.eq("role", role);
-  }
-  if (q && q.length > 0) {
-    const escaped = q.replace(/[%_,]/g, "");
-    if (escaped.length > 0) {
-      query = query.or(
-        `full_name.ilike.%${escaped}%,email.ilike.%${escaped}%,whatsapp_number.ilike.%${escaped}%`
-      );
+    if (role && VALID_ROLES.has(role)) {
+      query = query.eq("role", role);
     }
-  }
+    if (q && q.length > 0) {
+      const escaped = q.replace(/[%_,]/g, "");
+      if (escaped.length > 0) {
+        query = query.or(
+          withUsername
+            ? `full_name.ilike.%${escaped}%,username.ilike.%${escaped}%,email.ilike.%${escaped}%,whatsapp_number.ilike.%${escaped}%`
+            : `full_name.ilike.%${escaped}%,email.ilike.%${escaped}%,whatsapp_number.ilike.%${escaped}%`
+        );
+      }
+    }
+    return query;
+  };
 
-  const { data: users, error, count } = await query;
+  let { data: rawUsers, error, count } = await buildQuery(true);
+  if (error && (error.code === "42703" || error.message?.includes("username"))) {
+    const fallback = await buildQuery(false);
+    rawUsers = fallback.data;
+    error = fallback.error;
+    count = fallback.count;
+  }
 
   if (error) {
     return jsonError(
@@ -55,7 +66,20 @@ export async function GET(request: Request) {
     );
   }
 
-  const userIds = (users ?? []).map((u) => u.id);
+  const users = (rawUsers ?? []) as unknown as Array<{
+    id: string;
+    email: string;
+    username?: string | null;
+    full_name: string;
+    whatsapp_number: string | null;
+    role: string;
+    avatar_url: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+  }>;
+
+  const userIds = users.map((u) => u.id);
   const businessCountMap = new Map<string, number>();
 
   if (userIds.length > 0) {
@@ -72,7 +96,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const items = (users ?? []).map((u) => ({
+  const items = users.map((u) => ({
     ...u,
     business_count: businessCountMap.get(u.id) ?? 0,
   }));

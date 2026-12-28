@@ -8,16 +8,39 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
+import { ADMIN_USERNAME_REGEX } from "@/lib/validations/auth";
+
 const uuidSchema = z.string().uuid();
 
 const updateUserSchema = z
   .object({
     role: z.enum(["USER", "PEMILIK_USAHA", "ADMIN"]).optional(),
     is_active: z.boolean().optional(),
+    username: z
+      .union([
+        z
+          .string()
+          .trim()
+          .transform((v) => v.toLowerCase())
+          .refine(
+            (v) => ADMIN_USERNAME_REGEX.test(v),
+            "Username hanya boleh huruf kecil, angka, titik, garis bawah, atau strip (3-32 karakter)."
+          ),
+        z.literal(""),
+        z.null(),
+      ])
+      .optional(),
   })
-  .refine((v) => v.role !== undefined || v.is_active !== undefined, {
-    message: "Minimal satu perubahan peran atau status aktif wajib diisi.",
-  });
+  .refine(
+    (v) =>
+      v.role !== undefined ||
+      v.is_active !== undefined ||
+      v.username !== undefined,
+    {
+      message:
+        "Minimal satu perubahan peran, username, atau status aktif wajib diisi.",
+    }
+  );
 
 export async function PATCH(
   request: Request,
@@ -78,15 +101,25 @@ export async function PATCH(
     return jsonError("NOT_FOUND", "Pengguna tidak ditemukan.", 404);
   }
 
-  const updates: { role?: string; is_active?: boolean } = {};
+  const updates: {
+    role?: string;
+    is_active?: boolean;
+    username?: string | null;
+  } = {};
   if (parsed.data.role !== undefined) updates.role = parsed.data.role;
   if (parsed.data.is_active !== undefined) updates.is_active = parsed.data.is_active;
+  if (parsed.data.username !== undefined) {
+    updates.username =
+      parsed.data.username === "" ? null : parsed.data.username;
+  }
 
   const { data: updated, error } = await admin
     .from("users")
     .update(updates)
     .eq("id", id)
-    .select("id, email, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at")
+    .select(
+      "id, email, username, full_name, whatsapp_number, role, avatar_url, is_active, created_at, updated_at"
+    )
     .single();
 
   if (error || !updated) {

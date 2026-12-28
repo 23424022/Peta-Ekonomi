@@ -15,6 +15,20 @@ export const whatsappSchema = z
     "Format WhatsApp harus nomor HP Indonesia yang diawali 08, 628, atau +628 (contoh: 081234567890)."
   );
 
+export const ADMIN_USERNAME_REGEX = /^[a-z0-9._-]{3,32}$/;
+
+export const adminLoginSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username Admin minimal 3 karakter.")
+    .max(100, "Username Admin terlalu panjang.")
+    .transform((value) => value.toLowerCase()),
+  password: z
+    .string()
+    .min(6, "Kata sandi minimal terdiri dari 6 karakter."),
+});
+
 export const loginSchema = z.object({
   email: z
     .string()

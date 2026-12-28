@@ -80,6 +80,7 @@ export type BusinessReportStatus =
 export interface UserProfile {
   id: string;
   email: string;
+  username?: string | null;
   full_name: string;
   whatsapp_number: string | null;
   role: UserRole;

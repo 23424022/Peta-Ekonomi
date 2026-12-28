@@ -14,6 +14,7 @@ import type { UserRole } from "@/types/database";
 interface AdminUserRow {
   id: string;
   email: string;
+  username?: string | null;
   full_name: string;
   whatsapp_number: string | null;
   role: UserRole;
@@ -156,6 +157,11 @@ export default function AdminUsersPage() {
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-soft-tint)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary)]">
                           <ShieldCheck className="h-3 w-3" />
                           ADMIN
+                        </span>
+                      )}
+                      {u.username && (
+                        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-ink-muted)]">
+                          @{u.username}
                         </span>
                       )}
                     </div>
