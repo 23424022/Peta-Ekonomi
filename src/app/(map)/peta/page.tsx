@@ -3,7 +3,7 @@ import { InteractiveMapClient } from "@/components/map/InteractiveMapClient";
 import { MapShellSkeleton } from "@/components/ui/skeleton";
 import { getPublicMapBootstrapData } from "@/lib/data/public-businesses";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function PetaPage() {
   const bootstrap = await getPublicMapBootstrapData();

@@ -1,21 +1,23 @@
 import { NuChatbotWidget } from "@/components/chat/NuChatbotWidget";
-import { FloatingGlassNavbar } from "@/components/layout/FloatingGlassNavbar";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { getOptionalNavbarUser } from "@/lib/data/public-businesses";
+import {
+  PublicBottomNavSlot,
+  PublicNavbarProvider,
+  PublicNavbarSlot,
+} from "@/components/layout/PublicNavChrome";
 
-export default async function MapLayout({
+export default function MapLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getOptionalNavbarUser();
-
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <FloatingGlassNavbar hideOnMobile user={user} />
-      <main className="relative flex-1 overflow-hidden">{children}</main>
-      <NuChatbotWidget desktopOnly />
-      <MobileBottomNav userRole={user?.role ?? null} docked />
-    </div>
+    <PublicNavbarProvider>
+      <div className="flex h-dvh flex-col overflow-hidden">
+        <PublicNavbarSlot hideOnMobile />
+        <main className="relative flex-1 overflow-hidden">{children}</main>
+        <NuChatbotWidget desktopOnly />
+        <PublicBottomNavSlot docked />
+      </div>
+    </PublicNavbarProvider>
   );
 }

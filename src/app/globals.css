@@ -143,19 +143,19 @@
   }
 }
 
-/* Utilitas Tailwind v4 Clean Liquid Glass */
+/* Utilitas Tailwind v4 Clean Liquid Glass (dioptimalkan untuk performa GPU mobile) */
 @utility glass-surface {
   background: var(--glass-gradient-surface);
-  backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
-  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.01);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
 @utility glass-panel {
   background: var(--glass-gradient-panel);
-  backdrop-filter: blur(14px) saturate(155%) brightness(1.01);
-  -webkit-backdrop-filter: blur(14px) saturate(155%) brightness(1.01);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
 }
@@ -163,8 +163,8 @@
 @utility glass-navbar {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%);
-  backdrop-filter: blur(20px) saturate(165%) brightness(1.0);
-  -webkit-backdrop-filter: blur(20px) saturate(165%) brightness(1.0);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid #e2e8f0;
   box-shadow:
     0 12px 30px -14px rgba(15, 23, 42, 0.1),
@@ -176,8 +176,8 @@
 @utility glass-sidebar {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 249, 0.94) 100%);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid #e2e8f0;
   box-shadow:
     0 16px 38px -16px rgba(15, 23, 42, 0.1),
@@ -187,8 +187,8 @@
 @utility glass-bottom-dock {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid #e2e8f0;
   box-shadow:
     0 12px 30px -10px rgba(15, 23, 42, 0.14),
@@ -199,8 +199,8 @@
 @utility glass-sheet {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 251, 0.94) 100%);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid #e2e8f0;
   box-shadow:
     0 -12px 34px -12px rgba(15, 23, 42, 0.12),
@@ -220,8 +220,6 @@
 @utility glass-btn-primary {
   background:
     linear-gradient(180deg, #196b52 0%, #114c3a 100%);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   border: 1px solid rgba(17, 76, 58, 0.9);
   box-shadow:
     0 6px 16px -8px rgba(17, 76, 58, 0.45),
@@ -232,8 +230,6 @@
 @utility glass-btn-clear {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 249, 0.94) 100%);
-  backdrop-filter: blur(16px) saturate(155%);
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
   border: 1px solid #e2e8f0;
   box-shadow:
     0 6px 16px -10px rgba(15, 23, 42, 0.08),

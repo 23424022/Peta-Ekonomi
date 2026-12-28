@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, MapPin } from "lucide-react";
 import {
@@ -9,6 +10,20 @@ import { NU_AFFILIATION_LABELS, cn } from "@/lib/utils";
 import type { PublicBusinessMapItem } from "@/types/database";
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+function isOptimizableImageSrc(src: string): boolean {
+  if (src.startsWith("/")) return true;
+  try {
+    const parsed = new URL(src);
+    if (parsed.protocol !== "https:") return false;
+    return (
+      parsed.hostname.endsWith(".supabase.co") ||
+      parsed.hostname === "lh3.googleusercontent.com"
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Card usaha seragam & berkarakter untuk Rekomendasi (beranda) dan Direktori.
@@ -54,13 +69,27 @@ export function BusinessCard({
         >
           {business.primary_photo_url ? (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={business.primary_photo_url}
-                alt={business.name}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              />
+              {isOptimizableImageSrc(business.primary_photo_url) ? (
+                <Image
+                  src={business.primary_photo_url}
+                  alt={business.name}
+                  fill
+                  sizes={
+                    carouselMobile
+                      ? "(max-width: 768px) 76vw, (max-width: 1200px) 50vw, 33vw"
+                      : "(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  }
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={business.primary_photo_url}
+                  alt={business.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              )}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b271e]/50 via-[#0b271e]/8 to-transparent"

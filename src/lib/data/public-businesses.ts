@@ -270,48 +270,24 @@ const getCachedHomepageData = unstable_cache(
     try {
       const supabase = createSupabasePublicReadClient();
 
-      const [
-        totalAnyStatusRes,
-        bizCountRes,
-        distCountRes,
-        vilCountRes,
-        desaCountRes,
-        kelCountRes,
-        categoriesRes,
-        approvedMetaRes,
-        recommendedExtRes,
-      ] = await Promise.all([
-        supabase.from("businesses").select("id", { count: "exact", head: true }),
-        supabase
-          .from("businesses")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "APPROVED"),
-        supabase.from("districts").select("id", { count: "exact", head: true }),
-        supabase.from("villages").select("id", { count: "exact", head: true }),
-        supabase
-          .from("villages")
-          .select("id", { count: "exact", head: true })
-          .eq("type", "DESA"),
-        supabase
-          .from("villages")
-          .select("id", { count: "exact", head: true })
-          .eq("type", "KELURAHAN"),
-        supabase
-          .from("categories")
-          .select("id, name, slug, icon_name, marker_color, sort_order, is_active")
-          .eq("is_active", true)
-          .order("sort_order", { ascending: true }),
-        supabase
-          .from("businesses")
-          .select("category_id, is_simulation")
-          .eq("status", "APPROVED"),
-        supabase
-          .from("businesses")
-          .select(BUSINESS_PUBLIC_MAP_SELECT_EXT)
-          .eq("status", "APPROVED")
-          .order("verified_at", { ascending: false, nullsFirst: false })
-          .limit(24),
-      ]);
+      const [categoriesRes, approvedMetaRes, recommendedExtRes] =
+        await Promise.all([
+          supabase
+            .from("categories")
+            .select("id, name, slug, icon_name, marker_color, sort_order, is_active")
+            .eq("is_active", true)
+            .order("sort_order", { ascending: true }),
+          supabase
+            .from("businesses")
+            .select("category_id, is_simulation")
+            .eq("status", "APPROVED"),
+          supabase
+            .from("businesses")
+            .select(BUSINESS_PUBLIC_MAP_SELECT_EXT)
+            .eq("status", "APPROVED")
+            .order("verified_at", { ascending: false, nullsFirst: false })
+            .limit(24),
+        ]);
 
       let approvedRows = approvedMetaRes.data as Array<{
         category_id: string;
@@ -365,12 +341,17 @@ const getCachedHomepageData = unstable_cache(
       );
 
       const recommendedBusinesses = (recommendedRows ?? []).map(mapPublicBusinessRow);
-      const hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
+      let hasAnyDatabaseRecords =
+        (approvedRows?.length ?? 0) > 0 || recommendedBusinesses.length > 0;
 
-      if (
-        !hasAnyDatabaseRecords &&
-        ((bizCountRes.count ?? 0) === 0 || recommendedBusinesses.length === 0)
-      ) {
+      if (!hasAnyDatabaseRecords) {
+        const totalAnyStatusRes = await supabase
+          .from("businesses")
+          .select("id", { count: "exact", head: true });
+        hasAnyDatabaseRecords = (totalAnyStatusRes.count ?? 0) > 0;
+      }
+
+      if (!hasAnyDatabaseRecords) {
         const baseCategories =
           categoriesRes.data && categoriesRes.data.length > 0
             ? categoriesRes.data
@@ -392,10 +373,10 @@ const getCachedHomepageData = unstable_cache(
             officialBusinessesCount: 0,
             simulationCount: PROTOTYPE_MAP_ITEMS.length,
             hasSimulationData: true,
-            totalDistricts: distCountRes.count || 18,
-            totalDesa: Math.max(desaCountRes.count ?? 0, SIDOARJO_DESA_COUNT),
-            totalKelurahan: Math.max(kelCountRes.count ?? 0, SIDOARJO_KELURAHAN_COUNT),
-            totalVillages: Math.max(vilCountRes.count ?? 0, SIDOARJO_TOTAL_VILLAGES),
+            totalDistricts: 18,
+            totalDesa: SIDOARJO_DESA_COUNT,
+            totalKelurahan: SIDOARJO_KELURAHAN_COUNT,
+            totalVillages: SIDOARJO_TOTAL_VILLAGES,
             totalCategories: fallbackCategories.length || PROTOTYPE_CATEGORIES.length,
             isPrototypeMode: true,
             updatedAt: new Date().toISOString(),
@@ -412,10 +393,10 @@ const getCachedHomepageData = unstable_cache(
           officialBusinessesCount: officialCount,
           simulationCount,
           hasSimulationData: simulationCount > 0,
-          totalDistricts: distCountRes.count || 18,
-          totalDesa: Math.max(desaCountRes.count ?? 0, SIDOARJO_DESA_COUNT),
-          totalKelurahan: Math.max(kelCountRes.count ?? 0, SIDOARJO_KELURAHAN_COUNT),
-          totalVillages: Math.max(vilCountRes.count ?? 0, SIDOARJO_TOTAL_VILLAGES),
+          totalDistricts: 18,
+          totalDesa: SIDOARJO_DESA_COUNT,
+          totalKelurahan: SIDOARJO_KELURAHAN_COUNT,
+          totalVillages: SIDOARJO_TOTAL_VILLAGES,
           totalCategories: categories.length || 14,
           isPrototypeMode: false,
           updatedAt: new Date().toISOString(),
@@ -429,7 +410,7 @@ const getCachedHomepageData = unstable_cache(
     }
   },
   ["public-homepage-data"],
-  { revalidate: 30, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
+  { revalidate: 60, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
 );
 
 export async function getPublicHomepageData(): Promise<PublicHomepageData> {
@@ -527,7 +508,7 @@ const getCachedMapBootstrapData = unstable_cache(
     }
   },
   ["public-map-bootstrap-data"],
-  { revalidate: 30, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
+  { revalidate: 60, tags: [PUBLIC_BUSINESSES_CACHE_TAG] }
 );
 
 export async function getPublicMapBootstrapData(): Promise<PublicMapBootstrapData> {

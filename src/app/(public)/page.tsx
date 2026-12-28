@@ -18,7 +18,7 @@ import { SidoarjoHeroVectorMap } from "@/components/map/SidoarjoHeroVectorMap";
 import { PROTOTYPE_DISTRICTS } from "@/lib/data/prototype-businesses";
 import { getPublicHomepageData } from "@/lib/data/public-businesses";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const MOBILE_CATEGORY_SHORT_LABELS: Record<string, string> = {
   "pendidikan-pelatihan": "Pendidikan",
