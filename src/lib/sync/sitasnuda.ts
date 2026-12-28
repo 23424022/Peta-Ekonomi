@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
+import { geocodeSidoarjoAddress } from "@/lib/maps/geocode-address";
 import type { InstitutionalAffiliation } from "@/types/database";
 
 export type SitasnudaSyncMode = "mock" | "live" | "disabled";
@@ -735,6 +736,7 @@ export async function syncSitasnudaBusinesses({
   let updated = 0;
   let skipped = 0;
   let needsPin = 0;
+  let geocodeCalls = 0;
   const details: SitasnudaSyncDetail[] = [];
 
   for (const raw of rawRecords) {
@@ -754,12 +756,54 @@ export async function syncSitasnudaBusinesses({
     const existing = existingByExternalId.get(mapped.external_id);
 
     if (!existing) {
+      let targetLat = mapped.latitude;
+      let targetLng = mapped.longitude;
+      let targetNeedsPin = mapped.needs_map_pin;
+      let insertNote = "Berhasil ditambahkan ke antrean verifikasi.";
+
+      if (!mapped.has_valid_coords) {
+        const matchedDistrict = lookups.districts.find(
+          (d) => d.id === mapped.district_id
+        );
+        const matchedVillage = lookups.villages.find(
+          (v) => v.id === mapped.village_id
+        );
+
+        if (geocodeCalls > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1050));
+        }
+        geocodeCalls += 1;
+
+        const geo = await geocodeSidoarjoAddress({
+          address: mapped.address_street,
+          village: matchedVillage?.name,
+          district: matchedDistrict?.name,
+        });
+
+        if (geo.ok) {
+          targetLat = geo.latitude;
+          targetLng = geo.longitude;
+          if (geo.precision === "address") {
+            targetNeedsPin = false;
+            insertNote = "Koordinat otomatis ditemukan dari alamat SITASNUDA.";
+          } else {
+            targetNeedsPin = true;
+            insertNote =
+              "Titik otomatis di area desa (perkiraan) — tinjau pin peta bila perlu.";
+          }
+        } else {
+          targetNeedsPin = true;
+          insertNote =
+            "Alamat belum ditemukan otomatis — memakai titik kecamatan & ditandai Perlu Pin Peta.";
+        }
+      }
+
       const insertPayload: Record<string, unknown> = {
         owner_id: actorId,
         source: "sitasnuda",
         external_id: mapped.external_id,
         last_synced_at: nowIso,
-        needs_map_pin: mapped.needs_map_pin,
+        needs_map_pin: targetNeedsPin,
         status: "PENDING",
         nu_affiliation: "WARGA_NU",
         regency: "Kabupaten Sidoarjo",
@@ -769,8 +813,8 @@ export async function syncSitasnudaBusinesses({
         district_id: mapped.district_id,
         village_id: mapped.village_id,
         address_street: mapped.address_street,
-        latitude: mapped.latitude,
-        longitude: mapped.longitude,
+        latitude: targetLat,
+        longitude: targetLng,
         whatsapp_number: mapped.whatsapp_number,
         description: mapped.description,
         operational_hours: mapped.operational_hours,
@@ -800,22 +844,20 @@ export async function syncSitasnudaBusinesses({
           external_id: mapped.external_id,
           name: mapped.name,
           action: "skipped",
-          needs_map_pin: mapped.needs_map_pin,
+          needs_map_pin: targetNeedsPin,
           note: insertErr.message,
         });
         continue;
       }
 
       inserted += 1;
-      if (mapped.needs_map_pin) needsPin += 1;
+      if (targetNeedsPin) needsPin += 1;
       details.push({
         external_id: mapped.external_id,
         name: mapped.name,
         action: "inserted",
-        needs_map_pin: mapped.needs_map_pin,
-        note: mapped.needs_map_pin
-          ? "Koordinat belum tersedia — ditandai Perlu Pin Peta."
-          : "Berhasil ditambahkan ke antrean verifikasi.",
+        needs_map_pin: targetNeedsPin,
+        note: insertNote,
       });
     } else {
       const addressChanged =

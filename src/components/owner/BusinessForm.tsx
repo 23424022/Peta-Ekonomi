@@ -16,6 +16,7 @@ import {
   Loader2,
   LocateFixed,
   MapPin,
+  Search,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
@@ -316,6 +317,12 @@ export function BusinessForm({
     );
 
   const [locatingUser, setLocatingUser] = React.useState(false);
+  const [geocodingAddress, setGeocodingAddress] = React.useState(false);
+  const [autoGeocodeHint, setAutoGeocodeHint] = React.useState<string | null>(
+    null
+  );
+  const hasManualPinRef = React.useRef<boolean>(mode === "edit");
+  const lastGeocodedQueryRef = React.useRef<string>("");
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const [uploadingNib, setUploadingNib] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -457,6 +464,118 @@ export function BusinessForm({
     return villages.filter((v) => v.district_id === districtId);
   }, [villages, districtId]);
 
+  const selectedVillage = React.useMemo(
+    () => filteredVillages.find((v) => v.id === villageId) ?? null,
+    [filteredVillages, villageId]
+  );
+
+  const handleGeocodeAddress = React.useCallback(
+    async (options?: { silent?: boolean; signal?: AbortSignal }) => {
+      const trimmedAddress = addressStreet.trim();
+      if (trimmedAddress.length < 5 && !selectedVillage) {
+        if (!options?.silent) {
+          showToast({
+            title: "Alamat belum lengkap",
+            description:
+              "Pilih kecamatan/desa atau ketik alamat jalan terlebih dahulu.",
+            variant: "info",
+          });
+        }
+        return;
+      }
+
+      setGeocodingAddress(true);
+      try {
+        const res = await fetch("/api/maps/geocode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: options?.signal,
+          body: JSON.stringify({
+            address: trimmedAddress,
+            village: selectedVillage?.name ?? "",
+            district: selectedDistrict?.name ?? "",
+          }),
+        });
+        const json = await res.json();
+        if (options?.signal?.aborted) return;
+
+        if (!res.ok || !json.success || !json.data) {
+          if (!options?.silent) {
+            showToast({
+              title: "Titik belum ditemukan otomatis",
+              description:
+                json?.error?.message ??
+                "Silakan klik atau geser pin langsung di peta.",
+              variant: "info",
+            });
+          } else {
+            setAutoGeocodeHint(null);
+          }
+          return;
+        }
+
+        const nextLat = Number(json.data.latitude);
+        const nextLng = Number(json.data.longitude);
+        if (!Number.isFinite(nextLat) || !Number.isFinite(nextLng)) return;
+
+        setLatitude(nextLat);
+        setLongitude(nextLng);
+
+        const hint =
+          json.data.precision === "address"
+            ? "Titik koordinat otomatis ditemukan dari alamat. Anda tetap bisa menggeser pin di peta bila perlu."
+            : "Titik otomatis diarahkan ke area desa/kelurahan. Geser pin di peta untuk lokasi yang lebih presisi.";
+        setAutoGeocodeHint(hint);
+
+        if (!options?.silent) {
+          showToast({
+            title: "Koordinat alamat ditemukan",
+            description: `${nextLat.toFixed(6)}, ${nextLng.toFixed(6)}`,
+            variant: "success",
+          });
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (!options?.silent) {
+          showToast({
+            title: "Gagal mencari koordinat alamat",
+            description: "Silakan klik atau geser pin langsung di peta.",
+            variant: "error",
+          });
+        }
+      } finally {
+        if (!options?.signal?.aborted) {
+          setGeocodingAddress(false);
+        }
+      }
+    },
+    [addressStreet, selectedDistrict?.name, selectedVillage, showToast]
+  );
+
+  // Auto-geocode debounced saat mengetik alamat pada formulir pendaftaran baru
+  React.useEffect(() => {
+    if (mode !== "create") return;
+    if (hasManualPinRef.current) return;
+    const trimmed = addressStreet.trim();
+    if (!districtId || trimmed.length < 8) return;
+
+    const queryKey = `${districtId}|${villageId}|${trimmed.toLowerCase()}`;
+    if (lastGeocodedQueryRef.current === queryKey) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      lastGeocodedQueryRef.current = queryKey;
+      void handleGeocodeAddress({ silent: true, signal: controller.signal });
+    }, 1200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mode, districtId, villageId, addressStreet, handleGeocodeAddress]);
+
   function handleDistrictChange(nextDistrictId: string) {
     setDistrictId(nextDistrictId);
     setVillageId("");
@@ -503,8 +622,10 @@ export function BusinessForm({
           return;
         }
 
+        hasManualPinRef.current = true;
         setLatitude(lat);
         setLongitude(lng);
+        setAutoGeocodeHint(null);
         setLocatingUser(false);
         showToast({
           title: "Lokasi saat ini berhasil digunakan",
@@ -1459,6 +1580,16 @@ export function BusinessForm({
               error={fieldErrors.address_street?.[0]}
               required
             />
+            {geocodingAddress ? (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-ink-muted)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
+                Mencari titik koordinat alamat...
+              </p>
+            ) : autoGeocodeHint ? (
+              <p className="mt-1 text-xs font-medium text-emerald-700">
+                {autoGeocodeHint}
+              </p>
+            ) : null}
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
@@ -1468,6 +1599,20 @@ export function BusinessForm({
                 Titik Lokasi Usaha di Peta (Klik peta, geser pin, atau gunakan GPS)
               </span>
               <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    lastGeocodedQueryRef.current = `${districtId}|${villageId}|${addressStreet.trim().toLowerCase()}`;
+                    void handleGeocodeAddress({ silent: false });
+                  }}
+                  isLoading={geocodingAddress}
+                  disabled={!districtId && addressStreet.trim().length < 5}
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  Cari Titik dari Alamat
+                </Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -1502,6 +1647,8 @@ export function BusinessForm({
               iconName={selectedCategory?.icon_name}
               markerColor={selectedCategory?.marker_color}
               onChange={(lat, lng) => {
+                hasManualPinRef.current = true;
+                setAutoGeocodeHint(null);
                 setLatitude(lat);
                 setLongitude(lng);
               }}
