@@ -914,7 +914,7 @@ export async function getSitasnudaSyncStatus(
 
 /**
  * Menjalankan sinkronisasi satu arah dengan logika Safe Upsert:
- * - Insert data baru dengan `source = 'sitasnuda'` & `status = 'PENDING'` (centroid + `needs_map_pin = true` bila koordinat kosong).
+ * - Insert data baru dengan `source = 'sitasnuda'` & `status = 'APPROVED'` (langsung tayang tanpa ACC manual; centroid + `needs_map_pin = true` bila koordinat kosong).
  * - Update data lama HANYA kolom teks pendataan & `last_synced_at`. Tidak pernah menimpa koordinat, foto, status verifikasi, atau chat.
  */
 /**
@@ -1056,7 +1056,7 @@ async function upsertSitasnudaRecords({
       let targetLat = mapped.latitude;
       let targetLng = mapped.longitude;
       let targetNeedsPin = mapped.needs_map_pin;
-      let insertNote = "Berhasil ditambahkan ke antrean verifikasi.";
+      let insertNote = "Berhasil ditambahkan & langsung tayang di peta publik.";
 
       if (!mapped.has_valid_coords) {
         const matchedDistrict = lookups.districts.find(
@@ -1101,7 +1101,8 @@ async function upsertSitasnudaRecords({
         external_id: mapped.external_id,
         last_synced_at: nowIso,
         needs_map_pin: targetNeedsPin,
-        status: "PENDING",
+        status: "APPROVED",
+        verified_at: nowIso,
         nu_affiliation: "WARGA_NU",
         regency: "Kabupaten Sidoarjo",
         name: mapped.name,
