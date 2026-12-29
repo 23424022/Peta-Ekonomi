@@ -23,6 +23,14 @@ export interface SitasnudaSyncConfig {
  * Sesuaikan pemetaan di `mapSitasnudaToLocal()` saat kontrak JSON asli tersedia.
  */
 export interface SitasnudaRawRecord {
+  id_usaha?: string | number | null;
+  id_cabang?: string | number | null;
+  namacabang?: string | null;
+  jeniscabang?: string | null;
+  badanhukum?: string | null;
+  alamat_usaha?: string | null;
+  lat_usaha?: number | string | null;
+  long_usaha?: number | string | null;
   external_id?: string | number | null;
   id?: string | number | null;
   nama_usaha?: string | null;
@@ -375,8 +383,16 @@ export async function fetchSitasnudaData(
         }
       }
 
-      const currentPage = Number(obj.current_page ?? obj.page ?? NaN);
-      const lastPage = Number(obj.last_page ?? obj.total_pages ?? NaN);
+      const meta =
+        obj.meta && typeof obj.meta === "object"
+          ? (obj.meta as Record<string, unknown>)
+          : null;
+      const currentPage = Number(
+        obj.current_page ?? obj.page ?? meta?.page ?? NaN
+      );
+      const lastPage = Number(
+        obj.last_page ?? obj.total_pages ?? meta?.total_pages ?? NaN
+      );
       if (
         Number.isFinite(currentPage) &&
         Number.isFinite(lastPage) &&
@@ -476,7 +492,13 @@ function mapAffiliation(raw?: string | null): InstitutionalAffiliation {
   return "LEMBAGA_NU";
 }
 
-function findDistrict(rawName: string, districts: LookupDistrict[]): LookupDistrict | null {
+function findDistrict(
+  rawName: string,
+  fallbackText: string,
+  lat: number | null,
+  lng: number | null,
+  districts: LookupDistrict[]
+): LookupDistrict | null {
   if (districts.length === 0) return null;
   const target = normalizeRegionName(rawName);
   if (target) {
@@ -488,6 +510,31 @@ function findDistrict(rawName: string, districts: LookupDistrict[]): LookupDistr
     });
     if (partial) return partial;
   }
+
+  // Fallback 1: deteksi nama kecamatan dari gabungan nama usaha / alamat / cabang
+  const normFallback = ` ${normalizeAddress(fallbackText)} `;
+  if (normFallback.trim()) {
+    const matchedByText = districts.find((d) => {
+      const dn = normalizeRegionName(d.name);
+      return dn.length >= 4 && normFallback.includes(` ${dn} `);
+    });
+    if (matchedByText) return matchedByText;
+  }
+
+  // Fallback 2: koordinat GPS valid -> pilih kecamatan terdekat
+  if (lat !== null && lng !== null) {
+    let best: LookupDistrict | null = null;
+    let bestDist = Infinity;
+    for (const d of districts) {
+      const dist = (d.center_lat - lat) ** 2 + (d.center_lng - lng) ** 2;
+      if (Number.isFinite(dist) && dist < bestDist) {
+        bestDist = dist;
+        best = d;
+      }
+    }
+    if (best) return best;
+  }
+
   return (
     districts.find((d) => normalizeRegionName(d.name) === "sidoarjo") ??
     districts[0]
@@ -496,11 +543,14 @@ function findDistrict(rawName: string, districts: LookupDistrict[]): LookupDistr
 
 function findVillage(
   rawName: string,
+  namacabang: string,
+  addressText: string,
   districtId: string,
   villages: LookupVillage[]
 ): LookupVillage | null {
   const scoped = villages.filter((v) => v.district_id === districtId);
   if (scoped.length === 0) return null;
+
   const target = normalizeRegionName(rawName);
   if (target) {
     const exact = scoped.find((v) => normalizeRegionName(v.name) === target);
@@ -511,6 +561,36 @@ function findVillage(
     });
     if (partial) return partial;
   }
+
+  // Fallback 1: ekstrak nama desa/ranting dari namacabang (mis. "PRNU KEBONAGUNG" -> "Kebonagung")
+  const branchClean = normalizeRegionName(
+    namacabang.replace(/^(prnu|mwcnu|mwc\s+nu|pcnu|ranting|anak\s+ranting)\s+/gi, "")
+  );
+  if (branchClean.length >= 3) {
+    const exactBranch = scoped.find(
+      (v) => normalizeRegionName(v.name) === branchClean
+    );
+    if (exactBranch) return exactBranch;
+    const partialBranch = scoped.find((v) => {
+      const vn = normalizeRegionName(v.name);
+      return vn.length >= 4 && (branchClean.includes(vn) || vn.includes(branchClean));
+    });
+    if (partialBranch) return partialBranch;
+  }
+
+  // Fallback 2: cari nama desa yang muncul sebagai kata utuh di dalam teks alamat
+  const normAddr = ` ${normalizeAddress(addressText)} `;
+  if (normAddr.trim()) {
+    const byAddress = scoped
+      .filter((v) => normalizeRegionName(v.name).length >= 4)
+      .sort(
+        (a, b) =>
+          normalizeRegionName(b.name).length - normalizeRegionName(a.name).length
+      )
+      .find((v) => normAddr.includes(` ${normalizeRegionName(v.name)} `));
+    if (byAddress) return byAddress;
+  }
+
   return scoped[0];
 }
 
@@ -542,8 +622,10 @@ function inferScaleFromOmzet(omzet: number | null): BusinessScale | null {
 
 function mapNpwpToLegalStatuses(npwp?: string | null): LegalStatus[] {
   const lower = (npwp ?? "").trim().toLowerCase();
+  if (!lower || lower.startsWith("---") || lower.includes("pilih")) {
+    return [];
+  }
   if (
-    !lower ||
     lower.includes("belum") ||
     lower.includes("tidak") ||
     lower === "-" ||
@@ -595,6 +677,10 @@ function findCategory(
       const match = bySlug("jasa-profesional");
       if (match) return match;
     }
+    if (target === "manufaktur") {
+      const match = bySlug("industri-manufaktur");
+      if (match) return match;
+    }
 
     const exact = categories.find(
       (c) =>
@@ -624,7 +710,7 @@ export function mapSitasnudaToLocal(
   raw: SitasnudaRawRecord,
   lookups: SitasnudaLookups
 ): MappedSitasnudaBusiness | null {
-  const externalIdRaw = raw.external_id ?? raw.id;
+  const externalIdRaw = raw.id_usaha ?? raw.external_id ?? raw.id;
   const externalId =
     externalIdRaw !== null && externalIdRaw !== undefined
       ? String(externalIdRaw).trim()
@@ -635,14 +721,37 @@ export function mapSitasnudaToLocal(
     return null;
   }
 
+  const rawLat = parseFiniteNumber(raw.lat_usaha ?? raw.latitude);
+  const rawLng = parseFiniteNumber(raw.long_usaha ?? raw.longitude);
+  const hasValidCoords =
+    rawLat !== null &&
+    rawLng !== null &&
+    rawLat >= SIDOARJO_BOUNDS.minLat &&
+    rawLat <= SIDOARJO_BOUNDS.maxLat &&
+    rawLng >= SIDOARJO_BOUNDS.minLng &&
+    rawLng <= SIDOARJO_BOUNDS.maxLng;
+
+  const rawAddress = (
+    raw.alamat_usaha ??
+    raw.alamat ??
+    raw.address ??
+    ""
+  ).trim();
+  const branchLabel = (raw.namacabang ?? raw.nama_lembaga ?? "").trim();
+
   const district = findDistrict(
     raw.kecamatan ?? raw.district ?? "",
+    `${rawName} ${rawAddress} ${branchLabel}`,
+    hasValidCoords ? rawLat : null,
+    hasValidCoords ? rawLng : null,
     lookups.districts
   );
   if (!district) return null;
 
   const village = findVillage(
     raw.desa ?? raw.kelurahan ?? raw.village ?? "",
+    branchLabel,
+    rawAddress,
     district.id,
     lookups.villages
   );
@@ -654,16 +763,6 @@ export function mapSitasnudaToLocal(
     lookups.categories
   );
   if (!category) return null;
-
-  const rawLat = parseFiniteNumber(raw.latitude);
-  const rawLng = parseFiniteNumber(raw.longitude);
-  const hasValidCoords =
-    rawLat !== null &&
-    rawLng !== null &&
-    rawLat >= SIDOARJO_BOUNDS.minLat &&
-    rawLat <= SIDOARJO_BOUNDS.maxLat &&
-    rawLng >= SIDOARJO_BOUNDS.minLng &&
-    rawLng <= SIDOARJO_BOUNDS.maxLng;
 
   const latitude = hasValidCoords
     ? Number(rawLat.toFixed(7))
@@ -686,32 +785,29 @@ export function mapSitasnudaToLocal(
     raw.nama_pemilik ??
     raw.penanggung_jawab ??
     raw.owner_name ??
+    raw.namacabang ??
     ""
   ).trim();
   const ownerName = (
     rawOwner.length >= 2 ? rawOwner : "Pengelola Badan Usaha NU"
   ).slice(0, 100);
 
-  const rawAddress = (raw.alamat ?? raw.address ?? "").trim();
   const fallbackAddress = `Desa ${village.name}, Kec. ${district.name}, Sidoarjo`;
   const addressStreet = (
     rawAddress.length >= 5 ? rawAddress : fallbackAddress
   ).slice(0, 250);
 
+  const institutionName = branchLabel ? branchLabel.slice(0, 120) : null;
+  const rawJenisLabel = (raw.jenis ?? raw.kategori ?? "").trim();
+  const autoDesc = `Unit usaha sektor ${rawJenisLabel || "ekonomi"} ${
+    institutionName ? `(${institutionName}) ` : ""
+  }di Kecamatan ${district.name}, Sidoarjo — terdata melalui SITASNUDA PCNU Sidoarjo.`;
   const rawDesc = (raw.deskripsi ?? raw.description ?? "").trim();
-  const description = (
-    rawDesc.length >= 1
-      ? rawDesc
-      : "Unit usaha terdata melalui sinkronisasi SITASNUDA PCNU Sidoarjo."
-  ).slice(0, 300);
+  const description = (rawDesc.length >= 1 ? rawDesc : autoDesc).slice(0, 300);
 
   const phone = normalizeExternalWhatsapp(
     raw.whatsapp ?? raw.kontak ?? raw.phone
   );
-
-  const institutionName = raw.nama_lembaga?.trim()
-    ? raw.nama_lembaga.trim().slice(0, 120)
-    : null;
 
   const parsedOmzet = parseRupiahAmount(raw.omzet_estimasi ?? raw.omzet);
   const businessScale = inferScaleFromOmzet(parsedOmzet);
@@ -719,7 +815,16 @@ export function mapSitasnudaToLocal(
     ? "Estimasi omzet SITASNUDA (klasifikasi PP Nomor 7 Tahun 2021)"
     : null;
   const legalStatuses =
-    raw.npwp !== undefined ? mapNpwpToLegalStatuses(raw.npwp) : [];
+    raw.badanhukum !== undefined || raw.npwp !== undefined
+      ? mapNpwpToLegalStatuses(raw.badanhukum ?? raw.npwp)
+      : [];
+
+  const institutionalAffiliation: InstitutionalAffiliation =
+    /\b(koperasi|bmt|kspps|kopontren)\b/i.test(rawName)
+      ? "KOPERASI_BMT"
+      : raw.jeniscabang?.trim()
+      ? "LEMBAGA_NU"
+      : mapAffiliation(raw.afiliasi_kelembagaan);
 
   return {
     external_id: externalId,
@@ -741,7 +846,7 @@ export function mapSitasnudaToLocal(
       ? raw.jam_operasional.trim().slice(0, 120)
       : null,
     google_maps_url: raw.google_maps_url?.trim() || null,
-    institutional_affiliation: mapAffiliation(raw.afiliasi_kelembagaan),
+    institutional_affiliation: institutionalAffiliation,
     institution_name: institutionName,
     business_scale: businessScale,
     scale_basis: scaleBasis,

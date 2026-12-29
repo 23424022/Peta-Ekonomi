@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET() {
   const auth = await requireAdmin();
