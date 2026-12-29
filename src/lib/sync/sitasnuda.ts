@@ -2,7 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { geocodeSidoarjoAddress } from "@/lib/maps/geocode-address";
-import type { InstitutionalAffiliation } from "@/types/database";
+import type {
+  BusinessScale,
+  InstitutionalAffiliation,
+  LegalStatus,
+} from "@/types/database";
 
 export type SitasnudaSyncMode = "mock" | "live" | "webhook" | "disabled";
 
@@ -35,6 +39,10 @@ export interface SitasnudaRawRecord {
   address?: string | null;
   kategori?: string | null;
   category?: string | null;
+  jenis?: string | null;
+  npwp?: string | null;
+  omzet?: number | string | null;
+  omzet_estimasi?: number | string | null;
   deskripsi?: string | null;
   description?: string | null;
   kontak?: string | null;
@@ -94,6 +102,9 @@ export interface MappedSitasnudaBusiness {
   google_maps_url: string | null;
   institutional_affiliation: InstitutionalAffiliation;
   institution_name: string | null;
+  business_scale: BusinessScale | null;
+  scale_basis: string | null;
+  legal_statuses: LegalStatus[];
 }
 
 export interface SitasnudaSyncDetail {
@@ -290,37 +301,106 @@ export async function fetchSitasnudaData(
     headers["X-API-Key"] = apiKey;
   }
 
-  const response = await fetch(parsedUrl.toString(), {
-    method: "GET",
-    headers,
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  });
+  const MAX_PAGES = 50;
+  const collected: SitasnudaRawRecord[] = [];
+  const visitedUrls = new Set<string>();
+  let nextUrl: string | null = parsedUrl.toString();
+  let pageCount = 0;
 
-  if (!response.ok) {
-    throw new Error(
-      `Gagal mengambil data dari SITASNUDA API (HTTP ${response.status}).`
-    );
-  }
+  while (nextUrl && pageCount < MAX_PAGES) {
+    if (visitedUrls.has(nextUrl)) break;
+    visitedUrls.add(nextUrl);
+    pageCount += 1;
 
-  const payload = (await response.json()) as unknown;
+    const response = await fetch(nextUrl, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
 
-  if (Array.isArray(payload)) {
-    return payload as SitasnudaRawRecord[];
-  }
-
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    for (const key of ["data", "items", "results"]) {
-      if (Array.isArray(obj[key])) {
-        return obj[key] as SitasnudaRawRecord[];
-      }
+    if (!response.ok) {
+      throw new Error(
+        `Gagal mengambil data dari SITASNUDA API (HTTP ${response.status}).`
+      );
     }
+
+    const payload = (await response.json()) as unknown;
+
+    if (Array.isArray(payload)) {
+      collected.push(...(payload as SitasnudaRawRecord[]));
+      break;
+    }
+
+    if (payload && typeof payload === "object") {
+      const obj = payload as Record<string, unknown>;
+      let pageItems: SitasnudaRawRecord[] | null = null;
+      for (const key of ["data", "items", "results"]) {
+        if (Array.isArray(obj[key])) {
+          pageItems = obj[key] as SitasnudaRawRecord[];
+          break;
+        }
+      }
+
+      if (!pageItems) {
+        if (pageCount === 1) {
+          throw new Error(
+            "Respons SITASNUDA API tidak berisi array data yang dikenali (data/items/results)."
+          );
+        }
+        break;
+      }
+
+      collected.push(...pageItems);
+      if (pageItems.length === 0) break;
+
+      const links =
+        obj.links && typeof obj.links === "object"
+          ? (obj.links as Record<string, unknown>)
+          : null;
+      const explicitNext =
+        (typeof obj.next_page_url === "string" && obj.next_page_url.trim()) ||
+        (links && typeof links.next === "string" && links.next.trim()) ||
+        null;
+
+      if (explicitNext) {
+        try {
+          const resolvedNext: URL = new URL(explicitNext, nextUrl);
+          if (resolvedNext.origin === parsedUrl.origin) {
+            nextUrl = resolvedNext.toString();
+            continue;
+          }
+        } catch {
+          // Abaikan URL pagination tidak valid
+        }
+      }
+
+      const currentPage = Number(obj.current_page ?? obj.page ?? NaN);
+      const lastPage = Number(obj.last_page ?? obj.total_pages ?? NaN);
+      if (
+        Number.isFinite(currentPage) &&
+        Number.isFinite(lastPage) &&
+        currentPage < lastPage
+      ) {
+        const paged = new URL(parsedUrl.toString());
+        paged.searchParams.set("page", String(currentPage + 1));
+        nextUrl = paged.toString();
+        continue;
+      }
+
+      nextUrl = null;
+      continue;
+    }
+
+    if (pageCount === 1) {
+      throw new Error(
+        "Respons SITASNUDA API tidak berisi array data yang dikenali (data/items/results)."
+      );
+    }
+    break;
   }
 
-  throw new Error(
-    "Respons SITASNUDA API tidak berisi array data yang dikenali (data/items/results)."
-  );
+  return collected;
 }
 
 function normalizeRegionName(raw?: string | null): string {
@@ -434,10 +514,88 @@ function findVillage(
   return scoped[0];
 }
 
-function findCategory(rawName: string, categories: LookupCategory[]): LookupCategory | null {
+function parseRupiahAmount(
+  raw: number | string | null | undefined
+): number | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw >= 10_000 ? raw : null;
+  }
+  const cleaned = String(raw)
+    .replace(/rp\.?/gi, "")
+    .replace(/idr/gi, "")
+    .replace(/\s+/g, "")
+    .replace(/,00$/, "")
+    .replace(/\./g, "")
+    .replace(/,/g, ".");
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num >= 10_000 ? num : null;
+}
+
+function inferScaleFromOmzet(omzet: number | null): BusinessScale | null {
+  if (omzet === null) return null;
+  if (omzet <= 2_000_000_000) return "MIKRO";
+  if (omzet <= 15_000_000_000) return "KECIL";
+  if (omzet <= 50_000_000_000) return "MENENGAH";
+  return "BESAR";
+}
+
+function mapNpwpToLegalStatuses(npwp?: string | null): LegalStatus[] {
+  const lower = (npwp ?? "").trim().toLowerCase();
+  if (
+    !lower ||
+    lower.includes("belum") ||
+    lower.includes("tidak") ||
+    lower === "-" ||
+    lower === "none"
+  ) {
+    return ["BELUM_ADA"];
+  }
+  return ["BADAN_HUKUM"];
+}
+
+function findCategory(
+  rawName: string,
+  businessName: string,
+  categories: LookupCategory[]
+): LookupCategory | null {
   if (categories.length === 0) return null;
+  const bizLower = businessName.toLowerCase();
+  const bySlug = (slug: string) => categories.find((c) => c.slug === slug);
+
+  // Deteksi cerdas berdasarkan nama badan usaha SITASNUDA
+  if (/\b(koperasi|bmt|kspps|kopontren)\b/.test(bizLower)) {
+    const match = bySlug("lembaga-koperasi-nu");
+    if (match) return match;
+  }
+  if (/\b(cookies|pentol|dapoer|dapur|warung|kopi|cafe|kafe|kuliner|bakery|roti|snack|katering)\b/.test(bizLower)) {
+    const match = bySlug("kuliner-minuman");
+    if (match) return match;
+  }
+  if (/\b(kos|kost|kontrakan|properti|bangunan|material)\b/.test(bizLower)) {
+    const match = bySlug("bangunan-properti");
+    if (match) return match;
+  }
+  if (/\b(klinik|apotek|herbal|rumah sakit|rsu|rsi|jamu)\b/.test(bizLower)) {
+    const match = bySlug("kesehatan-herbal");
+    if (match) return match;
+  }
+  if (/\b(madrasah|pesantren|sekolah|mts|smk|ma\b|mi\b|tpq|kursus|bimbel)\b/.test(bizLower)) {
+    const match = bySlug("pendidikan-pelatihan");
+    if (match) return match;
+  }
+
   const target = rawName.toLowerCase().trim();
   if (target) {
+    if (target === "perdagangan") {
+      const match = bySlug("kelontong-sembako");
+      if (match) return match;
+    }
+    if (target === "jasa") {
+      const match = bySlug("jasa-profesional");
+      if (match) return match;
+    }
+
     const exact = categories.find(
       (c) =>
         c.slug.toLowerCase() === target || c.name.toLowerCase() === target
@@ -455,9 +613,7 @@ function findCategory(rawName: string, categories: LookupCategory[]): LookupCate
     });
     if (partial) return partial;
   }
-  return (
-    categories.find((c) => c.slug === "lembaga-koperasi-nu") ?? categories[0]
-  );
+  return bySlug("lembaga-koperasi-nu") ?? categories[0];
 }
 
 /**
@@ -493,7 +649,8 @@ export function mapSitasnudaToLocal(
   if (!village) return null;
 
   const category = findCategory(
-    raw.kategori ?? raw.category ?? "",
+    raw.kategori ?? raw.category ?? raw.jenis ?? "",
+    rawName,
     lookups.categories
   );
   if (!category) return null;
@@ -556,6 +713,14 @@ export function mapSitasnudaToLocal(
     ? raw.nama_lembaga.trim().slice(0, 120)
     : null;
 
+  const parsedOmzet = parseRupiahAmount(raw.omzet_estimasi ?? raw.omzet);
+  const businessScale = inferScaleFromOmzet(parsedOmzet);
+  const scaleBasis = businessScale
+    ? "Estimasi omzet SITASNUDA (klasifikasi PP Nomor 7 Tahun 2021)"
+    : null;
+  const legalStatuses =
+    raw.npwp !== undefined ? mapNpwpToLegalStatuses(raw.npwp) : [];
+
   return {
     external_id: externalId,
     name: rawName.slice(0, 120),
@@ -578,6 +743,9 @@ export function mapSitasnudaToLocal(
     google_maps_url: raw.google_maps_url?.trim() || null,
     institutional_affiliation: mapAffiliation(raw.afiliasi_kelembagaan),
     institution_name: institutionName,
+    business_scale: businessScale,
+    scale_basis: scaleBasis,
+    legal_statuses: legalStatuses,
   };
 }
 
@@ -846,6 +1014,11 @@ async function upsertSitasnudaRecords({
         institutional_affiliation: mapped.institutional_affiliation,
         institution_name: mapped.institution_name,
         show_whatsapp_public: mapped.show_whatsapp_public,
+        ...(mapped.business_scale ? { business_scale: mapped.business_scale } : {}),
+        ...(mapped.scale_basis ? { scale_basis: mapped.scale_basis } : {}),
+        ...(mapped.legal_statuses.length > 0
+          ? { legal_statuses: mapped.legal_statuses }
+          : {}),
       };
 
       let { error: insertErr } = await db
@@ -858,6 +1031,9 @@ async function upsertSitasnudaRecords({
         delete baseInsertPayload.institutional_affiliation;
         delete baseInsertPayload.institution_name;
         delete baseInsertPayload.show_whatsapp_public;
+        delete baseInsertPayload.business_scale;
+        delete baseInsertPayload.scale_basis;
+        delete baseInsertPayload.legal_statuses;
         const retryRes = await db.from("businesses").insert(baseInsertPayload);
         insertErr = retryRes.error;
       }
@@ -909,6 +1085,15 @@ async function upsertSitasnudaRecords({
       if (mapped.institution_name) {
         updatePayload.institution_name = mapped.institution_name;
       }
+      if (mapped.business_scale) {
+        updatePayload.business_scale = mapped.business_scale;
+      }
+      if (mapped.scale_basis) {
+        updatePayload.scale_basis = mapped.scale_basis;
+      }
+      if (mapped.legal_statuses.length > 0) {
+        updatePayload.legal_statuses = mapped.legal_statuses;
+      }
 
       let { error: updateErr } = await db
         .from("businesses")
@@ -918,6 +1103,9 @@ async function upsertSitasnudaRecords({
       if (updateErr && isMissingExtendedSchemaError(updateErr)) {
         const baseUpdatePayload = { ...updatePayload };
         delete baseUpdatePayload.institution_name;
+        delete baseUpdatePayload.business_scale;
+        delete baseUpdatePayload.scale_basis;
+        delete baseUpdatePayload.legal_statuses;
         const retryRes = await db
           .from("businesses")
           .update(baseUpdatePayload)

@@ -44,7 +44,38 @@ const BASE_SELECT = `
   photos:business_photos(public_url, sort_order)
 `;
 
+const PUBLIC_RATE_WINDOW_MS = 60_000;
+const PUBLIC_RATE_MAX = 60;
+const publicIpHits = new Map<string, number[]>();
+
+function isPublicRateLimited(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip =
+    (forwarded ? forwarded.split(",")[0]?.trim() : null) ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const now = Date.now();
+  const recent = (publicIpHits.get(ip) ?? []).filter(
+    (ts) => now - ts < PUBLIC_RATE_WINDOW_MS
+  );
+  if (recent.length >= PUBLIC_RATE_MAX) {
+    publicIpHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  publicIpHits.set(ip, recent);
+  return false;
+}
+
 export async function GET(request: Request) {
+  if (isPublicRateLimited(request)) {
+    return jsonError(
+      "RATE_LIMITED",
+      "Terlalu banyak permintaan. Coba lagi sebentar.",
+      429
+    );
+  }
+
   if (!isSupabaseConfigured()) {
     return jsonError("INTERNAL_ERROR", "Supabase belum dikonfigurasi.", 503);
   }

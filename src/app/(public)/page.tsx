@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react";
-import { BusinessCard } from "@/components/business/BusinessCard";
+import { HomepageExploreSection } from "@/components/home/HomepageExploreSection";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { SimulationDataBanner } from "@/components/ui/SimulationDataBanner";
@@ -74,7 +74,7 @@ const workflowSteps = [
 ];
 
 export default async function HomePage() {
-  const { stats, categories, recommendedBusinesses, heroMapBusinesses } =
+  const { stats, categories, heroMapBusinesses } =
     await getPublicHomepageData();
 
   const showTrialBanner =
@@ -172,10 +172,32 @@ export default async function HomePage() {
               desa &amp; {stats.totalKelurahan} kelurahan) Sidoarjo.
             </p>
 
+            <p className="text-[11px] leading-snug text-emerald-100/90 md:hidden">
+              Direktori &amp; peta resmi usaha warga Nahdliyin se-Kabupaten Sidoarjo.
+            </p>
+
             <HomeHeroSearch
               businesses={heroMapBusinesses}
               districts={PROTOTYPE_DISTRICTS}
             />
+
+            {/* CTA Ramping Mobile */}
+            <div className="grid grid-cols-2 gap-2 md:hidden">
+              <Link
+                href="/peta"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-[11px] font-bold text-[#064E3B] shadow-xs transition-colors active:bg-emerald-50"
+              >
+                <Compass className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                <span>Jelajahi Peta</span>
+              </Link>
+              <Link
+                href="/dashboard/usaha/baru"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white transition-colors active:bg-white/20"
+              >
+                <PlusCircle className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />
+                <span>Daftar Usaha</span>
+              </Link>
+            </div>
 
             {/* CTA & 3 Statistik Desktop */}
             <div className="hidden md:block">
@@ -349,8 +371,14 @@ export default async function HomePage() {
                 <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#0e211a]">
                   {shortLabel}
                 </span>
-                <span className="font-mono text-[9px] tabular-nums text-slate-500">
-                  {cat.businessCount} usaha
+                <span
+                  className={
+                    cat.businessCount > 0
+                      ? "font-mono text-[9px] tabular-nums text-emerald-700"
+                      : "text-[9px] text-slate-400"
+                  }
+                >
+                  {cat.businessCount > 0 ? `${cat.businessCount} usaha` : "Tersedia"}
                 </span>
               </Link>
             );
@@ -399,11 +427,23 @@ export default async function HomePage() {
                       <p className="font-display line-clamp-2 text-sm font-bold leading-snug text-[#0e211a]">
                         {cat.name}
                       </p>
-                      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-[#064E3B]">
-                        <span className="font-mono tabular-nums">
-                          {cat.businessCount}
-                        </span>
-                        &nbsp;usaha
+                      <span
+                        className={
+                          cat.businessCount > 0
+                            ? "inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-[#064E3B]"
+                            : "inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500"
+                        }
+                      >
+                        {cat.businessCount > 0 ? (
+                          <>
+                            <span className="font-mono tabular-nums">
+                              {cat.businessCount}
+                            </span>
+                            &nbsp;usaha
+                          </>
+                        ) : (
+                          "Tersedia"
+                        )}
                       </span>
                     </div>
                   </CardContent>
@@ -414,34 +454,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Rekomendasi Usaha Terverifikasi: Mobile horizontal carousel, Desktop grid 3 kolom */}
-      <section className="space-y-2.5 py-3.5 md:mt-10 md:space-y-4 md:py-0">
-        <div className="px-4 md:px-0">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-[13.5px] font-bold leading-snug tracking-tight text-[#0e211a] md:text-2xl">
-              Rekomendasi Usaha Terverifikasi
-            </h2>
-            <Link
-              href="/peta"
-              className="glass-btn-clear inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--color-primary)] hover:border-[var(--color-primary)]/35 md:min-h-9 md:px-4 md:text-sm"
-            >
-              Lihat di Peta
-              <ArrowRight className="h-3 w-3 md:h-4 md:w-4" aria-hidden="true" />
-            </Link>
-          </div>
-          <p className="mt-1 hidden text-sm text-[#445b53] md:block">
-            {stats.isPrototypeMode
-              ? "Menampilkan direktori institusi dan unit usaha NU Kabupaten Sidoarjo sebelum koneksi Supabase diisi."
-              : "Usaha warga NU yang telah diperiksa dan disetujui Admin LPNU."}
-          </p>
-        </div>
-
-        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-4 pl-4 pr-4 pb-2 no-scrollbar md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
-          {recommendedBusinesses.map((biz) => (
-            <BusinessCard key={biz.id} business={biz} carouselMobile />
-          ))}
-        </div>
-      </section>
+      <HomepageExploreSection
+        businesses={heroMapBusinesses}
+        isPrototypeMode={stats.isPrototypeMode}
+      />
 
       {/* Alur Pendataan & Pemetaan Usaha */}
       <section

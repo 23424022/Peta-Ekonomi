@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/auth/guards";
 import {
   BUSINESS_SCALE_OPTIONS,
   EMPLOYEE_COUNT_RANGE_OPTIONS,
@@ -77,7 +78,38 @@ const INDICATOR_DEFINITIONS = [
   },
 ];
 
-export async function GET() {
+const STATS_RATE_WINDOW_MS = 60_000;
+const STATS_RATE_MAX = 60;
+const statsIpHits = new Map<string, number[]>();
+
+function isStatsRateLimited(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip =
+    (forwarded ? forwarded.split(",")[0]?.trim() : null) ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const now = Date.now();
+  const recent = (statsIpHits.get(ip) ?? []).filter(
+    (ts) => now - ts < STATS_RATE_WINDOW_MS
+  );
+  if (recent.length >= STATS_RATE_MAX) {
+    statsIpHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  statsIpHits.set(ip, recent);
+  return false;
+}
+
+export async function GET(request: Request) {
+  if (isStatsRateLimited(request)) {
+    return jsonError(
+      "RATE_LIMITED",
+      "Terlalu banyak permintaan statistik. Coba lagi sebentar.",
+      429
+    );
+  }
+
   const nowIso = new Date().toISOString();
 
   if (!isSupabaseConfigured()) {
