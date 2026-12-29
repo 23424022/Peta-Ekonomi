@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { findCategoryByNameAndFallback } from "@/lib/categories/infer-category";
 import { isMissingExtendedSchemaError } from "@/lib/data/lpnu-taxonomy";
 import { revalidatePublicBusinessData } from "@/lib/data/public-businesses";
 import { geocodeSidoarjoAddress } from "@/lib/maps/geocode-address";
@@ -636,72 +637,6 @@ function mapNpwpToLegalStatuses(npwp?: string | null): LegalStatus[] {
   return ["BADAN_HUKUM"];
 }
 
-function findCategory(
-  rawName: string,
-  businessName: string,
-  categories: LookupCategory[]
-): LookupCategory | null {
-  if (categories.length === 0) return null;
-  const bizLower = businessName.toLowerCase();
-  const bySlug = (slug: string) => categories.find((c) => c.slug === slug);
-
-  // Deteksi cerdas berdasarkan nama badan usaha SITASNUDA
-  if (/\b(koperasi|bmt|kspps|kopontren)\b/.test(bizLower)) {
-    const match = bySlug("lembaga-koperasi-nu");
-    if (match) return match;
-  }
-  if (/\b(cookies|pentol|dapoer|dapur|warung|kopi|cafe|kafe|kuliner|bakery|roti|snack|katering)\b/.test(bizLower)) {
-    const match = bySlug("kuliner-minuman");
-    if (match) return match;
-  }
-  if (/\b(kos|kost|kontrakan|properti|bangunan|material)\b/.test(bizLower)) {
-    const match = bySlug("bangunan-properti");
-    if (match) return match;
-  }
-  if (/\b(klinik|apotek|herbal|rumah sakit|rsu|rsi|jamu)\b/.test(bizLower)) {
-    const match = bySlug("kesehatan-herbal");
-    if (match) return match;
-  }
-  if (/\b(madrasah|pesantren|sekolah|mts|smk|ma\b|mi\b|tpq|kursus|bimbel)\b/.test(bizLower)) {
-    const match = bySlug("pendidikan-pelatihan");
-    if (match) return match;
-  }
-
-  const target = rawName.toLowerCase().trim();
-  if (target) {
-    if (target === "perdagangan") {
-      const match = bySlug("kelontong-sembako");
-      if (match) return match;
-    }
-    if (target === "jasa") {
-      const match = bySlug("jasa-profesional");
-      if (match) return match;
-    }
-    if (target === "manufaktur") {
-      const match = bySlug("industri-manufaktur");
-      if (match) return match;
-    }
-
-    const exact = categories.find(
-      (c) =>
-        c.slug.toLowerCase() === target || c.name.toLowerCase() === target
-    );
-    if (exact) return exact;
-
-    const words = target.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
-    const partial = categories.find((c) => {
-      const cn = `${c.name} ${c.slug}`.toLowerCase();
-      return (
-        cn.includes(target) ||
-        target.includes(c.name.toLowerCase()) ||
-        words.some((w) => cn.includes(w))
-      );
-    });
-    if (partial) return partial;
-  }
-  return bySlug("lembaga-koperasi-nu") ?? categories[0];
-}
-
 /**
  * Memetakan satu record mentah SITASNUDA menjadi struktur valid untuk `public.businesses`
  * yang patuh terhadap seluruh CHECK constraint & FK di database.
@@ -757,9 +692,9 @@ export function mapSitasnudaToLocal(
   );
   if (!village) return null;
 
-  const category = findCategory(
-    raw.kategori ?? raw.category ?? raw.jenis ?? "",
+  const category = findCategoryByNameAndFallback(
     rawName,
+    raw.kategori ?? raw.category ?? raw.jenis ?? "",
     lookups.categories
   );
   if (!category) return null;
@@ -820,7 +755,7 @@ export function mapSitasnudaToLocal(
       : [];
 
   const institutionalAffiliation: InstitutionalAffiliation =
-    /\b(koperasi|bmt|kspps|kopontren)\b/i.test(rawName)
+    /\b(koperasi|bmt\w*|kspps|kopontren)\b/i.test(rawName)
       ? "KOPERASI_BMT"
       : raw.jeniscabang?.trim()
       ? "LEMBAGA_NU"

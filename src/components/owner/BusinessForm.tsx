@@ -28,6 +28,7 @@ import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { SearchableVillageCombobox } from "@/components/ui/SearchableVillageCombobox";
 import { useToast } from "@/components/ui/toast";
+import { inferCategorySlugFromName } from "@/lib/categories/infer-category";
 import {
   BUSINESS_SCALE_OPTIONS,
   EMPLOYEE_COUNT_RANGE_OPTIONS,
@@ -202,6 +203,8 @@ export function BusinessForm({
   const [name, setName] = React.useState(initialData?.name ?? "");
   const [ownerName, setOwnerName] = React.useState(initialData?.owner_name ?? "");
   const [categoryId, setCategoryId] = React.useState(initialData?.category_id ?? "");
+  const categoryTouchedRef = React.useRef(Boolean(initialData?.category_id));
+  const [autoCategoryApplied, setAutoCategoryApplied] = React.useState(false);
   const [districtId, setDistrictId] = React.useState(initialData?.district_id ?? "");
   const [villageId, setVillageId] = React.useState(initialData?.village_id ?? "");
   const [addressStreet, setAddressStreet] = React.useState(
@@ -439,6 +442,22 @@ export function BusinessForm({
       active = false;
     };
   }, [mode]);
+
+  React.useEffect(() => {
+    if (mode !== "create" || categoryTouchedRef.current || categories.length === 0) {
+      return;
+    }
+    const inferredSlug = inferCategorySlugFromName(name);
+    if (!inferredSlug) return;
+    const matched = categories.find((c) => c.slug === inferredSlug);
+    if (!matched) return;
+    setCategoryId((prev) => {
+      if (prev === matched.id) return prev;
+      setSubcategory("");
+      return matched.id;
+    });
+    setAutoCategoryApplied(true);
+  }, [mode, name, categories]);
 
   const selectedCategory = React.useMemo(
     () => categories.find((c) => c.id === categoryId) ?? null,
@@ -1152,6 +1171,8 @@ export function BusinessForm({
             <select
               value={categoryId}
               onChange={(e) => {
+                categoryTouchedRef.current = true;
+                setAutoCategoryApplied(false);
                 setCategoryId(e.target.value);
                 setSubcategory("");
               }}
@@ -1183,11 +1204,13 @@ export function BusinessForm({
                   />
                 </span>
                 <span className="truncate font-medium">
-                  Ikon peta otomatis:{" "}
+                  {autoCategoryApplied ? "Kategori & ikon terdeteksi otomatis: " : "Ikon peta otomatis: "}
                   <strong className="text-[var(--color-primary)]">
                     {selectedCategory.name}
                   </strong>{" "}
-                  (tampil otomatis di peta &amp; direktori)
+                  {autoCategoryApplied
+                    ? "(bisa diubah manual bila kurang sesuai)"
+                    : "(tampil otomatis di peta & direktori)"}
                 </span>
               </div>
             )}
